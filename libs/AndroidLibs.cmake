@@ -16,7 +16,7 @@ set(_master_base ${OCPN_ANDROID_CACHEDIR}/OCPNAndroidCoreBuildSupport)
 message(STATUS "Android Build support file base:  ${OCPN_ANDROID_CACHEDIR}/OCPNAndroidCoreBuildSupport")
 
 
-if (TRUE) #(NOT EXISTS ${OCPN_ANDROID_CACHEDIR}/support.zip)
+if (FALSE) #(NOT EXISTS ${OCPN_ANDROID_CACHEDIR}/support.zip)
   file(
     DOWNLOAD
       https://github.com/bdbcat/OCPNAndroidCoreBuildSupport/releases/download/v1.2/OCPNAndroidCoreBuildSupport.zip
@@ -26,28 +26,47 @@ if (TRUE) #(NOT EXISTS ${OCPN_ANDROID_CACHEDIR}/support.zip)
     SHOW_PROGRESS
   )
 endif ()
-if (TRUE) #(NOT EXISTS ${_master_base})
+if (FALSE) #(NOT EXISTS ${_master_base})
   execute_process(
     COMMAND ${CMAKE_COMMAND} -E tar -xzf ${OCPN_ANDROID_CACHEDIR}/support.zip
     WORKING_DIRECTORY "${OCPN_ANDROID_CACHEDIR}"
   )
 endif ()
 
-# testing
-#set(_master_base "/home/dsr/Projects/OCPNAndroidCoreBuildSupport")
 
 # Setup directories and libraries
 if ("${OCPN_TARGET_TUPLE}" MATCHES "Android-arm64")
-  file(GLOB _wx_setup
-    ${_master_base}/wxWidgets/libs/arm64/lib/wx/include/arm-linux-*-static-*
+
+  # point to wx/setup.h location
+  set( _wx_setup
+    /home/dsr/Projects/wxqt/wxWidgets/build_android_gles2_release_64_515_27_static/lib/wx/include/arm-linux-androideabi-qt-unicode-static-3.1
   )
-  set(_qt_include  ${_master_base}/qt5/build_arm64_O3/qtbase/include)
-  set(_qtlibs  ${_master_base}/qt5/build_arm64_O3/qtbase/lib)
-  set(_wxlibs  ${_master_base}/wxWidgets/libs/arm64/lib)
-  set(Qt_Base ${_master_base}/qt5)
-  set(Qt_Build build_arm64_O3/qtbase)
+
+
+  set(_qt_include  /home/dsr/Qt/5.15.16-android-arm64/include) #/home/dsr/Projects/qt5/build_arm64_26_16k/qtbase/include)
+  set(_qtlibs  /home/dsr/Qt/5.15.16-android-arm64/lib) #home/dsr/Projects/qt5/build_arm64_26_16k/qtbase/lib)
+  set(Qt_Base /home/dsr/Qt/5.15.16-android-arm64) #/home/dsr/Projects/qt5)
+  #set(Qt_Build build_arm64_26_16k/qtbase)
+
+  set(_wxlibs  /home/dsr/Projects/wxqt/wxWidgets/build_android_gles2_release_64_515_27_static/lib)
+
   set(openssl_include ${_master_base}/openssl/arm64/include)
 
+  target_link_libraries(${PACKAGE_NAME} PRIVATE
+          ${_qtlibs}/libQt5Core_arm64-v8a.so
+          ${_qtlibs}/libQt5OpenGL_arm64-v8a.so
+          ${_qtlibs}/libQt5Widgets_arm64-v8a.so
+          ${_qtlibs}/libQt5Gui_arm64-v8a.so
+          ${_qtlibs}/libQt5AndroidExtras_arm64-v8a.so
+          )
+  # if cmake > 3.12
+  #target_link_options(${PACKAGE_NAME} PRIVATE
+  #        "-Wl,-z,max-page-size=16384"
+  #        "-Wl,-z,common-page-size=16384"
+  #        )
+  set(CMAKE_SHARED_LINKER_FLAGS
+          "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+          )
 else ()
   file(GLOB _wx_setup
     ${_master_base}/wxWidgets/libs/armhf/lib/wx/include/arm-linux-*-static-*
@@ -58,6 +77,15 @@ else ()
   set(Qt_Base ${_master_base}/qt5)
   set(Qt_Build build_arm32_19_O3/qtbase)
   set(openssl_include ${_master_base}/openssl/armhf/include)
+
+  target_link_libraries(${PACKAGE_NAME} PRIVATE
+          ${_qtlibs}/libQt5Core.so
+          ${_qtlibs}/libQt5OpenGL.so
+          ${_qtlibs}/libQt5Widgets.so
+          ${_qtlibs}/libQt5Gui.so
+          ${_qtlibs}/libQt5AndroidExtras.so
+          )
+
 endif ()
 
 message(STATUS "Android Build wx include directories: support file base:  ${_wx_setup}")
@@ -72,13 +100,6 @@ include_directories(
   ${_qt_include}/QtTest
   ${_master_base}/wxWidgets/include/
   ${_wx_setup}
-)
-target_link_libraries(${PACKAGE_NAME} PRIVATE
-  ${_qtlibs}/libQt5Core.so
-  ${_qtlibs}/libQt5OpenGL.so
-  ${_qtlibs}/libQt5Widgets.so
-  ${_qtlibs}/libQt5Gui.so
-  ${_qtlibs}/libQt5AndroidExtras.so
 )
 
 set(_all_wx_libs
