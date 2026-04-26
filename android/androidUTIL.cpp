@@ -331,6 +331,9 @@ bool g_android_import_active;
 bool g_android_import_islayer;
 bool g_android_import_ispersistent;
 
+//** Main thread java JVM. Worker threads needs to set up their own. */
+extern JavaVM *java_vm;
+
 //      Some dummy devices to ensure plugins have static access to these classes
 //      not used elsewhere
 wxFontPickerEvent g_dummy_wxfpe;
@@ -999,7 +1002,7 @@ bool androidUtilInit(void) {
   s_androidMemTotal = 100;
   s_androidMemUsed = 50;
 
-  wxString dirs = callActivityMethod_vs("getSystemDirs");
+  wxString dirs = callActivityMethod_vs("getSystemDirsAndroid");
   qDebug() << "dirs: " << dirs.mb_str();
 
   wxStringTokenizer tk(dirs, _T(";"));
@@ -1011,6 +1014,7 @@ bool androidUtilInit(void) {
     g_androidFilesDir = token;  // used for "home dir"
     token = tk.GetNextToken();
     g_androidCacheDir = token;
+
     token = tk.GetNextToken();
     g_androidExtFilesDir =
         token;  // used as PrivateDataDir,
@@ -1045,15 +1049,67 @@ bool androidUtilInit(void) {
     }
   }
 
-  if (g_bstress1) {
-    g_androidUtilHandler->Connect(
-        g_androidUtilHandler->m_stressTimer.GetId(), wxEVT_TIMER,
-        wxTimerEventHandler(androidUtilHandler::onStressTimer), NULL,
-        g_androidUtilHandler);
-    g_androidUtilHandler->m_stressTimer.Start(1000, wxTIMER_CONTINUOUS);
-  }
+  // JNI is ready for calls from Java side, so signal it
+  notifyQtReady();
 
   return true;
+}
+
+// #include <QAndroidJniEnvironment>
+// #include <QAndroidJniObject>
+
+#include <jni.h>
+// #include <QtAndroid>
+
+JNIEnv *getEnv() {
+  if (!java_vm)  // Global
+    return nullptr;
+
+  JNIEnv *env = nullptr;
+
+  int status =
+      java_vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+
+  if (status == JNI_EDETACHED) {
+    // Attach current thread
+    if (java_vm->AttachCurrentThread(&env, nullptr) != 0) {
+      return nullptr;
+    }
+  }
+
+  return env;
+}
+
+void notifyQtReady() {
+  JNIEnv *env = getEnv();
+  if (!env) return;
+
+  jclass cls = env->FindClass("org/opencpn/MyQtActivity");
+  jmethodID mid = env->GetStaticMethodID(cls, "notifyQtReady", "()V");
+
+  env->CallStaticVoidMethod(cls, mid);
+
+  // QAndroidJniObject::callStaticMethod<void>(
+  //     "org/opencpn/MyQtActivity",
+  //     "notifyQtReady",
+  //     "()V"
+  //)
+
+  /*
+    jclass cls = env.findClass("org/opencpn/MyQtActivity");
+    if (!cls) {
+      qWarning("Cannot find MyQtActivity class");
+      return;
+    }
+
+    jmethodID mid = env->GetStaticMethodID(cls, "notifyQtReady", "()V");
+    if (!mid) {
+      qWarning("Cannot find notifyQtReady method");
+      return;
+    }
+
+    env->CallStaticVoidMethod(cls, mid);
+    */
 }
 
 void PrepareImportAndroid(bool isLayer, bool isPersistent) {
@@ -1946,12 +2002,21 @@ bool androidShowDisclaimer(wxString title, wxString msg) {
   if (CheckPendingJNIException()) return false;
 
   wxString return_string;
+  QAndroidJniObject activity = QtAndroid::androidActivity();
+
+  if (!activity.isValid()) {
+    qWarning("Failed to get Android activity");
+    return "NOK";
+  }
+
+#if 0
   QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
       "org/qtproject/qt5/android/QtNative", "activity",
       "()Landroid/app/Activity;");
   if (CheckPendingJNIException()) return false;
 
   if (!activity.isValid()) return false;
+#endif
 
   JNIEnv *jenv;
 
@@ -2357,6 +2422,13 @@ double GetAndroidDisplaySize() {
 
   if (!java_vm) return ret;
 
+  QAndroidJniObject activity = QtAndroid::androidActivity();
+  if (!activity.isValid()) {
+    qWarning("Failed to get Android activity");
+    return ret;
+  }
+
+#if 0
   //  Get a reference to the running native activity
   QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
       "org/qtproject/qt5/android/QtNative", "activity",
@@ -2366,6 +2438,7 @@ double GetAndroidDisplaySize() {
     // qDebug() << "Activity is not valid";
     return false;
   }
+#endif
 
   //  Call the desired method
   QAndroidJniObject data =
@@ -2377,8 +2450,11 @@ double GetAndroidDisplaySize() {
   JNIEnv *jenv;
   //  Need a Java environment to decode the resulting string
   if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
   } else {
+    if (!s) {
+      qDebug() << "*************CAM fail: " << "getDisplayMetrics";
+      return 200.;
+    }
     const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
     return_string = wxString(ret_string, wxConvUTF8);
   }
@@ -2657,7 +2733,13 @@ void androidHideBusyIcon() {
 int androidGetVersionCode() {
   if (!java_vm) return -1;
 
-  //  Get a reference to the running native activity
+  QAndroidJniObject activity = QtAndroid::androidActivity();
+  if (!activity.isValid()) {
+    qWarning("Failed to get Android activity");
+    return 128;
+  }
+
+#if 0  //  Get a reference to the running native activity
   QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
       "org/qtproject/qt5/android/QtNative", "activity",
       "()Landroid/app/Activity;");
@@ -2666,6 +2748,7 @@ int androidGetVersionCode() {
     // qDebug() << "Activity is not valid";
     return false;
   }
+#endif
 
   //  Call the desired method
   QAndroidJniObject data = activity.callObjectMethod("getAndroidVersionCode",
@@ -2870,6 +2953,14 @@ wxString androidGPSService(int parm) {
 bool androidDeviceHasBlueTooth() {
   if (!java_vm) return false;
 
+  QAndroidJniObject activity = QtAndroid::androidActivity();
+
+  if (!activity.isValid()) {
+    qWarning("Failed to get Android activity");
+    return "NOK";
+  }
+
+#if 0
   QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
       "org/qtproject/qt5/android/QtNative", "activity",
       "()Landroid/app/Activity;");
@@ -2878,6 +2969,7 @@ bool androidDeviceHasBlueTooth() {
     // qDebug() << "Activity is not valid";
     return _T("Activity is not valid");
   }
+#endif
 
   //  Call the desired method
   QAndroidJniObject data =
@@ -4482,8 +4574,11 @@ wxBitmap loadAndroidSVG(const wxString filename, unsigned int width,
     }
   }
 
-  wxString val = callActivityMethod_s2s2i("buildSVGIcon", filename,
-                                          fn.GetFullPath(), width, height);
+  // wxString val = callActivityMethod_s2s2i("buildSVGIcon", filename,
+  //                                         fn.GetFullPath(), width, height);
+
+  wxString val = jni_buildSVGIcon(filename, fn.GetFullPath(), width, height);
+
   if (val == _T("OK")) {
     //        qDebug() << "OK";
 

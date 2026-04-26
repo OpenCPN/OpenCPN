@@ -720,8 +720,8 @@ bool MyApp::OnInit() {
   if (!wxApp::OnInit()) return false;
 
 #ifdef __ANDROID__
-  androidEnableBackButton(false);
-  androidEnableOptionItems(false);
+    // androidEnableBackButton(false);
+    // androidEnableOptionItems(false);
 #endif
 
   GpxDocument::SeedRandom();

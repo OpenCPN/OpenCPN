@@ -65,6 +65,7 @@ class ArrayOfCDI;
 #define GPS_SHOWPREFERENCES 3
 
 extern bool androidUtilInit(void);
+extern void notifyQtReady();
 
 extern wxString androidGetDeviceInfo();
 extern void CheckMigrateCharts();

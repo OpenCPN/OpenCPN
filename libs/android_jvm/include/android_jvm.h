@@ -28,6 +28,7 @@
 #include <jni.h>
 
 #include <QtAndroidExtras/QAndroidJniObject>
+#include <QtAndroidExtras/QtAndroid>
 
 #include <wx/string.h>
 
@@ -58,5 +59,11 @@ wxString callActivityMethod_ssl(const char *method, wxString parm1, long parm2);
 
 void androidTerminate();
 
+
+//  Methods to migrate to AndroidBridge class
+wxString jni_buildSVGIcon(const wxString& inFile,
+                          const wxString& outFile,
+                          int width,
+                          int height);
 
 #endif  // guard
