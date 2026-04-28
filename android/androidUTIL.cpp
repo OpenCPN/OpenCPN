@@ -866,6 +866,7 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
     wxSize szt = gFrame->GetSize();
     qDebug() << "****Frame Size: " << szt.x << szt.y;
 
+#if 0
     // Some Android devices do not correctly process the config change, and
     // properly resize the app. A slower forced config change is then necessary,
     // with lots of steps.
@@ -883,7 +884,7 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
       if (szt.x > szt.y)                                        // OK
         return;
     }
-
+#endif
     qDebug() << "****Force config change";
     gFrame->SetSize(config_size);
     timer_sequence++;
@@ -901,7 +902,7 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
 
   if (timer_sequence == 3) {
     qDebug() << "sequence 3";
-    androidConfirmSizeCorrection();
+    // androidConfirmSizeCorrection();
 
     timer_sequence++;
     m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
@@ -1438,6 +1439,20 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processARBNMEA(
 }
 
 extern "C" {
+JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onScreenResized(
+    JNIEnv *env, jobject obj, int width, int height, int toolbarHeight) {
+  config_size = wxSize(width, height - toolbarHeight);
+  if (g_androidUtilHandler) {
+    wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+    evt.SetId(ID_CMD_TRIGGER_RESIZE);
+    g_androidUtilHandler->AddPendingEvent(evt);
+  }
+
+  return 77;
+}
+}
+
+extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onConfigChange(
     JNIEnv *env, jobject obj, int orientation) {
   g_orientation = orientation;
@@ -1457,7 +1472,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onConfigChange(
   if (g_androidUtilHandler) {
     wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
     evt.SetId(ID_CMD_TRIGGER_RESIZE);
-    g_androidUtilHandler->AddPendingEvent(evt);
+    // g_androidUtilHandler->AddPendingEvent(evt);
   }
 
   return 77;
@@ -2418,7 +2433,8 @@ bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
 }
 
 double GetAndroidDisplaySize() {
-  double ret = 200.;  // sane default
+  double ret = 71.;  // sane default
+  // return ret;
 
   if (!java_vm) return ret;
 
