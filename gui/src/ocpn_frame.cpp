@@ -2020,14 +2020,14 @@ void MyFrame::OnIconize(wxIconizeEvent &event) {
 
 #endif
 }
-extern bool g_androidRotationInProgress;
 
 void MyFrame::OnSize(wxSizeEvent &event) {
+#ifdef __ANDROID__
   qDebug() << "Frame OnSize(): Target size: " << event.GetSize().x
            << event.GetSize().y;
   wxSize szt = gFrame->GetSize();
   qDebug() << "Frame OnSize(): Frame Size now: " << szt.x << szt.y;
-  qDebug() << "rotationInProgress" << g_androidRotationInProgress;
+#endif
   ODoSetSize();
 }
 

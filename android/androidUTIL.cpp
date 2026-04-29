@@ -834,7 +834,6 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
       break;
   }
 }
-bool g_androidRotationInProgress;
 
 void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 0) {
@@ -850,8 +849,6 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
     //             }
     //         }
     qDebug() << "sequence 0";
-    g_androidRotationInProgress = true;
-
     timer_sequence++;
     //  This timer step needs to be long enough to allow Java induced size
     //  change to take effect in another thread. The results will be checked in
@@ -925,8 +922,6 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 4) {
     qDebug() << "sequence 4";
     androidEnableRotation();
-
-    g_androidRotationInProgress = false;
 
     //  Raise the resized options dialog.
     //  This has no effect if the dialog is not already shown.
