@@ -66,6 +66,7 @@
 #include "ais_target_list_dlg.h"
 #include "ais_target_query_dlg.h"
 #include "androidUTIL.h"
+#include "AndroidBridge.h"
 #include "canvas_options.h"
 #include "chartdb.h"
 #include "chartdbs.h"
@@ -1014,7 +1015,9 @@ bool androidUtilInit(void) {
   s_androidMemTotal = 100;
   s_androidMemUsed = 50;
 
-  wxString dirs = callActivityMethod_vs("getSystemDirsAndroid");
+  wxString dirs =
+      AndroidBridge::GetInstance().Call(MakeCommand("GET_SYSTEM_DIRS"));
+
   qDebug() << "dirs: " << dirs.mb_str();
 
   wxStringTokenizer tk(dirs, _T(";"));
@@ -1061,6 +1064,8 @@ bool androidUtilInit(void) {
     }
   }
 
+  AndroidBridge::GetInstance().Initialize();
+
   // JNI is ready for calls from Java side, so signal it
   notifyQtReady();
 
@@ -1093,35 +1098,7 @@ JNIEnv *getEnv() {
 }
 
 void notifyQtReady() {
-  JNIEnv *env = getEnv();
-  if (!env) return;
-
-  jclass cls = env->FindClass("org/opencpn/MyQtActivity");
-  jmethodID mid = env->GetStaticMethodID(cls, "notifyQtReady", "()V");
-
-  env->CallStaticVoidMethod(cls, mid);
-
-  // QAndroidJniObject::callStaticMethod<void>(
-  //     "org/opencpn/MyQtActivity",
-  //     "notifyQtReady",
-  //     "()V"
-  //)
-
-  /*
-    jclass cls = env.findClass("org/opencpn/MyQtActivity");
-    if (!cls) {
-      qWarning("Cannot find MyQtActivity class");
-      return;
-    }
-
-    jmethodID mid = env->GetStaticMethodID(cls, "notifyQtReady", "()V");
-    if (!mid) {
-      qWarning("Cannot find notifyQtReady method");
-      return;
-    }
-
-    env->CallStaticVoidMethod(cls, mid);
-    */
+  AndroidBridge::GetInstance().Call(MakeCommand("NOTIFY_QT_READY"));
 }
 
 void PrepareImportAndroid(bool isLayer, bool isPersistent) {
@@ -1131,7 +1108,8 @@ void PrepareImportAndroid(bool isLayer, bool isPersistent) {
 }
 
 wxString androidGetIpV4Address(void) {
-  wxString ipa = callActivityMethod_vs("getIpAddress");
+  wxString ipa =
+      AndroidBridge::GetInstance().Call(MakeCommand("GET_IPV4_ADDRESS"));
   return ipa;
 }
 
@@ -1954,7 +1932,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_sendPluginMessage(
 }
 
 wxString androidGetAndroidSystemLocale() {
-  return callActivityMethod_vs("getAndroidLocaleString");
+  return AndroidBridge::GetInstance().Call(MakeCommand("GET_LOCALE_STRING"));
 }
 
 bool androidGetFullscreen() {
@@ -1984,7 +1962,8 @@ void androidRestoreFullScreen() {
 }
 
 int androidGetScreenOrientation() {
-  wxString s = callActivityMethod_vs("getScreenOrientation");
+  wxString s =
+      AndroidBridge::GetInstance().Call(MakeCommand("GET_SCREEN_ORIENTATION"));
   long result = -1;
   s.ToLong(&result);
   return result;
@@ -2019,9 +1998,13 @@ void androidDisplayToast(wxString message) {
   callActivityMethod_ss("showToast", message);
 }
 
-void androidEnableRotation(void) { callActivityMethod_vs("EnableRotation"); }
+void androidEnableRotation(void) {
+  AndroidBridge::GetInstance().Call(MakeCommand("ENABLE_ROTATION"));
+}
 
-void androidDisableRotation(void) { callActivityMethod_vs("DisableRotation"); }
+void androidDisableRotation(void) {
+  AndroidBridge::GetInstance().Call(MakeCommand("DISABLE_ROTATION"));
+}
 
 bool androidShowDisclaimer(wxString title, wxString msg) {
   if (!java_vm) return true;
@@ -2244,8 +2227,10 @@ int androidGetTZOffsetMins() {
 extern PlatSpec android_plat_spc;
 
 wxString androidGetDeviceInfo() {
-  if (!g_deviceInfo.Length())
-    g_deviceInfo = callActivityMethod_vs("getDeviceInfo");
+  if (!g_deviceInfo.Length()) {
+    g_deviceInfo =
+        AndroidBridge::GetInstance().Call(MakeCommand("GET_DEVICE_INFO"));
+  }
 
   wxStringTokenizer tkz(g_deviceInfo, _T("\n"));
   while (tkz.HasMoreTokens()) {
@@ -2404,7 +2389,9 @@ void androidSetChartTypeMaskSel(int mask, wxString &indicator) {
 
   if ((g_mask != mask) || (g_sel != sel)) {
     //        qDebug() << "androidSetChartTypeMaskSel" << mask << sel;
-    callActivityMethod_iis("configureNavSpinnerTS", mask, sel);
+
+    // TODO Implement this
+    // callActivityMethod_iis("configureNavSpinnerTS", mask, sel);
     g_mask = mask;
     g_sel = sel;
   }
@@ -2481,46 +2468,8 @@ bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
 
 double GetAndroidDisplaySize() {
   double ret = 71.;  // sane default
-  // return ret;
-
-  if (!java_vm) return ret;
-
-  QAndroidJniObject activity = QtAndroid::androidActivity();
-  if (!activity.isValid()) {
-    qWarning("Failed to get Android activity");
-    return ret;
-  }
-
-#if 0
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return false;
-  }
-#endif
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("getDisplayMetrics", "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  JNIEnv *jenv;
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-  } else {
-    if (!s) {
-      qDebug() << "*************CAM fail: " << "getDisplayMetrics";
-      return 200.;
-    }
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand("GET_DISPLAY_METRICS"));
 
   //  Return string may have commas instead of periods, if using Euro locale
   //  We just fix it here...
@@ -2657,34 +2606,9 @@ double getAndroidDisplayDensity() {
 wxSize getAndroidDisplayDimensions(void) {
   wxSize sz_ret = ::wxGetDisplaySize();  // default, probably reasonable, but
                                          // maybe not accurate
-  if (!java_vm) return sz_ret;
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand("GET_DISPLAY_METRICS"));
 
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return sz_ret;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("getDisplayMetrics", "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  //  Need a Java environment to decode the resulting string
-  JNIEnv *jenv;
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  // 167.802994;1.000000;160;1024;527;1024;552;1024;552;56
   wxStringTokenizer tk(return_string, _T(";"));
   if (tk.HasMoreTokens()) {
     wxString token = tk.GetNextToken();  // xdpi
@@ -2794,44 +2718,11 @@ void androidHideBusyIcon() {
 }
 
 int androidGetVersionCode() {
-  if (!java_vm) return -1;
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand("GET_VERSION_CODE"));
 
-  QAndroidJniObject activity = QtAndroid::androidActivity();
-  if (!activity.isValid()) {
-    qWarning("Failed to get Android activity");
-    return 128;
-  }
-
-#if 0  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return false;
-  }
-#endif
-
-  //  Call the desired method
-  QAndroidJniObject data = activity.callObjectMethod("getAndroidVersionCode",
-                                                     "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  JNIEnv *jenv;
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  long rv;
+  long rv = 0;
   return_string.ToLong(&rv);
-
   return rv;
 }
 
@@ -3014,42 +2905,8 @@ wxString androidGPSService(int parm) {
 }
 
 bool androidDeviceHasBlueTooth() {
-  if (!java_vm) return false;
-
-  QAndroidJniObject activity = QtAndroid::androidActivity();
-
-  if (!activity.isValid()) {
-    qWarning("Failed to get Android activity");
-    return "NOK";
-  }
-
-#if 0
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return _T("Activity is not valid");
-  }
-#endif
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("hasBluetooth", "(I)Ljava/lang/String;", 0);
-
-  wxString query;
-  jstring s = data.object<jstring>();
-
-  //  Need a Java environment to decode the resulting string
-  JNIEnv *jenv;
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    query = wxString(ret_string, wxConvUTF8);
-  }
-
+  wxString query =
+      AndroidBridge::GetInstance().Call(MakeCommand("DEVICE_HAS_BLUETOOTH"));
   bool result = query.Upper().IsSameAs(_T("YES"));
 
   if (result) {
