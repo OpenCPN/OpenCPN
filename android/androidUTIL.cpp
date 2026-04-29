@@ -834,6 +834,7 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
       break;
   }
 }
+bool g_androidRotationInProgress;
 
 void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 0) {
@@ -849,6 +850,7 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
     //             }
     //         }
     qDebug() << "sequence 0";
+    g_androidRotationInProgress = true;
 
     timer_sequence++;
     //  This timer step needs to be long enough to allow Java induced size
@@ -861,7 +863,7 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 1) {
     qDebug() << "sequence 1";
 
-    qDebug() << "****config_size: " << config_size.x << config_size.y;
+    // qDebug() << "****config_size: " << config_size.x << config_size.y;
 
     wxSize szt = gFrame->GetSize();
     qDebug() << "****Frame Size: " << szt.x << szt.y;
@@ -885,8 +887,14 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
         return;
     }
 #endif
-    qDebug() << "****Force config change";
-    gFrame->SetSize(config_size);
+    qDebug() << "****Force config change gFrame->SetSize(): " << config_size.x
+             << config_size.y;
+
+    wxSize fsize = wxGetDisplaySize();
+    gFrame->SetClientSize(config_size);
+    qDebug() << "*****:wxGetDisplaySize() " << wxGetDisplaySize().x
+             << wxGetDisplaySize().y;
+
     timer_sequence++;
     if (!m_bskipConfirm) m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
     m_bskipConfirm = false;
@@ -896,14 +904,19 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 2) {
     qDebug() << "sequence 2";
     timer_sequence++;
+    wxSize szt = gFrame->GetSize();
+    qDebug() << "****Frame Size: " << szt.x << szt.y;
     m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
+    qDebug() << "*****:wxGetDisplaySize() " << wxGetDisplaySize().x
+             << wxGetDisplaySize().y;
+    gFrame->Hide();
     return;
   }
 
   if (timer_sequence == 3) {
     qDebug() << "sequence 3";
     // androidConfirmSizeCorrection();
-
+    gFrame->Show();
     timer_sequence++;
     m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
     return;
@@ -911,12 +924,15 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
 
   if (timer_sequence == 4) {
     qDebug() << "sequence 4";
+    androidEnableRotation();
+
+    g_androidRotationInProgress = false;
 
     //  Raise the resized options dialog.
     //  This has no effect if the dialog is not already shown.
-    if (g_options) g_options->Raise();
+    // if (g_options) g_options->Raise();
 
-    resizeAndroidPersistents();
+    // resizeAndroidPersistents();
     return;
   }
 }
@@ -1127,6 +1143,7 @@ wxString androidGetIpV4Address(void) {
 wxSize getAndroidConfigSize() { return config_size; }
 
 void resizeAndroidPersistents() {
+  return;
   qDebug() << "resizeAndroidPersistents()";
 
   if (g_androidUtilHandler) {
@@ -1462,7 +1479,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onConfigChange(
   GetAndroidDisplaySize();
 
   wxSize new_size = getAndroidDisplayDimensions();
-  qDebug() << "NewSize: " << new_size.x << new_size.y;
+  // qDebug() << "NewSize: " << new_size.x << new_size.y;
   config_size = new_size;
 
   //         wxCommandEvent evts(wxEVT_COMMAND_MENU_SELECTED);
@@ -2069,24 +2086,58 @@ bool androidShowSimpleOKDialog(std::string title, std::string msg) {
 
   if (CheckPendingJNIException()) return false;
 
-  wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return false;
-
-  if (!activity.isValid()) return false;
-
   JNIEnv *jenv;
+
+  wxString return_string;
+  QAndroidJniObject activity = QtAndroid::androidActivity();
+
+  if (!activity.isValid()) {
+    qWarning("Failed to get Android activity");
+    return "NOK";
+  }
 
   //  Need a Java environment to decode the resulting string
   if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) return false;
 
+#if 0
+  //wxCharBuffer p1b = title.ToUTF8();
+  QString p1 = QString::fromStdString(title);
+
+  //wxCharBuffer p2b = msg.ToUTF8();
+  QString p2 = QString::fromStdString(msg);
+
+  QAndroidJniObject jp1 = QAndroidJniObject::fromString(p1);
+  QAndroidJniObject jp2 = QAndroidJniObject::fromString(p2);
+
+  QAndroidJniObject result = activity.callObjectMethod(
+      "simpleOKDialog",
+      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String)Ljava/lang/String;",
+      context.object<jobject>(),
+      jp1.object<jstring>(),
+      jp2.object<jstring>()
+  );
+  if (!result.isValid())
+    return "NOK";
+
+  if (CheckPendingJNIException()) return _T("NOK");
+
+  wxString return_string = "NOK";
+  jstring s = result.object<jstring>();
+
+  if ((jenv)->GetStringLength(s)) {
+    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
+    return_string = wxString(ret_string, wxConvUTF8);
+  }
+
+  return return_string;
+#endif
+
+#if 1
   jstring p1 = (jenv)->NewStringUTF(title.c_str());
 
   jstring p2 = (jenv)->NewStringUTF(msg.c_str());
 
-  QAndroidJniObject data = activity.callObjectMethod(
+  QAndroidJniObject result = activity.callObjectMethod(
       "simpleOKDialog",
       "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", p1, p2);
 
@@ -2095,7 +2146,7 @@ bool androidShowSimpleOKDialog(std::string title, std::string msg) {
 
   if (CheckPendingJNIException()) return false;
 
-  jstring s = data.object<jstring>();
+  jstring s = result.object<jstring>();
 
   if ((jenv)->GetStringLength(s)) {
     const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
@@ -2103,6 +2154,7 @@ bool androidShowSimpleOKDialog(std::string title, std::string msg) {
   }
 
   return (return_string == _T("OK"));
+#endif
 }
 
 bool androidShowSimpleYesNoDialog(wxString title, wxString msg) {
@@ -2677,7 +2729,7 @@ void androidConfirmSizeCorrection() {
   qDebug() << "Confirming" << targetSize.y << config_size.y;
   if (config_size != targetSize) {
     qDebug() << "Correcting";
-    gFrame->SetSize(targetSize);
+    // gFrame->SetSize(targetSize);
     config_size = targetSize;
   }
 }
