@@ -1050,8 +1050,11 @@ if (LINUX AND OCPN_USE_CRASHREPORT)
 endif ()
 
 if (QT_ANDROID)
-  list(APPEND GUI_HDRS android/androidUTIL.h)
-  list(APPEND GUI_SRC ${CMAKE_SOURCE_DIR}/android/androidUTIL.cpp)
+  list(APPEND GUI_HDRS android/androidUTIL.h
+          android/AndroidBridge.h
+          android/json.hpp)
+  list(APPEND GUI_SRC ${CMAKE_SOURCE_DIR}/android/androidUTIL.cpp
+          ${CMAKE_SOURCE_DIR}/android/AndroidBridge.cpp)
 endif ()
 
 if (NOT MSVC AND NOT APPLE)
