@@ -8,8 +8,23 @@
 #include <string>
 #include "json.hpp"
 
+// Helpers to create JSON arguments cleanly
 extern nlohmann::json MakeCommand(const std::string& cmd);
+/*
+extern nlohmann::json MakeCommand(
+    const std::string& cmd,
+    const std::string& key1,
+    const nlohmann::json& value1);
 
+extern nlohmann::json MakeCommand(
+    const std::string& cmd,
+    const std::string& key1,
+    const nlohmann::json& value1,
+    const std::string& key2,
+    const nlohmann::json& value2);
+*/
+
+//------------------------------------------------------------
 class AndroidBridge {
 public:
   static AndroidBridge* s_instance;

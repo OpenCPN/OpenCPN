@@ -309,4 +309,16 @@ private:
   static std::atomic<bool> g_done;
   static std::string g_result;
 };
+
+//-----------------------------------------------------------------------------
+// Functions  called by AndroidBridge Java->c++ dispatcher
+
+extern void androidOnStart();
+extern void androidOnStop();
+extern void androidOnPause();
+extern void androidOnResume();
+extern void androidOnDestroy();
+
+//-----------------------------------------------------------------------------
+
 #endif  // guard

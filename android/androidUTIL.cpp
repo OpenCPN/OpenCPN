@@ -1495,6 +1495,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onMenuKey(JNIEnv *env,
 }
 }
 
+#if 0
 extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStop(JNIEnv *env,
                                                              jobject obj) {
@@ -1515,6 +1516,23 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStop(JNIEnv *env,
   qDebug() << "onStop return 98";
   return 98;
 }
+}
+#endif
+
+void androidOnStop() {
+  qDebug() << "onStop";
+  wxLogMessage(_T("onStop"));
+
+  //  App may be summarily killed after this point due to OOM condition.
+  //  So we need to persist some dynamic data.
+
+  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+  evt.SetId(ID_CMD_PERSIST_DATA);
+  if (gFrame && gFrame->GetEventHandler()) {
+    g_androidUtilHandler->AddPendingEvent(evt);
+  }
+
+  g_running = false;
 }
 
 extern "C" {
@@ -1539,20 +1557,14 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_cleanExit(JNIEnv *env,
 }
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStart(JNIEnv *env,
-                                                              jobject obj) {
+void androidOnStart() {
   qDebug() << "onStart";
   wxLogMessage(_T("onStart"));
 
-  if (g_bstress1) ShowNavWarning();
-
   g_running = true;
-
-  return 99;
-}
 }
 
+#if 0
 extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onPause(JNIEnv *env,
                                                               jobject obj) {
@@ -1567,7 +1579,19 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onPause(JNIEnv *env,
   return 97;
 }
 }
+#endif
 
+void androidOnPause() {
+  qDebug() << "onPause";
+  wxLogMessage(_T("onPause"));
+  g_bSleep = true;
+
+  callActivityMethod_is("setTrackContinuous", (int)g_btrackContinuous);
+
+  if (!g_btrackContinuous) androidGPSService(GPS_OFF);
+}
+
+#if 0
 extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onResume(JNIEnv *env,
                                                                jobject obj) {
@@ -1629,7 +1653,64 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onResume(JNIEnv *env,
   return ret;
 }
 }
+#endif
 
+void androidOnResume() {
+  qDebug() << "onResume";
+  wxLogMessage(_T("onResume"));
+
+  g_bSleep = false;
+
+  if (bGPSEnabled) androidGPSService(GPS_ON);
+
+  wxCommandEvent evt0(wxEVT_COMMAND_MENU_SELECTED);
+  evt0.SetId(ID_CMD_CLOSE_ALL_DIALOGS);
+  if (gFrame && gFrame->GetEventHandler())
+    gFrame->GetEventHandler()->AddPendingEvent(evt0);
+
+  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+  evt.SetId(ID_CMD_INVALIDATE);
+  if (gFrame) gFrame->GetEventHandler()->AddPendingEvent(evt);
+
+  //  Check screen orientation is sensible
+  int orient = androidGetScreenOrientation();
+  qDebug() << "Orient: " << orient;
+  if (gFrame && gFrame->GetPrimaryCanvas()) {
+    qDebug() << "Size: " << gFrame->GetSize().x << gFrame->GetSize().y;
+    qDebug() << "CanvasSize: " << gFrame->GetPrimaryCanvas()->GetSize().x
+             << gFrame->GetPrimaryCanvas()->GetSize().y;
+
+    if (gFrame->GetSize().y > gFrame->GetSize().x) {
+      qDebug() << "gFrame is Portrait";
+      if ((orient == 2) || (orient == 4)) {
+        qDebug() << "NEEDS RESIZE";
+        GetAndroidDisplaySize();
+        wxSize new_size = getAndroidDisplayDimensions();
+        qDebug() << "NewSize: " << new_size.x << new_size.y;
+        config_size = new_size;
+
+        wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+        evt.SetId(ID_CMD_TRIGGER_RESIZE);
+        if (g_androidUtilHandler) g_androidUtilHandler->AddPendingEvent(evt);
+      }
+    } else {
+      qDebug() << "gFrame is Landscape";
+      if ((orient == 1) || (orient == 3)) {
+        qDebug() << "NEEDS RESIZE";
+        GetAndroidDisplaySize();
+        wxSize new_size = getAndroidDisplayDimensions();
+        qDebug() << "NewSize: " << new_size.x << new_size.y;
+        config_size = new_size;
+
+        wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+        evt.SetId(ID_CMD_TRIGGER_RESIZE);
+        if (g_androidUtilHandler) g_androidUtilHandler->AddPendingEvent(evt);
+      }
+    }
+  }
+}
+
+#if 0
 extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onDestroy(JNIEnv *env,
                                                                 jobject obj) {
@@ -1646,6 +1727,19 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onDestroy(JNIEnv *env,
 
   return 98;
 }
+}
+#endif
+
+void androidOnDestroy() {
+  qDebug() << "onDestroy";
+  wxLogMessage(_T("onDestroy"));
+
+  if (pConfig) {
+    //  Persist the config file, especially to capture the viewport
+    //  location,scale, locale etc.
+    pConfig->UpdateSettings();
+  }
+  g_running = false;
 }
 
 extern "C" {
