@@ -37,8 +37,15 @@
 
 #include "o_sound/o_sound.h"
 #include "android_jvm.h"
+#include "AndroidBridge.h"
 #include "model/datetime.h"
 #include "model/base_platform.h"
+#include "model/comm_driver.h"
+
+class AndroidNMEAEvent;
+
+// wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
+wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
 
 class ArrayOfCDI;
 
@@ -219,6 +226,37 @@ wxArrayString GetConfigChartDirectories();
 wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
                                      wxDateTime time);
 void PrepareImportAndroid(bool isLayer, bool isPersistent);
+
+class androidUtilHandler : public wxEvtHandler {
+public:
+  androidUtilHandler(DriverListener &listener);
+  ~androidUtilHandler();
+
+  void onTimerEvent(wxTimerEvent &event);
+  void onStressTimer(wxTimerEvent &event);
+  void OnResizeTimer(wxTimerEvent &event);
+  void OnScheduledEvent(wxCommandEvent &event);
+
+  void handle_N0183_MSG(AndroidNMEAEvent &event);
+  void OnJsonNativeEvent(wxThreadEvent &event);
+
+  wxString GetStringResult() { return m_stringResult; }
+  void LoadAuxClasses();
+
+  wxTimer m_eventTimer;
+  int m_action;
+  bool m_done;
+  wxString m_stringResult;
+  wxTimer m_stressTimer;
+  wxTimer m_resizeTimer;
+  int timer_sequence;
+  int m_bskipConfirm;
+  bool m_migratePermissionSetDone;
+
+  DriverListener &m_listener;
+
+  DECLARE_EVENT_TABLE()
+};
 
 class InProgressIndicator : public wxGauge {
   DECLARE_EVENT_TABLE()

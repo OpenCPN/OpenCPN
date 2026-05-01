@@ -378,8 +378,6 @@ private:
   std::shared_ptr<std::vector<unsigned char>> m_payload;
 };
 
-wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
-
 wxDEFINE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
 
 AndroidNMEAEvent::AndroidNMEAEvent(wxEventType commandType, int id = 0)
@@ -400,36 +398,6 @@ wxEvent *AndroidNMEAEvent::Clone() const {
   AndroidNMEAEvent *newevent = new AndroidNMEAEvent(*this);
   newevent->m_payload = this->m_payload;
   return newevent;
-};
-
-class androidUtilHandler : public wxEvtHandler {
-public:
-  androidUtilHandler(DriverListener &listener);
-  ~androidUtilHandler();
-
-  void onTimerEvent(wxTimerEvent &event);
-  void onStressTimer(wxTimerEvent &event);
-  void OnResizeTimer(wxTimerEvent &event);
-  void OnScheduledEvent(wxCommandEvent &event);
-
-  void handle_N0183_MSG(AndroidNMEAEvent &event);
-
-  wxString GetStringResult() { return m_stringResult; }
-  void LoadAuxClasses();
-
-  wxTimer m_eventTimer;
-  int m_action;
-  bool m_done;
-  wxString m_stringResult;
-  wxTimer m_stressTimer;
-  wxTimer m_resizeTimer;
-  int timer_sequence;
-  int m_bskipConfirm;
-  bool m_migratePermissionSetDone;
-
-  DriverListener &m_listener;
-
-  DECLARE_EVENT_TABLE()
 };
 
 const char wxMessageBoxCaptionStr[] = "Message";
@@ -454,6 +422,11 @@ androidUtilHandler::androidUtilHandler(DriverListener &listener)
 
   // Prepare the wxEventHandler to accept events from upstream
   Bind(wxEVT_ANDROID_NMEA_RAW, &androidUtilHandler::handle_N0183_MSG, this);
+  Bind(wxEVT_ANDROID_JSON, &androidUtilHandler::OnJsonNativeEvent, this);
+}
+
+void OnMyCustomEvent(wxCommandEvent &event) {
+  wxLogMessage("Received: %s (ID: %d)", event.GetString(), event.GetInt());
 }
 
 androidUtilHandler::~androidUtilHandler() {
@@ -477,6 +450,67 @@ void androidUtilHandler::handle_N0183_MSG(AndroidNMEAEvent &event) {
     auto msg =
         std::make_shared<const Nmea0183Msg>(identifier, full_sentence, address);
     m_listener.Notify(std::move(msg));
+  }
+}
+void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
+  std::string jsonText = event.GetString().ToStdString();
+
+  try {
+    nlohmann::json msg = nlohmann::json::parse(jsonText);
+    std::string eventName = msg.value("event", "");
+    if (eventName.empty()) {
+      qDebug() << "JNI EVENT ERROR: missing event name";
+      return;
+    }
+
+    qDebug() << "ANDROID EVENT:" << QString::fromStdString(eventName);
+    //-------------------------------------------------
+    // Dispatch events here
+    //-------------------------------------------------
+
+    if (eventName == "onStart") {
+      androidOnStart();
+      return;
+    }
+
+    if (eventName == "onResume") {
+      androidOnResume();
+      return;
+    }
+
+    if (eventName == "onPause") {
+      androidOnPause();
+      return;
+    }
+
+    if (eventName == "onStop") {
+      androidOnStop();
+      return;
+    }
+
+    if (eventName == "onDestroy") {
+      androidOnDestroy();
+      return;
+    }
+
+    if (eventName == "rotationChanged") {
+      int width = msg.value("width", 0);
+      int height = msg.value("height", 0);
+      qDebug() << "Rotation event:" << width << height;
+
+      // TODO:
+      // Route into core message bus
+      // or direct handler
+
+      return;
+    }
+
+    // Default, eventName not found
+    qDebug() << "JNI EVENT WARNING: unknown event"
+             << QString::fromStdString(eventName);
+
+  } catch (const std::exception &e) {
+    qDebug() << "JNI EVENT EXCEPTION:" << e.what();
   }
 }
 

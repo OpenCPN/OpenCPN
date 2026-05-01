@@ -7,6 +7,9 @@
 
 #include <string>
 #include "json.hpp"
+#include <wx/event.h>
+
+wxDECLARE_EVENT(wxEVT_ANDROID_JSON, wxThreadEvent);
 
 // Helpers to create JSON arguments cleanly
 extern nlohmann::json MakeCommand(const std::string& cmd);

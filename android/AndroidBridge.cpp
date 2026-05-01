@@ -9,6 +9,10 @@
 
 #include "qdebug.h"
 
+extern androidUtilHandler* g_androidUtilHandler;
+
+wxDEFINE_EVENT(wxEVT_ANDROID_JSON, wxThreadEvent);
+
 // Helpers to create JSON arguments cleanly
 nlohmann::json MakeCommand(const std::string& cmd) { return {{"cmd", cmd}}; }
 
@@ -167,17 +171,19 @@ std::string AndroidBridge::Call(const nlohmann::json& msg) {
 using json = nlohmann::json;
 
 //---------------------------------------------------------
-// Java -> C++ inbound event entry point
+//  Java -> C++ inbound event entry point
+//  Events will be enqueued on wx event queue, handled in order
 //---------------------------------------------------------
 extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
     JNIEnv* env, jobject thiz, jstring payload) {
+  if (!g_androidUtilHandler) return;
+
   if (!payload) {
     qDebug() << "JNI EVENT ERROR: null payload";
     return;
   }
 
   const char* utf = env->GetStringUTFChars(payload, nullptr);
-
   if (!utf) {
     qDebug() << "JNI EVENT ERROR: GetStringUTFChars failed";
     return;
@@ -187,60 +193,11 @@ extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
   env->ReleaseStringUTFChars(payload, utf);
   qDebug() << "JNI EVENT RX:" << QString::fromStdString(jsonText);
 
-  try {
-    json event = json::parse(jsonText);
-    std::string eventName = event.value("event", "");
-    if (eventName.empty()) {
-      qDebug() << "JNI EVENT ERROR: missing event name";
-      return;
-    }
+  wxThreadEvent* event = new wxThreadEvent(wxEVT_ANDROID_JSON);
 
-    //-------------------------------------------------
-    // Dispatch events here
-    //-------------------------------------------------
+  //  Embed the scrubbed JSON serialized string
+  event->SetString(wxString::FromUTF8(jsonText.c_str()));
 
-    if (eventName == "onStart") {
-      androidOnStart();
-      return;
-    }
-
-    if (eventName == "onResume") {
-      androidOnResume();
-      return;
-    }
-
-    if (eventName == "onPause") {
-      androidOnPause();
-      return;
-    }
-
-    if (eventName == "onStop") {
-      androidOnStop();
-      return;
-    }
-
-    if (eventName == "onDestroy") {
-      androidOnDestroy();
-      return;
-    }
-
-    if (eventName == "rotationChanged") {
-      int width = event.value("width", 0);
-      int height = event.value("height", 0);
-      qDebug() << "Rotation event:" << width << height;
-
-      // TODO:
-      // Route into core message bus
-      // or direct handler
-
-      return;
-    }
-
-    // Default, eventName not found
-    qDebug() << "JNI EVENT WARNING: unknown event"
-             << QString::fromStdString(eventName);
-
-  } catch (const std::exception& e) {
-    qDebug() << "JNI EVENT EXCEPTION:" << e.what();
-  }
+  // Queue the event to wx event queue
+  wxQueueEvent(g_androidUtilHandler, event);
 }
