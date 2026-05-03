@@ -2731,18 +2731,10 @@ void UI_ImportGPX(wxWindow *parent, bool islayer, wxString dirpath,
     }
     delete popenDialog;
 #else  // Android
-    wxString path;
-    response = g_Platform->DoFileSelectorDialog(
-        NULL, &path, _("Import GPX file"), g_gpx_path, "", "*.gpx");
-
-    wxFileName fn(path);
-    g_gpx_path = fn.GetPath();
-    if (path.IsEmpty()) {  // Return from SAF processing, expecting callback
-      PrepareImportAndroid(islayer, isPersistent);
-      return;
-    } else
-      file_array.Add(path);  // Return from safe app arena access
-
+    PrepareImportAndroid(islayer, isPersistent);
+    int res = androidImportGPX("/storage/emulated/0", _("Import GPX file"), "",
+                               "*.gpx");
+    return;
 #endif
   } else {
     if (isdirectory) {

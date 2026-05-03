@@ -332,6 +332,11 @@ bool g_android_import_active;
 bool g_android_import_islayer;
 bool g_android_import_ispersistent;
 
+//  Global variables and functions related to async callbacks from Java side
+int g_android_sequence = 0;
+std::unordered_map<int, std::function<int(int, const std::string)>>
+    android_callback_map;
+
 //** Main thread java JVM. Worker threads needs to set up their own. */
 extern JavaVM *java_vm;
 
@@ -501,6 +506,33 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       // TODO:
       // Route into core message bus
       // or direct handler
+
+      return;
+    }
+
+    //  SAF callbacks
+    if (eventName == "safFileOpenCancelled") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "safFileOpenSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
 
       return;
     }
@@ -1050,7 +1082,7 @@ bool androidUtilInit(void) {
   s_androidMemUsed = 50;
 
   wxString dirs =
-      AndroidBridge::GetInstance().Call(MakeCommand("GET_SYSTEM_DIRS"));
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_SYSTEM_DIRS"));
 
   qDebug() << "dirs: " << dirs.mb_str();
 
@@ -1132,7 +1164,7 @@ JNIEnv *getEnv() {
 }
 
 void notifyQtReady() {
-  AndroidBridge::GetInstance().Call(MakeCommand("NOTIFY_QT_READY"));
+  AndroidBridge::GetInstance().Call(MakeCommand(0, "NOTIFY_QT_READY"));
 }
 
 void PrepareImportAndroid(bool isLayer, bool isPersistent) {
@@ -1143,7 +1175,7 @@ void PrepareImportAndroid(bool isLayer, bool isPersistent) {
 
 wxString androidGetIpV4Address(void) {
   wxString ipa =
-      AndroidBridge::GetInstance().Call(MakeCommand("GET_IPV4_ADDRESS"));
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_IPV4_ADDRESS"));
   return ipa;
 }
 
@@ -2060,7 +2092,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_sendPluginMessage(
 }
 
 wxString androidGetAndroidSystemLocale() {
-  return AndroidBridge::GetInstance().Call(MakeCommand("GET_LOCALE_STRING"));
+  return AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_LOCALE_STRING"));
 }
 
 bool androidGetFullscreen() {
@@ -2090,8 +2122,8 @@ void androidRestoreFullScreen() {
 }
 
 int androidGetScreenOrientation() {
-  wxString s =
-      AndroidBridge::GetInstance().Call(MakeCommand("GET_SCREEN_ORIENTATION"));
+  wxString s = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "GET_SCREEN_ORIENTATION"));
   long result = -1;
   s.ToLong(&result);
   return result;
@@ -2127,11 +2159,11 @@ void androidDisplayToast(wxString message) {
 }
 
 void androidEnableRotation(void) {
-  AndroidBridge::GetInstance().Call(MakeCommand("ENABLE_ROTATION"));
+  AndroidBridge::GetInstance().Call(MakeCommand(0, "ENABLE_ROTATION"));
 }
 
 void androidDisableRotation(void) {
-  AndroidBridge::GetInstance().Call(MakeCommand("DISABLE_ROTATION"));
+  AndroidBridge::GetInstance().Call(MakeCommand(0, "DISABLE_ROTATION"));
 }
 
 bool androidShowDisclaimer(wxString title, wxString msg) {
@@ -2357,7 +2389,7 @@ extern PlatSpec android_plat_spc;
 wxString androidGetDeviceInfo() {
   if (!g_deviceInfo.Length()) {
     g_deviceInfo =
-        AndroidBridge::GetInstance().Call(MakeCommand("GET_DEVICE_INFO"));
+        AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DEVICE_INFO"));
   }
 
   wxStringTokenizer tkz(g_deviceInfo, _T("\n"));
@@ -2597,7 +2629,7 @@ bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
 double GetAndroidDisplaySize() {
   double ret = 71.;  // sane default
   wxString return_string =
-      AndroidBridge::GetInstance().Call(MakeCommand("GET_DISPLAY_METRICS"));
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DISPLAY_METRICS"));
 
   //  Return string may have commas instead of periods, if using Euro locale
   //  We just fix it here...
@@ -2735,7 +2767,7 @@ wxSize getAndroidDisplayDimensions(void) {
   wxSize sz_ret = ::wxGetDisplaySize();  // default, probably reasonable, but
                                          // maybe not accurate
   wxString return_string =
-      AndroidBridge::GetInstance().Call(MakeCommand("GET_DISPLAY_METRICS"));
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DISPLAY_METRICS"));
 
   wxStringTokenizer tk(return_string, _T(";"));
   if (tk.HasMoreTokens()) {
@@ -2847,7 +2879,7 @@ void androidHideBusyIcon() {
 
 int androidGetVersionCode() {
   wxString return_string =
-      AndroidBridge::GetInstance().Call(MakeCommand("GET_VERSION_CODE"));
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_VERSION_CODE"));
 
   long rv = 0;
   return_string.ToLong(&rv);
@@ -3034,7 +3066,7 @@ wxString androidGPSService(int parm) {
 
 bool androidDeviceHasBlueTooth() {
   wxString query =
-      AndroidBridge::GetInstance().Call(MakeCommand("DEVICE_HAS_BLUETOOTH"));
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "DEVICE_HAS_BLUETOOTH"));
   bool result = query.Upper().IsSameAs(_T("YES"));
 
   if (result) {
@@ -3272,21 +3304,94 @@ int androidFileChooser(wxString *result, const wxString &initDir,
   } else {
     if (g_androidUtilHandler) {
       wxString activityResult;
-      activityResult = callActivityMethod_s4s("FileChooserDialog", initDir,
-                                              title, suggestion, wildcard);
-
-      if (activityResult == _T("OK")) {
-        return wxID_OK;
-      } else if (activityResult == "cancel:") {
-        return wxID_CANCEL;
-      } else {
-        *result = activityResult.AfterFirst(':');
-        return wxID_OK;
-      }
+      // activityResult = callActivityMethod_s4s("FileChooserDialog", initDir,
+      //                                         title, suggestion, wildcard);
+      AndroidBridge::GetInstance().Call(MakeCommand(
+          0, "FILE_CHOOSER", "initialDir", initDir.ToStdString(), "title",
+          title.ToStdString(), "suggestion", suggestion.ToStdString(),
+          "wildcard", wildcard.ToStdString()));
+      /*
+            if (activityResult == _T("OK")) {
+              return wxID_OK;
+            } else if (activityResult == "cancel:") {
+              return wxID_CANCEL;
+            } else {
+              *result = activityResult.AfterFirst(':');
+              return wxID_OK;
+            }
+          }
+      */
+      return wxID_CANCEL;
     }
   }
 
   return wxID_CANCEL;
+}
+
+int androidImportGPX(const wxString &initDir, const wxString &title,
+                     const wxString &suggestion, const wxString &wildcard) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  //  Validate access to SAF
+  int seq = g_android_sequence++;
+
+  if (!ValidateSAFPermissions(seq)) {
+    // TODO On call back, Post a message on screen "Permissionss approved
+    return wxID_OK;
+  }
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidImportGPX_callback;
+  // android_callbak_map.insert(seq, callback_func);
+  android_callback_map[seq] = callback_func;
+
+  AndroidBridge::GetInstance().Call(MakeCommand(
+      seq, "FILE_CHOOSER", "initialDir", initDir.ToStdString(), "title",
+      title.ToStdString(), "suggestion", suggestion.ToStdString(), "wildcard",
+      wildcard.ToStdString()));
+
+  return wxID_OK;
+}
+
+int androidImportGPX_callback(int, const std::string msg_text) {
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+    return -1;
+  }
+
+  if (eventName == "safFileOpenCancelled") {
+    return 0;
+  }
+
+  if (eventName == "safFileOpenSelected") {
+    std::string uri = msg.value("uri", "");
+    if (!uri.length()) return 0;
+
+    wxString destination_file = androidGetCacheDir();
+    destination_file += wxFileName::GetPathSeparator();
+    destination_file += msg.value("filename", "");
+
+    // content://com.android.externalstorage.documents/document/primary%3ADocuments%2Ftest4.gpx
+    AndroidSecureCopyFile(wxString(uri), destination_file);
+    if (::wxFileExists(destination_file)) {
+      wxArrayString file_array;
+      file_array.Add(destination_file);
+      ImportFileArray(file_array, g_android_import_islayer,
+                      g_android_import_ispersistent, "");
+      return 0;
+    }
+  }
+
+  return -1;
+}
+
+bool ValidateSAFPermissions(int seq) {
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "ENSURE_TREE_ACCESS", "treeId", "Documents"));
+  return (result.IsSameAs("NOP"));
 }
 
 bool InvokeJNIPreferences(wxString &initial_settings) {
@@ -4714,10 +4819,8 @@ unsigned int androidColorPicker(unsigned int initialColor) {
 
 bool AndroidSecureCopyFile(wxString in, wxString out) {
   bool bret = true;
-
-  wxString result = callActivityMethod_s2s("SecureFileCopy", in, out);
-
-  if (wxNOT_FOUND == result.Find(_T("OK"))) bret = false;
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
 
   return bret;
 }

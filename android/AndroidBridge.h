@@ -12,20 +12,24 @@
 wxDECLARE_EVENT(wxEVT_ANDROID_JSON, wxThreadEvent);
 
 // Helpers to create JSON arguments cleanly
-extern nlohmann::json MakeCommand(const std::string& cmd);
-/*
-extern nlohmann::json MakeCommand(
-    const std::string& cmd,
-    const std::string& key1,
-    const nlohmann::json& value1);
+extern nlohmann::json MakeCommand(int seq, const std::string& cmd);
+
+extern nlohmann::json MakeCommand(int seq, const std::string& cmd,
+                                  const std::string& key1,
+                                  const nlohmann::json& value1);
+
+extern nlohmann::json MakeCommand(int seq, const std::string& cmd,
+                                  const std::string& key1,
+                                  const nlohmann::json& value1,
+                                  const std::string& key2,
+                                  const nlohmann::json& value2);
 
 extern nlohmann::json MakeCommand(
-    const std::string& cmd,
-    const std::string& key1,
-    const nlohmann::json& value1,
-    const std::string& key2,
-    const nlohmann::json& value2);
-*/
+    int seq, const std::string& cmd, const std::string& key1,
+    const nlohmann::json& value1, const std::string& key2,
+    const nlohmann::json& value2, const std::string& key3,
+    const nlohmann::json& value3, const std::string& key4,
+    const nlohmann::json& value4);
 
 //------------------------------------------------------------
 class AndroidBridge {

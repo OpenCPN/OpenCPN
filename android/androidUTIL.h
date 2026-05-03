@@ -227,6 +227,14 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
                                      wxDateTime time);
 void PrepareImportAndroid(bool isLayer, bool isPersistent);
 
+//  Android GPX file import
+int androidImportGPX(const wxString &initDir, const wxString &title,
+                     const wxString &suggestion, const wxString &wildcard);
+int androidImportGPX_callback(int seq, const std::string msg);
+
+// SAF utilities
+bool ValidateSAFPermissions(int seq);
+
 class androidUtilHandler : public wxEvtHandler {
 public:
   androidUtilHandler(DriverListener &listener);
