@@ -3133,6 +3133,8 @@ bool androidStartUSBSerial(wxString &portname, wxString baudRate,
                            SendMsgFunc send_msg_func) {
   wxString result =
       callActivityMethod_s2s("startSerialPort", portname, baudRate);
+  // wxString result = AndroidBridge::GetInstance().Call(
+  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
 
   s_send_msg_func = send_msg_func;
 
@@ -3155,6 +3157,9 @@ bool androidStopUSBSerial(wxString &portname) {
 bool androidWriteSerial(wxString &portname, wxString &message) {
   wxString result =
       callActivityMethod_s2s("writeSerialPort", portname, message);
+  // wxString result = AndroidBridge::GetInstance().Call(
+  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+
   return true;
 }
 
@@ -4014,6 +4019,9 @@ int validateAndroidWriteLocation(const wxString &destination) {
   wxString val_result =
       callActivityMethod_s2s2i("validateWriteLocation", destination, _T(""),
                                OCPN_ACTION_DOWNLOAD_VALID, 0);
+  // wxString result = AndroidBridge::GetInstance().Call(
+  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+
   if (val_result.IsSameAs(_T("Pending")))
     return 0;  //  SAF Dialog is going to run
   else
@@ -4029,22 +4037,25 @@ int startAndroidFileDownload(const wxString &url, const wxString &destination,
     s_download_evHandler = evh;
     s_download_destination = destination;
 
-    wxString result = callActivityMethod_s2s("downloadFile", url, destination);
+    // wxString result = callActivityMethod_s2s("downloadFile", url,
+    // destination);
+    wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+        0, "DOWNLOAD_FILE", "in_url", url, "out_file", destination));
 
     androidShowBusyIcon();
 
     if (result.IsSameAs(_T("NOK"))) return 1;  // general error
 
     //      wxLogMessage(_T("downloads2s result: ") + result);
-    long dl_ID;
+    long dl_ID = 0;
     wxStringTokenizer tk(result, _T(";"));
     if (tk.HasMoreTokens()) {
       wxString token = tk.GetNextToken();
       if (token.IsSameAs(_T("OK"))) {
         token = tk.GetNextToken();
         token.ToLong(&dl_ID);
-        *dl_id = dl_ID;
-        //              qDebug() << dl_ID;
+        if (dl_id) *dl_id = dl_ID;
+
         return 0;
       }
     }
@@ -4162,6 +4173,9 @@ bool androidPlaySound(const wxString soundfile, o_sound::Sound *sound) {
   wxString wxSound(oss.str());
   wxString result =
       callActivityMethod_s2s("playSound", soundfile, wxSound.Mid(2));
+  // wxString result = AndroidBridge::GetInstance().Call(
+  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+
   return true;
 }
 
@@ -4196,6 +4210,8 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
 
   wxString ir =
       callActivityMethod_s2s("getAllFilesWithFilespec", dir, filespec);
+  // wxString result = AndroidBridge::GetInstance().Call(
+  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
 
   wxStringTokenizer tk(ir, _T(";"));
   while (tk.HasMoreTokens()) {
@@ -5295,6 +5311,8 @@ void MigrateAssistantDialog::OnMigrate1Click(wxCommandEvent &event) {
   wxString activityResult;
   activityResult = callActivityMethod_s2s(
       "migrateFolder", m_migrateSourceFolder, m_migrateDestinationFolder);
+  // wxString result = AndroidBridge::GetInstance().Call(
+  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
 
   m_Status = _("Migration started...");
   setStatus(m_Status);
