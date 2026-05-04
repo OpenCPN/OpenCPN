@@ -1392,6 +1392,8 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processSailTimer(
 }
 }
 
+//  TODO Convert next two callbacks to JNI bridge,
+//  They come from jave GPSServer
 extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processNMEA(
     JNIEnv *env, jobject obj, jstring nmea_string) {
@@ -3032,36 +3034,9 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
 }
 
 wxString androidGPSService(int parm) {
-  if (!java_vm) return "NOK";
-
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return _T("Activity is not valid");
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data = activity.callObjectMethod(
-      "queryGPSServer", "(I)Ljava/lang/String;", parm);
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  if (s == NULL) return return_string;
-
-  //  Need a Java environment to decode the resulting string
-  JNIEnv *jenv;
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  return return_string;
+  wxString query_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "QUERY_GPS_SERVICE", "query_code", parm));
+  return query_result;
 }
 
 bool androidDeviceHasBlueTooth() {
@@ -3381,6 +3356,8 @@ int androidImportGPX_callback(int, const std::string msg_text) {
       file_array.Add(destination_file);
       ImportFileArray(file_array, g_android_import_islayer,
                       g_android_import_ispersistent, "");
+      // TODO
+      // androiddeletefile(destination_file);
       return 0;
     }
   }
