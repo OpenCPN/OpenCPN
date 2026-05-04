@@ -2556,7 +2556,7 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       GetFocusCanvas()->Refresh(false);
       break;
     }
-
+#if 0
     case wxID_ABOUT:
     case ID_ABOUT: {
       DoHelpDialog();
@@ -2567,7 +2567,7 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       LaunchLocalHelp();
       break;
     }
-
+#endif
     case ID_PRINT: {
       DoPrint();
       break;
@@ -2589,6 +2589,9 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       break;
     }
 
+    case wxID_HELP:
+    case wxID_ABOUT:
+    case ID_ABOUT:
     case ID_MENU_ROUTE_MANAGER:
     case ID_ROUTEMANAGER: {
       pRouteManagerDialog = RouteManagerDialog::getInstance(
