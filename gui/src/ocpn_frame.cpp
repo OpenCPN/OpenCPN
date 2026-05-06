@@ -1095,6 +1095,9 @@ void MyFrame::CancelAllMouseRoute() {
   }
 }
 
+wxPanel *chart_cPanel;
+wxBoxSizer *boxsizer_c_chart_panel;
+
 void MyFrame::CreateCanvasLayout(bool b_useStoredSize) {
   //  Clear the cache, and thus close all charts to avoid memory leaks
   if (ChartData) ChartData->PurgeCache();
@@ -1138,6 +1141,41 @@ void MyFrame::CreateCanvasLayout(bool b_useStoredSize) {
   switch (g_canvasConfig) {
     default:
     case 0:  // a single canvas
+
+#if 1
+      chart_cPanel = new wxPanel(this, wxID_ANY);
+      chart_cPanel->SetBackgroundColour(wxColour(0, 0, 0, 255));
+      boxsizer_c_chart_panel = new wxBoxSizer(wxVERTICAL);
+      boxsizer_c_chart_panel->AddSpacer(100);
+      chart_cPanel->SetSizer(boxsizer_c_chart_panel);
+
+      if (!g_canvasArray.GetCount() || !config_array.Item(0)) {
+        cc = new ChartCanvas(chart_cPanel, 0,
+                             m_data_monitor);  // the chart display canvas
+        g_canvasArray.Add(cc);
+      } else {
+        cc = g_canvasArray[0];
+      }
+      boxsizer_c_chart_panel->Add(cc, 1, wxEXPAND);
+
+#ifdef ocpnUSE_GL
+      // Verify that glCanvas is ready, if necessary
+      if (g_bopengl) {
+        if (!cc->GetglCanvas()) cc->SetupGlCanvas();
+        cc->GetglCanvas()->Show();
+      }
+#endif
+
+      g_pauimgr->AddPane(chart_cPanel);
+      g_pauimgr->GetPane(chart_cPanel).Name("ChartCanvas");
+      // g_pauimgr->GetPane(chart_cPanel).Fixed();
+      g_pauimgr->GetPane(chart_cPanel).CaptionVisible(false);
+      // g_pauimgr->GetPane(chart_cPanel).CenterPane();
+      g_pauimgr->Update();
+      chart_cPanel->Layout();
+
+#else  // 01
+
       if (!g_canvasArray.GetCount() || !config_array.Item(0)) {
         cc = new ChartCanvas(this, 0,
                              m_data_monitor);  // the chart display canvas
@@ -1153,10 +1191,16 @@ void MyFrame::CreateCanvasLayout(bool b_useStoredSize) {
         cc->GetglCanvas()->Show();
       }
 #endif
+      g_pauimgr->AddPane(cc);
+      g_pauimgr->GetPane(cc).Name("ChartCanvas");
+      g_pauimgr->GetPane(cc).Fixed();
+      g_pauimgr->GetPane(cc).CaptionVisible(false);
+      g_pauimgr->GetPane(cc).CenterPane();
+
+#endif
+
       config_array.Item(0)->canvas = cc;
-
       cc->SetDisplaySizeMM(g_display_size_mm);
-
       cc->ApplyCanvasConfig(config_array.Item(0));
 
       //            cc->SetToolbarPosition(wxPoint( g_maintoolbar_x,
@@ -1166,17 +1210,14 @@ void MyFrame::CreateCanvasLayout(bool b_useStoredSize) {
       cc->GetCompass()->SetScaleFactor(g_compass_scalefactor);
       cc->SetShowGPS(true);
 
-      g_pauimgr->AddPane(cc);
-      g_pauimgr->GetPane(cc).Name("ChartCanvas");
-      g_pauimgr->GetPane(cc).Fixed();
-      g_pauimgr->GetPane(cc).CaptionVisible(false);
-      g_pauimgr->GetPane(cc).CenterPane();
-
+      // cc->SetBackgroundColour(*wxRED);
+      // chart_cPanel->SetBackgroundColour(*wxGREEN);
       break;
 
     case 1: {  // two canvas, horizontal
       if (!g_canvasArray.GetCount() || !g_canvasArray[0]) {
-        cc = new ChartCanvas(this, 0, m_data_monitor);  // chart display canvas
+        cc = new ChartCanvas(chart_cPanel, 0,
+                             m_data_monitor);  // chart display canvas
         g_canvasArray.Add(cc);
       } else {
         cc = g_canvasArray[0];
@@ -1207,7 +1248,8 @@ void MyFrame::CreateCanvasLayout(bool b_useStoredSize) {
 
       g_pauimgr->GetPane(cc).CenterPane();
 
-      cc = new ChartCanvas(this, 1, m_data_monitor);  // chart display canvas
+      cc = new ChartCanvas(chart_cPanel, 1,
+                           m_data_monitor);  // chart display canvas
       g_canvasArray.Add(cc);
 
       //  There is not yet a config descriptor for canvas 2, so create one by
