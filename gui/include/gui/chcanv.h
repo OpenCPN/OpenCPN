@@ -174,7 +174,7 @@ class ChartCanvas : public AbstractChartCanvas {
   friend class glChartCanvas;
 
 public:
-  ChartCanvas(wxWindow *frame, int canvasIndex, wxWindow *nmea_log);
+  ChartCanvas(wxFrame *frame, int canvasIndex, wxWindow *nmea_log);
   ~ChartCanvas();
 
   virtual void ReloadVP(bool b_adjust = true) override;

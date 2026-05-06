@@ -1604,10 +1604,10 @@ void MyApp::BuildMainFrame() {
     }
   }
 
-  // if (!bno_load) g_pauimgr->LoadPerspective(perspective, false);
+  if (!bno_load) g_pauimgr->LoadPerspective(perspective, false);
 
-  // Touch up the AUI manager
-  //  Make sure that any pane width is reasonable default value
+    // Touch up the AUI manager
+    //  Make sure that any pane width is reasonable default value
 #if 0  // TODO nees this?
   for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {
     ChartCanvas *cc = g_canvasArray.Item(i);

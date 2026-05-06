@@ -247,10 +247,10 @@ EVT_TIMER(TAP_TIMER, ChartCanvas::OnTapTimer)
 END_EVENT_TABLE()
 
 // Define a constructor for my canvas
-ChartCanvas::ChartCanvas(wxWindow *pframe, int canvasIndex, wxWindow *nmea_log)
-    : AbstractChartCanvas(pframe, wxPoint(20, 20), wxSize(5, 5), wxNO_BORDER),
+ChartCanvas::ChartCanvas(wxFrame *frame, int canvasIndex, wxWindow *nmea_log)
+    : AbstractChartCanvas(frame, wxPoint(20, 20), wxSize(5, 5), wxNO_BORDER),
       m_nmea_log(nmea_log) {
-  parent_frame = pframe;  // save a pointer to parent
+  parent_frame = frame;  // save a pointer to parent
   m_canvasIndex = canvasIndex;
 
   pscratch_bm = NULL;
