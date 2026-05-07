@@ -2525,17 +2525,20 @@ extern void androidSetRouteAnnunciator(bool viz) {
 }
 
 extern void androidSetFollowTool(int state, bool forceUpdate) {
-  //    qDebug() << "setFollowIconState" << bactive;
-
   if ((g_follow_state != state) || forceUpdate)
-    callActivityMethod_is("setFollowIconState", state);
+    AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "SET_FOLLOW_ICON_STATE", "icon_state", state));
 
   g_follow_state = state;
 }
 
 extern void androidSetTrackTool(bool bactive) {
-  if (g_track_active != bactive)
-    callActivityMethod_is("setTrackIconState", bactive ? 1 : 0);
+  if (g_track_active != bactive) {
+    int val = 0;
+    if (bactive) val = 1;
+    AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "SET_TRACKING_ICON_STATE", "icon_state", val));
+  }
 
   g_track_active = bactive;
 }
@@ -2889,33 +2892,8 @@ int androidGetVersionCode() {
 }
 
 wxString androidGetVersionName() {
-  if (!java_vm) return "";
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return _T("ERROR");
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data = activity.callObjectMethod("getAndroidVersionName",
-                                                     "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  JNIEnv *jenv;
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_VERSION_NAME"));
 
   return return_string;
 }
@@ -4073,7 +4051,7 @@ int queryAndroidFileDownload(long dl_ID, wxString *result) {
   //    wxLogMessage( _T("queryAndroidFileDownload: ") + stat);
 
   if (stat.IsSameAs(_T("NOK")))
-    return 1;  // general error
+    return 1;  // general errorM
   else
     return 0;
 }
