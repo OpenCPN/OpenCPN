@@ -55,7 +55,7 @@ enum TrackContextMenu { TRACK_MERGE = 1, TRACK_COPY_TEXT, TRACK_CLEAN };
 class RouteManagerDialog;                       // forward
 extern RouteManagerDialog *pRouteManagerDialog; /**< Global instance */
 
-class RouteManagerDialog : public wxFrame {
+class RouteManagerDialog : public wxDialog {
   DECLARE_EVENT_TABLE()
 
 public:
