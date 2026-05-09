@@ -268,7 +268,7 @@ extern wxString g_AisTargetList_perspective;
 
 extern arrayofCanvasPtr g_canvasArray;
 
-wxString callActivityMethod_vs(const char *method);
+// wxString callActivityMethod_vs(const char *method);
 wxString callActivityMethod_is(const char *method, int parm);
 
 //      Globals, accessible only to this module
@@ -871,59 +871,7 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
     }
 
     case ACTION_SAF_PERMISSION_END:  //  Handle android SAF Dialog
-    {
-      qDebug() << "SAF permission chooser poll";
-
-      QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-          "org/qtproject/qt5/android/QtNative", "activity",
-          "()Landroid/app/Activity;");
-
-      if (!activity.isValid()) {
-        // qDebug() << "onTimerEvent : Activity is not valid";
-        return;
-      }
-
-      //  Call the method which tracks the completion of the activity.
-      QAndroidJniObject data = activity.callObjectMethod(
-          "isSAFChooserFinished", "()Ljava/lang/String;");
-
-      jstring s = data.object<jstring>();
-
-      JNIEnv *jenv;
-
-      //  Need a Java environment to decode the resulting string
-      if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-        // qDebug() << "GetEnv failed.";
-      } else {
-        // The string coming back will be one of:
-        //  "no"   ......Intent not done yet.
-        //  "cancel:"   .. user cancelled intent.
-        //  "file:{file_name}"  .. user selected this file, fully qualified.
-        if (!s) {
-          // qDebug() << "isFileChooserFinished returned null";
-        } else if ((jenv)->GetStringLength(s)) {
-          const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-          // qDebug() << "isFileChooserFinished returned" << ret_string;
-          if (!strncmp(ret_string, "cancel:", 7)) {
-            m_migratePermissionSetDone = true;
-            m_stringResult = _T("cancel:");
-          } else if (!strncmp(ret_string, "file:", 5)) {
-            m_migratePermissionSetDone = true;
-            m_stringResult = wxString(ret_string, wxConvUTF8);
-          }
-        }
-
-        if (m_migratePermissionSetDone) {
-          g_androidUtilHandler->m_action = ACTION_NONE;
-          g_androidUtilHandler->m_eventTimer.Stop();
-
-          if (g_migrateDialog)
-            g_migrateDialog->onPermissionGranted(m_stringResult);
-        }
-      }
-
       break;
-    }
 
     default:
       break;
@@ -2127,9 +2075,11 @@ wxString androidGetAndroidSystemLocale() {
 }
 
 bool androidGetFullscreen() {
-  wxString s = callActivityMethod_vs("getFullscreen");
+  // wxString s = callActivityMethod_vs("getFullscreen");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_FULL_SCREEN"));
 
-  return s == _T("YES");
+  return result == _T("YES");
 }
 
 bool androidSetFullscreen(bool bFull) {
@@ -2162,9 +2112,15 @@ int androidGetScreenOrientation() {
 
 void androidLaunchHelpView() {
   qDebug() << "androidLaunchHelpView ";
-  wxString val = callActivityMethod_vs("isHelpAvailable");
+  // wxString val = callActivityMethod_vs("isHelpAvailable");
+  wxString val =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "IS_HELP_AVAIL"));
+
   if (val.IsSameAs(_T("YES"))) {
-    callActivityMethod_vs("launchHelpBook");
+    // callActivityMethod_vs("launchHelpBook");
+    wxString result =
+        AndroidBridge::GetInstance().Call(MakeCommand(0, "LAUNCH_HELPBOOK"));
+
   } else {
     wxString msg =
         _("OpenCPN Help is not installed.\nWould you like to install from "
@@ -2183,7 +2139,11 @@ void androidDisplayTimedToast(wxString message, int timeMillisec) {
   callActivityMethod_ssi("showTimedToast", message, timeMillisec);
 }
 
-void androidCancelTimedToast() { callActivityMethod_vs("cancelTimedToast"); }
+void androidCancelTimedToast() {
+  // callActivityMethod_vs("cancelTimedToast");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "CANCEL_TIMED_TOAST"));
+}
 
 void androidDisplayToast(wxString message) {
   callActivityMethod_ss("showToast", message);
@@ -2408,7 +2368,10 @@ bool androidInstallPlaystoreHelp() {
 int androidGetTZOffsetMins() {
   // Get the TZ offset (from UTC) of the local machine, in minutes.  Includes
   // DST, if applicable
-  wxString result = callActivityMethod_vs("getAndroidTZOffsetMinutes");
+  // wxString result = callActivityMethod_vs("getAndroidTZOffsetMinutes");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_TZ_OFFSET"));
+
   qDebug() << "androidGetTZOffsetMins result: " << result.mb_str();
   long value = 0;
   result.ToLong(&value);
@@ -2621,43 +2584,6 @@ bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
   if (mem_total) *mem_total = s_androidMemTotal * 1024;
   if (mem_used) *mem_used = s_androidMemUsed * 1024;
   return true;
-
-#if 0
-
-    //  Get a reference to the running native activity
-    QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod("org/qtproject/qt5/android/QtNative",
-                                                                           "activity", "()Landroid/app/Activity;");
-
-    if ( !activity.isValid() ){
-        qDebug() << "Activity is not valid";
-        return false;
-    }
-
-    unsigned long android_processID = wxGetProcessId();
-
-    //  Call the desired method
-    QAndroidJniObject data = activity.callObjectMethod("getMemInfo", "(I)Ljava/lang/String;", (int)android_processID);
-
-//    wxString return_string;
-    jstring s = data.object<jstring>();
-
-    int mu = 50;
-    //  Need a Java environment to decode the resulting string
-    if (java_vm->GetEnv( (void **) &jenv, JNI_VERSION_1_6) != JNI_OK) {
-        qDebug() << "GetEnv failed.";
-    }
-    else {
-        const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-        mu = atoi(ret_string);
-
-    }
-
-    if(mem_used)
-        *mem_used = mu;
-
-
-    return true;
-#endif
 }
 
 double GetAndroidDisplaySize() {
@@ -3119,7 +3045,9 @@ bool androidSendBTMessage(wxString &payload) {
 }
 
 bool androidCheckOnline() {
-  wxString val = callActivityMethod_vs("isNetworkAvailable");
+  // wxString val = callActivityMethod_vs("isNetworkAvailable");
+  wxString val =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "IS_NET_AVAIL"));
   return val.IsSameAs(_T("YES"));
 }
 
@@ -4255,7 +4183,9 @@ Java_org_opencpn_OCPNNativeLib_onSoundFinished(JNIEnv *env, jobject obj) {
 }
 
 wxString androidGetSupplementalLicense(void) {
-  wxString result = callActivityMethod_vs("getGMAPILicense");
+  // wxString result = callActivityMethod_vs("getGMAPILicense");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_MAPI_LICENSE"));
 
   result += AndroidSuppLicense;
 
@@ -4822,8 +4752,6 @@ wxBitmap loadAndroidSVG(const char *svg, unsigned int width,
   return wxBitmap(image);
 }
 
-void androidTestCPP() { callActivityMethod_vs("callFromCpp"); }
-
 unsigned int androidColorPicker(unsigned int initialColor) {
   if (g_androidUtilHandler) {
     g_androidUtilHandler->m_eventTimer.Stop();
@@ -5312,7 +5240,9 @@ void MigrateAssistantDialog::CreateControls(void) {
 
 void MigrateAssistantDialog::OnMigrateCancelClick(wxCommandEvent &event) {
   m_statusTimer.Stop();
-  callActivityMethod_vs("cancelMigration");
+  // callActivityMethod_vs("cancelMigration");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "CANCEL_MIGRATION"));
 
   EndModal(wxID_CANCEL);
 }
@@ -5344,7 +5274,9 @@ Example: /storage/emulated/0/Charts\n\n"));
       g_androidUtilHandler->m_migratePermissionSetDone = false;
 
       wxString activityResult;
-      activityResult = callActivityMethod_vs("migrateSetup");
+      // activityResult = callActivityMethod_vs("migrateSetup");
+      wxString result =
+          AndroidBridge::GetInstance().Call(MakeCommand(0, "MIGRATE_SETUP"));
 
       if (activityResult == _T("OK")) {
         // qDebug() << "Migrate Result1 OK, enabling timer wait";
@@ -5438,7 +5370,10 @@ void MigrateAssistantDialog::onTimerEvent(wxTimerEvent &event) {
   // Get and show the current status from Java upstream
   qDebug() << "Migration: onTimerEvent";
 
-  m_Status = callActivityMethod_vs("getMigrateStatus");
+  // m_Status = callActivityMethod_vs("getMigrateStatus");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_MIGRATE_STATUS"));
+
   setStatus(m_Status);
 
   if (m_Status.StartsWith("Counting")) m_ipGauge->Pulse();
@@ -5624,7 +5559,9 @@ void MigrateAssistantDialog::FinishMigration() {
   pConfig->Flush();
 
   // Restart
-  callActivityMethod_vs("restartOCPNAfterMigrate");
+  // callActivityMethod_vs("restartOCPNAfterMigrate");
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "RESTART_AFTER_MIGRATE"));
 }
 
 BEGIN_EVENT_TABLE(InProgressIndicator, wxGauge)
