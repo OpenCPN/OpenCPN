@@ -35,6 +35,19 @@ nlohmann::json MakeCommand(int seq, const std::string& cmd,
   return {{"cmd", cmd}, {"seq", seq}, {key1, value1}, {key2, value2}};
 }
 
+nlohmann::json MakeCommand(int seq, const std::string& cmd,
+                           const std::string& key1,
+                           const nlohmann::json& value1,
+                           const std::string& key2,
+                           const nlohmann::json& value2,
+                           const std::string& key3,
+                           const nlohmann::json& value3) {
+  return {
+      {"cmd", cmd},   {"seq", seq},   {key1, value1},
+      {key2, value2}, {key3, value3},
+  };
+}
+
 nlohmann::json MakeCommand(
     int seq, const std::string& cmd, const std::string& key1,
     const nlohmann::json& value1, const std::string& key2,

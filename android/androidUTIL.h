@@ -32,6 +32,8 @@
 #include "wx/wx.h"
 #endif  // precompiled headers
 
+#include <atomic>
+
 #include <QString>
 #include <string>
 
@@ -70,6 +72,12 @@ class ArrayOfCDI;
 #define GPS_ON 1
 #define GPS_PROVIDER_AVAILABLE 2
 #define GPS_SHOWPREFERENCES 3
+
+struct AndroidRequestState {
+  std::atomic_bool done;
+  std::atomic_bool status;
+  std::string result;
+};
 
 extern bool androidUtilInit(void);
 extern void notifyQtReady();

@@ -38,6 +38,7 @@
 #include <wx/zipstrm.h>
 #include <wx/textwrapper.h>
 #include <wx/matrix.h>
+#include "wx/evtloop.h"
 
 #include <QtAndroidExtras/QAndroidJniObject>
 #include <QtAndroidExtras/QAndroidJniEnvironment>
@@ -336,6 +337,7 @@ bool g_android_import_ispersistent;
 int g_android_sequence = 0;
 std::unordered_map<int, std::function<int(int, const std::string)>>
     android_callback_map;
+std::unordered_map<int, AndroidRequestState> g_request_state;
 
 //** Main thread java JVM. Worker threads needs to set up their own. */
 extern JavaVM *java_vm;
@@ -525,6 +527,32 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
     }
 
     if (eventName == "safFileOpenSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "privateDirSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "privateFileSelected") {
       int seq = msg.value("seq", -1);
       if (seq < 0) return;
 
@@ -1130,6 +1158,7 @@ bool androidUtilInit(void) {
     }
   }
 
+  g_android_sequence = 1;
   AndroidBridge::GetInstance().Initialize();
 
   // JNI is ready for calls from Java side, so signal it
@@ -3141,7 +3170,6 @@ bool androidWriteSerial(wxString &portname, wxString &message) {
   return true;
 }
 
-#include <atomic>
 #include <string>
 #include <functional>
 #include <thread>
@@ -3237,6 +3265,7 @@ void AndroidFileDialog::showDialogJNI(const std::string &startDir,
   }
 }
 
+//  TODO  Kill this.
 extern "C" JNIEXPORT void JNICALL
 Java_org_opencpn_FileDialogCallbackProxy_nativeFileDialogFinished(
     JNIEnv *env, jclass, jstring jPath) {
@@ -3247,43 +3276,96 @@ Java_org_opencpn_FileDialogCallbackProxy_nativeFileDialogFinished(
   AndroidFileDialog::CallbackFromJava(path);
 }
 
-int androidFileChooser(wxString *result, const wxString &initDir,
-                       const wxString &title, const wxString &suggestion,
-                       const wxString &wildcard, bool dirOnly, bool addFile) {
-  if (dirOnly) {
-    std::string file = AndroidFileDialog::Show(initDir.ToStdString());
-    if (file == "cancel") {
-      return wxID_CANCEL;
-    } else {
-      wxString sfile(file.c_str());
-      *result = sfile.AfterFirst(':');
-      return wxID_OK;
-    }
-  } else {
-    if (g_androidUtilHandler) {
-      wxString activityResult;
-      // activityResult = callActivityMethod_s4s("FileChooserDialog", initDir,
-      //                                         title, suggestion, wildcard);
-      AndroidBridge::GetInstance().Call(MakeCommand(
-          0, "FILE_CHOOSER", "initialDir", initDir.ToStdString(), "title",
-          title.ToStdString(), "suggestion", suggestion.ToStdString(),
-          "wildcard", wildcard.ToStdString()));
-      /*
-            if (activityResult == _T("OK")) {
-              return wxID_OK;
-            } else if (activityResult == "cancel:") {
-              return wxID_CANCEL;
-            } else {
-              *result = activityResult.AfterFirst(':');
-              return wxID_OK;
-            }
-          }
-      */
-      return wxID_CANCEL;
+int androidPrivateFileSelect_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tenative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "privateDirSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string file_name = msg.value("dirName", "");
+      it->second.result = file_name;
+      it->second.status.store(true, std::memory_order_release);
     }
   }
 
-  return wxID_CANCEL;
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+int androidFileChooser(wxString *result, const wxString &initDir,
+                       const wxString &title, const wxString &suggestion,
+                       const wxString &wildcard, bool dirOnly, bool addFile) {
+  std::string dialog_mode = "PRIVATE_DIR_CHOOSER_ASYNC";
+  std::string add_mode = "false";
+  if (!dirOnly) {
+    dialog_mode = "PRIVATE_FILE_CHOOSER_ASYNC";
+    add_mode = "false";
+    if (addFile) add_mode = "true";
+  }
+  // TODO What about GPX export to system directory?
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidPrivateFileSelect_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, dialog_mode, "initialDir", initDir.ToStdString(),
+                  "title", title.ToStdString(), "addFile", add_mode));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Good result
+  *result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return wxID_OK;
 }
 
 int androidImportGPX(const wxString &initDir, const wxString &title,
