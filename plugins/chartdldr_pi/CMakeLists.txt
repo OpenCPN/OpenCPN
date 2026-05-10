@@ -221,13 +221,17 @@ if (NOT QT_ANDROID)
     ${PACKAGE_NAME} PRIVATE ${wxWidgets_LIBRARIES} ocpn::wxjson ocpn::opencpn
   )
 else (NOT QT_ANDROID)
+  message(STATUS "Qt link libs:" ${Qt_Base}/${Qt_Build})
+  string(APPEND CMAKE_CXX_FLAGS_DEBUG " -O0")
+  add_compile_options("-O0")
+
   target_link_libraries(
     ${PACKAGE_NAME}
     PRIVATE ocpn::wxjson
-            ${Qt_Base}/${Qt_Build}/lib/libQt5Gui.so
-            ${Qt_Base}/${Qt_Build}/lib/libQt5Core.so
-            ${Qt_Base}/${Qt_Build}/lib/libQt5Widgets.so
-            ${Qt_Base}/${Qt_Build}/lib/libQt5AndroidExtras.so
+            ${Qt_Base}/${Qt_Build}/lib/libQt5Gui_arm64-v8a.so
+            ${Qt_Base}/${Qt_Build}/lib/libQt5Core_arm64-v8a.so
+            ${Qt_Base}/${Qt_Build}/lib/libQt5Widgets_arm64-v8a.so
+            ${Qt_Base}/${Qt_Build}/lib/libQt5AndroidExtras_arm64-v8a.so
             ${CMAKE_CURRENT_BINARY_DIR}/../../libgorp.so
             "-lz"
   )

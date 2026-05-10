@@ -65,7 +65,7 @@ if (APPLE)
   set(PACKAGE_NAME OpenCPN)
   string(REPLACE ";" "," CMAKE_OSX_ARCHITECTURES_COMMA_SEP "${CMAKE_OSX_ARCHITECTURES}")
 elseif (QT_ANDROID)
-  set(PACKAGE_NAME OpenCPN_arm64-v8a)
+  set(PACKAGE_NAME gorp)
 else ()
   set(PACKAGE_NAME opencpn)
 endif ()
@@ -2444,7 +2444,7 @@ if (MSVC AND OCPN_USE_GL)
 endif ()
 
 if (NOT SKIP_PLUGINS)
-  #add_subdirectory(plugins)
+  add_subdirectory(plugins)
 endif ()
 
 #

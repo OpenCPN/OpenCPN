@@ -31,7 +31,7 @@ INCLUDE_DIRECTORIES(${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src)
 
 #  IF NOT DEBUGGING CFLAGS="-O2 -march=native"
 IF(NOT MSVC)
- ADD_COMPILE_OPTIONS( "-fvisibility=hidden" )
+ #ADD_COMPILE_OPTIONS( "-fvisibility=hidden" )
  IF(PROFILING)
      ADD_COMPILE_OPTIONS(
          "-Wall" "-g" "-fprofile-arcs" "-ftest-coverage" "-fexceptions" )
@@ -98,4 +98,3 @@ ENDIF(NOT QT_ANDROID)
 SET(BUILD_SHARED_LIBS TRUE)
 
 FIND_PACKAGE(Gettext REQUIRED)
-

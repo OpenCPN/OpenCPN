@@ -2872,6 +2872,9 @@ bool androidDeviceHasGPS() {
 }
 
 bool androidStartGPS(wxEvtHandler *consumer) {
+  bGPSEnabled = false;
+  return false;
+
   s_pAndroidGPSIntMessageConsumer = consumer;
 
   // qDebug() << "androidStartNMEA";

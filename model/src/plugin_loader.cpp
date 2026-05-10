@@ -640,6 +640,7 @@ bool PluginLoader::LoadPluginCandidate(const wxString& file_name,
         pic->m_enabled = false;
         enabled.Set(false);
       }
+
       if (dynamic_cast<wxApp*>(wxAppConsole::GetInstance())) {
         // The CLI has no graphics context, but plugins assumes there is.
         if (pic->m_enabled) {
@@ -647,6 +648,7 @@ bool PluginLoader::LoadPluginCandidate(const wxString& file_name,
           pic->m_init_state = true;
         }
       }
+
       evt_load_plugin.Notify(pic);
       wxLog::FlushActive();
 
@@ -1505,6 +1507,7 @@ PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file) {
     return pic;
   }
 }
+#include "qdebug.h"
 
 PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file,
                                           PlugInContainer* pic) {
@@ -1595,8 +1598,32 @@ PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file,
     return nullptr;
   }
 
+  //  printf("plugin=%p\n", pic->m_library.GetLibHandle());
+  //  void** vt = *(void***)pic->m_library.GetLibHandle();
+  //  printf("vtable=%p\n", vt);
+  //  for(int i=0;i<20;i++)
+  //    printf("[%d]=%p\n", i, vt[i]);
+
   // create an instance of the plugin class
   opencpn_plugin* plug_in = create_plugin(this);
+
+  qDebug() << "plugin=" << plug_in;
+  void** vt = *(void***)plug_in;
+  qDebug() << "vtable=" << vt;
+  // for(int i=0;i<20;i++)
+  //   qDebug() << "[" << i << "]=" << vt[i];
+
+#include <dlfcn.h>
+
+  Dl_info info;
+
+  for (int i = 0; i < 20; i++) {
+    if (dladdr(vt[i], &info) && info.dli_sname) {
+      qDebug() << "[" << i << "]" << vt[i] << info.dli_sname;
+    } else {
+      qDebug() << "[" << i << "]" << vt[i] << "???";
+    }
+  }
 
   int api_major = plug_in->GetAPIVersionMajor();
   int api_minor = plug_in->GetAPIVersionMinor();
