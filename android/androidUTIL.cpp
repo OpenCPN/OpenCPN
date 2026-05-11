@@ -4177,18 +4177,19 @@ wxString getFontQtStylesheet(wxFont *font) {
   return qstyle;
 }
 
+/*    NOT USED May 2026
 bool androidPlaySound(const wxString soundfile, o_sound::Sound *sound) {
   DEBUG_LOG << "androidPlaySound";
   std::ostringstream oss;
   oss << sound;
   wxString wxSound(oss.str());
-  wxString result =
-      callActivityMethod_s2s("playSound", soundfile, wxSound.Mid(2));
-  // wxString result = AndroidBridge::GetInstance().Call(
-  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+  wxString result = AndroidBridge::GetInstance().Call(
+     MakeCommand(0, "PLAY_SOUND", "filename", soundfile, "sound",
+wxSound.Mid(2)));
 
   return true;
 }
+*/
 
 extern "C" {
 JNIEXPORT jint JNICALL

@@ -32,6 +32,7 @@
 #include "o_sound/android_sound.h"
 
 #include "android_jvm.h"
+#include "../../android/AndroidBridge.h"
 
 using namespace o_sound_private;
 
@@ -39,8 +40,8 @@ static bool androidPlaySound(const wxString soundfile, AndroidSound* sound) {
   std::ostringstream oss;
   oss << sound;
   wxString wxSound(oss.str());
-  wxString result =
-      callActivityMethod_s2s("playSound", soundfile, wxSound.Mid(2));
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "PLAY_SOUND", "filename", soundfile, "sound", wxSound.Mid(2)));
   return true;
 }
 
