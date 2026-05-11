@@ -268,7 +268,7 @@ extern wxString g_AisTargetList_perspective;
 
 extern arrayofCanvasPtr g_canvasArray;
 
-// wxString callActivityMethod_vs(const char *method);
+wxString callActivityMethod_vs(const char *method);
 wxString callActivityMethod_is(const char *method, int parm);
 
 //      Globals, accessible only to this module
@@ -1046,6 +1046,24 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
   }
 }
 
+int androidGetSDKVersion() {
+  wxString deviceInfo = callActivityMethod_vs("getDeviceInfo");
+  wxStringTokenizer tkz(deviceInfo, _T("\n"));
+  while (tkz.HasMoreTokens()) {
+    wxString s1 = tkz.GetNextToken();
+    if (wxNOT_FOUND != s1.Find(_T("OS API Level"))) {
+      int a = s1.Find(_T("{"));
+      if (wxNOT_FOUND != a) {
+        wxString b = s1.Mid(a + 1, 2);
+        long SDK;
+        b.ToLong(&SDK);
+        g_Android_SDK_Version = SDK;
+      }
+    }
+  }
+  return g_Android_SDK_Version;
+}
+
 bool androidUtilInit(void) {
   qDebug() << "androidUtilInit()";
 
@@ -1111,6 +1129,7 @@ bool androidUtilInit(void) {
 
   // JNI is ready for calls from Java side, so signal it
   notifyQtReady();
+  int x = androidGetSDKVersion();
 
   return true;
 }
@@ -2872,9 +2891,6 @@ bool androidDeviceHasGPS() {
 }
 
 bool androidStartGPS(wxEvtHandler *consumer) {
-  bGPSEnabled = false;
-  return false;
-
   s_pAndroidGPSIntMessageConsumer = consumer;
 
   // qDebug() << "androidStartNMEA";
@@ -3056,6 +3072,9 @@ bool androidCheckOnline() {
 
 wxArrayString *androidGetSerialPortsArray(void) {
   wxArrayString *pret_array = new wxArrayString;
+
+  // TODO  Implement this
+#if 0
   wxString result = callActivityMethod_is("scanSerialPorts", 0);
 
   wxStringTokenizer tk(result, _T(";"));
@@ -3063,7 +3082,7 @@ wxArrayString *androidGetSerialPortsArray(void) {
     wxString token = tk.GetNextToken();
     pret_array->Add(token);
   }
-
+#endif
   return pret_array;
 }
 
@@ -4007,11 +4026,12 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
 
 int validateAndroidWriteLocation(const wxString &destination) {
   // validate the destination, as it might be on SDCard
-  wxString val_result =
-      callActivityMethod_s2s2i("validateWriteLocation", destination, _T(""),
-                               OCPN_ACTION_DOWNLOAD_VALID, 0);
-  // wxString result = AndroidBridge::GetInstance().Call(
-  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+  //  wxString val_result =
+  //      callActivityMethod_s2s2i("validateWriteLocation", destination, _T(""),
+  //                               OCPN_ACTION_DOWNLOAD_VALID, 0);
+  wxString val_result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "VALIDATE_WRITE_LOCATION", "destination", destination, "spare", "",
+      "action", OCPN_ACTION_DOWNLOAD_VALID, "parm", 0));
 
   if (val_result.IsSameAs(_T("Pending")))
     return 0;  //  SAF Dialog is going to run
