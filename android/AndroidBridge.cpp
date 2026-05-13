@@ -77,7 +77,7 @@ std::string AndroidBridge::Call(const nlohmann::json& msg){
             QString::fromStdString(payload));
 
     QAndroidJniObject result =
-        QAndroidJniObject::callStaticObjectMethod(
+        QAndroidJniObject::callObjectMethod(
             "org/opencpn/AndroidBridge",
             "dispatchCommand",
             "(Ljava/lang/String;)Ljava/lang/String;",
@@ -126,9 +126,51 @@ nlohmann::json AndroidBridge::CallJson(const nlohmann::json& msg) {
     QAndroidJniObject jPayload =
         QAndroidJniObject::fromString(QString::fromStdString(payload));
 
-    QAndroidJniObject jResult = QAndroidJniObject::callStaticObjectMethod(
+#if 0
+    QAndroidJniObject jResult = QAndroidJniObject::callObjectMethod(
         "org/opencpn/AndroidBridge", "dispatchCommand",
         "(Ljava/lang/String;)Ljava/lang/String;", jPayload.object<jstring>());
+#else
+    // Obtain current activity
+    QAndroidJniObject activity = QtAndroid::androidActivity();
+
+    if (!activity.isValid()) {
+      qDebug() << "JNI ERROR: invalid activity";
+      return {};
+    }
+
+    // Get AppController instance
+    QAndroidJniObject controller = activity.callObjectMethod(
+        "getAppController", "()Lorg/opencpn/AppController;");
+
+    if (!controller.isValid()) {
+      qDebug() << "JNI ERROR: invalid controller";
+      return {};
+    }
+
+    QAndroidJniObject bridge = controller.callObjectMethod(
+        "getBridge", "()Lorg/opencpn/AndroidBridge;");
+
+    if (!bridge.isValid()) {
+      qDebug() << "JNI ERROR: invalid bridge";
+      return {};
+    }
+
+    // Call instance method on bridger
+    QAndroidJniObject jResult = bridge.callObjectMethod(
+        "dispatchCommand", "(Ljava/lang/String;)Ljava/lang/String;",
+        jPayload.object<jstring>());
+
+    QAndroidJniEnvironment env;
+
+    if (env->ExceptionCheck()) {
+      env->ExceptionDescribe();
+      env->ExceptionClear();
+
+      qDebug() << "JNI EXCEPTION during dispatchCommand";
+    }
+
+#endif
 
     if (!jResult.isValid()) {
       qDebug() << "JNI ERROR: invalid Java result";

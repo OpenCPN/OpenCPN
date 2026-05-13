@@ -40,11 +40,11 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved);
 
 bool CheckPendingJNIException();
 
-wxString callActivityMethod_vs(const char *method);
+//wxString callActivityMethod_vs(const char *method);
 
-wxString callActivityMethod_is(const char *method, int parm);
+//wxString callActivityMethod_is(const char *method, int parm);
 wxString callActivityMethod_iis(const char *method, int parm1, int parm2);
-wxString callActivityMethod_ss(const char *method, wxString parm);
+//wxString callActivityMethod_ss(const char *method, wxString parm);
 wxString callActivityMethod_s2s(const char *method, const wxString parm1,
                                 const wxString parm2);
 wxString callActivityMethod_s3s(const char *method, wxString parm1,
