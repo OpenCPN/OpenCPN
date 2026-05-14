@@ -3110,10 +3110,10 @@ wxArrayString *androidGetSerialPortsArray(void) {
 
 bool androidStartUSBSerial(wxString &portname, wxString baudRate,
                            SendMsgFunc send_msg_func) {
-  wxString result =
-      callActivityMethod_s2s("startSerialPort", portname, baudRate);
-  // wxString result = AndroidBridge::GetInstance().Call(
-  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+  // wxString result =
+  //    callActivityMethod_s2s("startSerialPort", portname, baudRate);
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "START_SERIAL_PORT", "portname", portname, "baudrate", baudRate));
 
   s_send_msg_func = send_msg_func;
 
@@ -3137,10 +3137,10 @@ bool androidStopUSBSerial(wxString &portname) {
 }
 
 bool androidWriteSerial(wxString &portname, wxString &message) {
-  wxString result =
-      callActivityMethod_s2s("writeSerialPort", portname, message);
-  // wxString result = AndroidBridge::GetInstance().Call(
-  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+  // wxString result =
+  //    callActivityMethod_s2s("writeSerialPort", portname, message);
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "WRITE_SERIAL_PORT", "portname", portname, "message", message));
 
   return true;
 }
@@ -4253,10 +4253,10 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
       17)  // skip unless running Android 4.2.2, especially Samsung...
     return result;
 
-  wxString ir =
-      callActivityMethod_s2s("getAllFilesWithFilespec", dir, filespec);
-  // wxString result = AndroidBridge::GetInstance().Call(
-  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+  // wxString ir =
+  //     callActivityMethod_s2s("getAllFilesWithFilespec", dir, filespec);
+  wxString ir = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "GET_FILE_LIST", "directory", dir, "filespec", filespec));
 
   wxStringTokenizer tk(ir, _T(";"));
   while (tk.HasMoreTokens()) {
@@ -5375,10 +5375,11 @@ void MigrateAssistantDialog::OnMigrate1Click(wxCommandEvent &event) {
            << m_migrateDestinationFolder.mb_str();
 
   wxString activityResult;
-  activityResult = callActivityMethod_s2s(
-      "migrateFolder", m_migrateSourceFolder, m_migrateDestinationFolder);
-  // wxString result = AndroidBridge::GetInstance().Call(
-  //   MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+  // activityResult = callActivityMethod_s2s(
+  //   "migrateFolder", m_migrateSourceFolder, m_migrateDestinationFolder);
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "MIGRATE_FOLDER", "source", m_migrateSourceFolder,
+                  "destination", m_migrateDestinationFolder));
 
   m_Status = _("Migration started...");
   setStatus(m_Status);
