@@ -10,6 +10,7 @@
 #include "qdebug.h"
 
 extern androidUtilHandler* g_androidUtilHandler;
+extern bool g_isTerminating;
 
 wxDEFINE_EVENT(wxEVT_ANDROID_JSON, wxThreadEvent);
 
@@ -118,6 +119,8 @@ std::string AndroidBridge::Call(const nlohmann::json& msg){
 //---------------------------------------------------------
 
 nlohmann::json AndroidBridge::CallJson(const nlohmann::json& msg) {
+  if (g_isTerminating) return {};
+
   try {
     std::string payload = msg.dump();
 

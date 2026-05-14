@@ -330,6 +330,8 @@ bool g_android_import_active;
 bool g_android_import_islayer;
 bool g_android_import_ispersistent;
 
+bool g_isTerminating;
+
 //  Global variables and functions related to async callbacks from Java side
 int g_android_sequence = 0;
 std::unordered_map<int, std::function<int(int, const std::string)>>
@@ -356,6 +358,7 @@ wxTransformMatrix g_dummy_transform;
 #define ACTION_SAF_PERMISSION_END 6
 
 #define SCHEDULED_EVENT_CLEAN_EXIT 5498
+#define EVENT_ACTIVITY_FINISHING 5497
 #define ID_CMD_PERSIST_DATA 5499
 #define SCHEDULED_EVENT_UPDATE_RMD 5500
 
@@ -990,10 +993,20 @@ void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
 void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
   switch (event.GetId()) {
     case SCHEDULED_EVENT_CLEAN_EXIT:
-      qDebug() << "SCHEDULED_EVENT_CLEAN_EXIT";
+      qDebug() << "######## SCHEDULED_EVENT_CLEAN_EXIT";
       gFrame->FrameTimer1.Stop();
       gFrame->FrameCOGTimer.Stop();
       doAndroidPersistState();
+
+      gFrame->Close();
+
+      //  Notify Java side to run finish() on GUI thread.
+      qDebug() << "######## Calling FINISH_APP";
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "FINISH_APP"));
+      g_isTerminating = true;
+
+      break;
+    case EVENT_ACTIVITY_FINISHING:
       break;
 
     case SCHEDULED_EVENT_UPDATE_RMD:
@@ -1564,6 +1577,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStop(JNIEnv *env,
 void androidOnStop() {
   qDebug() << "onStop";
   wxLogMessage(_T("onStop"));
+  if (g_isTerminating) return;
 
   //  App may be summarily killed after this point due to OOM condition.
   //  So we need to persist some dynamic data.
@@ -1628,6 +1642,7 @@ void androidOnPause() {
   qDebug() << "onPause";
   wxLogMessage(_T("onPause"));
   g_bSleep = true;
+  if (g_isTerminating) return;
 
   // callActivityMethod_is("setTrackContinuous", (int)g_btrackContinuous);
   AndroidBridge::GetInstance().Call(
@@ -1778,6 +1793,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onDestroy(JNIEnv *env,
 void androidOnDestroy() {
   qDebug() << "onDestroy";
   wxLogMessage(_T("onDestroy"));
+  if (g_isTerminating) return;
 
   if (pConfig) {
     //  Persist the config file, especially to capture the viewport
@@ -4138,7 +4154,7 @@ bool AndroidUnzip(wxString &zipFile, wxString &destDir, int nStrip,
     qDebug() << "unzip poll";
 
     // wxString result = callActivityMethod_ss("getUnzipStatus", _T(""));
-    AndroidBridge::GetInstance().Call(
+    wxString result = AndroidBridge::GetInstance().Call(
         MakeCommand(0, "GET_UNZIP_STATUS", "sparameter", ""));
 
     if (wxNOT_FOUND != result.Find(_T("DONE"))) bDone = true;
@@ -4994,6 +5010,20 @@ Java_org_opencpn_OCPNNativeLib_ScheduleCleanExit(JNIEnv *env, jobject obj) {
   qDebug() << "Java_org_opencpn_OCPNNativeLib_ScheduleCleanExit";
   wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
   evt.SetId(SCHEDULED_EVENT_CLEAN_EXIT);
+  if (g_androidUtilHandler) {
+    g_androidUtilHandler->AddPendingEvent(evt);
+  }
+
+  return 1;
+}
+}
+
+extern "C" {
+JNIEXPORT int JNICALL
+Java_org_opencpn_OCPNNativeLib_ActivityFinishing(JNIEnv *env, jobject obj) {
+  qDebug() << "Java_org_opencpn_OCPNNativeLib_ActivityFinishing";
+  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+  evt.SetId(EVENT_ACTIVITY_FINISHING);
   if (g_androidUtilHandler) {
     g_androidUtilHandler->AddPendingEvent(evt);
   }

@@ -1553,8 +1553,10 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   //             g_pauimgr->GetPane( cc ).MinSize(10,10);
   //     }
 
-  pConfig->SetPath("/AUI");
-  pConfig->Write("AUIPerspective", g_pauimgr->SavePerspective());
+  if (pConfig) {
+    pConfig->SetPath("/AUI");
+    pConfig->Write("AUIPerspective", g_pauimgr->SavePerspective());
+  }
 
   g_bquiting = true;
 
@@ -1662,7 +1664,7 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   }
 
   // Provisionally save all settings before deactivating plugins
-  pConfig->UpdateSettings();
+  if (pConfig) pConfig->UpdateSettings();
 
   //    Deactivate the PlugIns
   PluginLoader::GetInstance()->DeactivateAllPlugIns();
@@ -1674,9 +1676,11 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
 
   // Remove any leftover Routes and Waypoints from config file as they were
   // saved to navobj before
-  pConfig->DeleteGroup("/Routes");
-  pConfig->DeleteGroup("/Marks");
-  pConfig->Flush();
+  if (pConfig) {
+    pConfig->DeleteGroup("/Routes");
+    pConfig->DeleteGroup("/Marks");
+    pConfig->Flush();
+  }
 
   if (g_pAboutDlg) g_pAboutDlg->Destroy();
   if (g_pAboutDlgLegacy) g_pAboutDlgLegacy->Destroy();
@@ -1839,7 +1843,8 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   wxTheApp->OnExit();
 #endif
 #endif
-  wxTheApp->ExitMainLoop();
+  // wxTheApp->ExitMainLoop();
+  wxTheApp->OnExit();
 }
 
 void MyFrame::OnMove(wxMoveEvent &event) {
