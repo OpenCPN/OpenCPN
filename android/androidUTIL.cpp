@@ -2529,10 +2529,9 @@ wxString androidGetExtStorageDir()  // Used for Chart storage, typically
     return g_androidExtStorageDir;
 }
 
-extern void androidSetRouteAnnunciator(bool viz) {
-  // callActivityMethod_is("setRouteAnnunciator", viz ? 1 : 0);
+extern void androidSetRouteAnnunciator(bool active) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SET_ROUTE_ANNUNCIATOR", "parameter", (int)viz));
+      MakeCommand(0, "SET_ROUTE_ACTIVE", "parameter", (int)active));
 }
 
 extern void androidSetFollowTool(int state, bool forceUpdate) {
@@ -3412,31 +3411,9 @@ bool ValidateSAFPermissions(int seq) {
 }
 
 bool InvokeJNIPreferences(wxString &initial_settings) {
-  if (!java_vm) return false;
-
-  bool ret = true;
-  wxCharBuffer abuf = initial_settings.ToUTF8();
-  if (!abuf.data()) return false;
-
-  //  Create the method parameter(s)
-  QAndroidJniObject param1 = QAndroidJniObject::fromString(abuf.data());
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return false;
-  }
-
-  //  Call the desired method
-  activity.callObjectMethod("doAndroidSettings",
-                            "(Ljava/lang/String;)Ljava/lang/String;",
-                            param1.object<jstring>());
-
-  return ret;
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "DO_ANDROID_SETTINGS", "initial_settings", initial_settings));
+  return true;
 }
 
 wxString BuildAndroidSettingsString(void) {
