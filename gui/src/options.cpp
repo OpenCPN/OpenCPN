@@ -7912,10 +7912,16 @@ ArrayOfCDI options::GetUnSelectedChartDirs() {
 
 void options::SetDirActionButtons() {
   ArrayOfCDI selArray = GetSelectedChartDirs();
+
+// TODo Why is this necessary?
+#ifndef __ANDROID__
   if (selArray.GetCount())
     m_removeBtn->Enable();
   else
     m_removeBtn->Disable();
+#else
+  if (selArray.GetCount()) m_removeBtn->Enable();
+#endif
 }
 
 void options::OnButtondeleteClick(wxCommandEvent& event) {

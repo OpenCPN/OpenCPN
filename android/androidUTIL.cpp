@@ -355,7 +355,7 @@ wxTransformMatrix g_dummy_transform;
 #define ACTION_FILECHOOSER_END 3
 #define ACTION_COLORDIALOG_END 4
 #define ACTION_POSTASYNC_END 5
-#define ACTION_SAF_PERMISSION_END 6
+#define ACTION_MIGRATE_SAF_PERMISSION_END 6
 
 #define SCHEDULED_EVENT_CLEAN_EXIT 5498
 #define EVENT_ACTIVITY_FINISHING 5497
@@ -870,8 +870,31 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
       break;
     }
 
-    case ACTION_SAF_PERMISSION_END:  //  Handle android SAF Dialog
+    case ACTION_MIGRATE_SAF_PERMISSION_END: {
+      qDebug() << "SAF permission chooser poll";
+      wxString result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "IS_MIGRATE_SAF_PERM_END"));
+      // The string coming back will be one of:
+      //  "no"   ......Intent not done yet.
+      //  "cancel:"   .. user cancelled intent.
+      //  "file:{file_name}"  .. user selected this file, fully qualified.
+      if (!strncmp(result, "cancel:", 7)) {
+        m_migratePermissionSetDone = true;
+        m_stringResult = _T("cancel:");
+      } else if (!strncmp(result, "file:", 5)) {
+        m_migratePermissionSetDone = true;
+        m_stringResult = result;
+      }
+
+      if (m_migratePermissionSetDone) {
+        g_androidUtilHandler->m_action = ACTION_NONE;
+        g_androidUtilHandler->m_eventTimer.Stop();
+
+        if (g_migrateDialog)
+          g_migrateDialog->onPermissionGranted(m_stringResult);
+      }
       break;
+    }
 
     default:
       break;
@@ -3996,7 +4019,10 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
     wxString stimeout;
     stimeout.Printf(_T("%d"), timeoutMsec);
     wxString result =
-        callActivityMethod_s3s("doHttpPostAsync", url, parms, stimeout);
+        // callActivityMethod_s3s("doHttpPostAsync", url, parms, stimeout);
+        AndroidBridge::GetInstance().Call(
+            MakeCommand(0, "HTTP_POST_ASYNC", "url", url, "parms", parms,
+                        "stimeout", stimeout));
 
     if (result == _T("OK")) {
       qDebug() << "doHttpPostAsync ResultOK, starting spin loop";
@@ -5325,13 +5351,12 @@ Example: /storage/emulated/0/Charts\n\n"));
       g_androidUtilHandler->m_eventTimer.Stop();
       g_androidUtilHandler->m_migratePermissionSetDone = false;
 
-      wxString activityResult;
-      wxString result =
+      wxString activityResult =
           AndroidBridge::GetInstance().Call(MakeCommand(0, "MIGRATE_SETUP"));
 
       if (activityResult == _T("OK")) {
         // qDebug() << "Migrate Result1 OK, enabling timer wait";
-        g_androidUtilHandler->m_action = ACTION_SAF_PERMISSION_END;
+        g_androidUtilHandler->m_action = ACTION_MIGRATE_SAF_PERMISSION_END;
         g_androidUtilHandler->m_eventTimer.Start(1000, wxTIMER_CONTINUOUS);
       }
     }
@@ -5422,7 +5447,7 @@ void MigrateAssistantDialog::onTimerEvent(wxTimerEvent &event) {
   // Get and show the current status from Java upstream
   qDebug() << "Migration: onTimerEvent";
 
-  wxString result =
+  wxString m_Status =
       AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_MIGRATE_STATUS"));
 
   setStatus(m_Status);
