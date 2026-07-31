@@ -358,7 +358,6 @@ wxTransformMatrix g_dummy_transform;
 #define ACTION_MIGRATE_SAF_PERMISSION_END 6
 
 #define SCHEDULED_EVENT_CLEAN_EXIT 5498
-#define EVENT_ACTIVITY_FINISHING 5497
 #define ID_CMD_PERSIST_DATA 5499
 #define SCHEDULED_EVENT_UPDATE_RMD 5500
 
@@ -1016,6 +1015,8 @@ void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
 void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
   switch (event.GetId()) {
     case SCHEDULED_EVENT_CLEAN_EXIT:
+      g_isTerminating = true;
+
       qDebug() << "######## SCHEDULED_EVENT_CLEAN_EXIT";
       gFrame->FrameTimer1.Stop();
       gFrame->FrameCOGTimer.Stop();
@@ -1025,11 +1026,7 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
 
       //  Notify Java side to run finish() on GUI thread.
       qDebug() << "######## Calling FINISH_APP";
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "FINISH_APP"));
-      g_isTerminating = true;
-
-      break;
-    case EVENT_ACTIVITY_FINISHING:
+      AndroidBridge::GetInstance().SendJson(MakeCommand(0, "FINISH_APP"));
       break;
 
     case SCHEDULED_EVENT_UPDATE_RMD:
@@ -5013,20 +5010,6 @@ Java_org_opencpn_OCPNNativeLib_ScheduleCleanExit(JNIEnv *env, jobject obj) {
   qDebug() << "Java_org_opencpn_OCPNNativeLib_ScheduleCleanExit";
   wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
   evt.SetId(SCHEDULED_EVENT_CLEAN_EXIT);
-  if (g_androidUtilHandler) {
-    g_androidUtilHandler->AddPendingEvent(evt);
-  }
-
-  return 1;
-}
-}
-
-extern "C" {
-JNIEXPORT int JNICALL
-Java_org_opencpn_OCPNNativeLib_ActivityFinishing(JNIEnv *env, jobject obj) {
-  qDebug() << "Java_org_opencpn_OCPNNativeLib_ActivityFinishing";
-  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-  evt.SetId(EVENT_ACTIVITY_FINISHING);
   if (g_androidUtilHandler) {
     g_androidUtilHandler->AddPendingEvent(evt);
   }

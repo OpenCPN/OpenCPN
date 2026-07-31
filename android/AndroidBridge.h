@@ -48,6 +48,7 @@ public:
   static bool Initialize();
 
   static nlohmann::json CallJson(const nlohmann::json& msg);
+  static void SendJson(const nlohmann::json& msg);
 
   // Legacy entry points
   static std::string Call(const nlohmann::json& msg);

@@ -194,6 +194,58 @@ nlohmann::json AndroidBridge::CallJson(const nlohmann::json& msg) {
   }
 }
 
+void AndroidBridge::SendJson(const nlohmann::json& msg) {
+  try {
+    std::string payload = msg.dump();
+
+    qDebug() << "JNI TX:" << QString::fromStdString(payload);
+
+    QAndroidJniObject jPayload =
+        QAndroidJniObject::fromString(QString::fromStdString(payload));
+
+    // Obtain current activity
+    QAndroidJniObject activity = QtAndroid::androidActivity();
+
+    if (!activity.isValid()) {
+      qDebug() << "JNI ERROR: invalid activity";
+      return;
+    }
+
+    // Get AppController instance
+    QAndroidJniObject controller = activity.callObjectMethod(
+        "getAppController", "()Lorg/opencpn/AppController;");
+
+    if (!controller.isValid()) {
+      qDebug() << "JNI ERROR: invalid controller";
+      return;
+    }
+
+    QAndroidJniObject bridge = controller.callObjectMethod(
+        "getBridge", "()Lorg/opencpn/AndroidBridge;");
+
+    if (!bridge.isValid()) {
+      qDebug() << "JNI ERROR: invalid bridge";
+      return;
+    }
+
+    // Call instance method on bridge
+    bridge.callMethod<void>("dispatchSendCommand", "(Ljava/lang/String;)V",
+                            jPayload.object<jstring>());
+
+    QAndroidJniEnvironment env;
+
+    if (env->ExceptionCheck()) {
+      env->ExceptionDescribe();
+      env->ExceptionClear();
+
+      qDebug() << "JNI EXCEPTION during dispatchPostCommand";
+    }
+
+  } catch (const std::exception& e) {
+    qDebug() << "JNI EXCEPTION:" << e.what();
+  }
+}
+
 //---------------------------------------------------------
 // Convenience wrappers
 //---------------------------------------------------------
@@ -236,6 +288,7 @@ using json = nlohmann::json;
 //---------------------------------------------------------
 extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
     JNIEnv* env, jobject thiz, jstring payload) {
+  if (g_isTerminating) return;
   if (!g_androidUtilHandler) return;
 
   if (!payload) {
