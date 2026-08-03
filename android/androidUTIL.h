@@ -261,7 +261,7 @@ public:
 
   wxTimer m_eventTimer;
   int m_action;
-  bool m_done;
+  std::atomic<bool> m_poll_done;
   wxString m_stringResult;
   wxTimer m_stressTimer;
   wxTimer m_resizeTimer;

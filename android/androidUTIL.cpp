@@ -766,10 +766,10 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
           //                        qDebug() << "isFileChooserFinished returned
           //                        " << ret_string;
           if (!strncmp(ret_string, "cancel:", 7)) {
-            m_done = true;
+            m_poll_done = true;
             m_stringResult = _T("cancel:");
           } else if (!strncmp(ret_string, "file:", 5)) {
-            m_done = true;
+            m_poll_done = true;
             m_stringResult = wxString(ret_string, wxConvUTF8);
           }
         }
@@ -780,48 +780,18 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
 
     case ACTION_COLORDIALOG_END:  //  Handle polling of android Dialog
     {
-      // qDebug() << "colorpicker poll";
-      //  Get a reference to the running FileChooser
-      QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-          "org/qtproject/qt5/android/QtNative", "activity",
-          "()Landroid/app/Activity;");
+      wxString result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "COLORPICKER_RESULT_CHECK"));
 
-      if (!activity.isValid()) {
-        // qDebug() << "onTimerEvent : Activity is not valid";
-        return;
+      std::string sresult = result.ToStdString();
+      qDebug() << "COLORPICKER_RESULT_CHECK returned " << sresult.c_str();
+      if (!strncmp(sresult.c_str(), "cancel:", 7)) {
+        m_poll_done = true;
+        m_stringResult = _T("cancel:");
+      } else if (!strncmp(sresult.c_str(), "color:", 6)) {
+        m_poll_done = true;
+        m_stringResult = wxString(sresult.c_str(), wxConvUTF8);
       }
-
-      //  Call the method which tracks the completion of the Intent.
-      QAndroidJniObject data = activity.callObjectMethod(
-          "isColorPickerDialogFinished", "()Ljava/lang/String;");
-
-      jstring s = data.object<jstring>();
-
-      JNIEnv *jenv;
-
-      //  Need a Java environment to decode the resulting string
-      if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-        // qDebug() << "GetEnv failed.";
-      } else {
-        // The string coming back will be one of:
-        //  "no"   ......Dialog not done yet.
-        //  "cancel:"   .. user cancelled Dialog.
-        //  "color: ".
-        if (!s) {
-          qDebug() << "isColorPickerDialogFinished returned null";
-        } else if ((jenv)->GetStringLength(s)) {
-          const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-          // qDebug() << "isColorPickerDialogFinished returned " << ret_string;
-          if (!strncmp(ret_string, "cancel:", 7)) {
-            m_done = true;
-            m_stringResult = _T("cancel:");
-          } else if (!strncmp(ret_string, "color:", 6)) {
-            m_done = true;
-            m_stringResult = wxString(ret_string, wxConvUTF8);
-          }
-        }
-      }
-
       break;
     }
 
@@ -834,7 +804,7 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
       std::string sresult = result.ToStdString();
       qDebug() << "HTTP_POST_ASYNC_RESULT_CHECK returned " << sresult.c_str();
       if (strncmp(sresult.c_str(), "ACTIVE", 6)) {  // Must be done....
-        m_done = true;
+        m_poll_done = true;
         m_stringResult = wxString(sresult.c_str(), wxConvUTF8);
       }
       break;
@@ -3995,7 +3965,7 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
   //  Start a timer to poll for results
   if (g_androidUtilHandler) {
     g_androidUtilHandler->m_eventTimer.Stop();
-    g_androidUtilHandler->m_done = false;
+    g_androidUtilHandler->m_poll_done = false;
 
     androidShowBusyIcon();
 
@@ -4013,7 +3983,7 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
       g_androidUtilHandler->m_eventTimer.Start(500, wxTIMER_CONTINUOUS);
 
       //  Spin, waiting for result
-      while (!g_androidUtilHandler->m_done) {
+      while (!g_androidUtilHandler->m_poll_done) {
         wxMilliSleep(50);
         wxSafeYield(NULL, true);
       }
@@ -4798,7 +4768,7 @@ wxBitmap loadAndroidSVG(const char *svg, unsigned int width,
 unsigned int androidColorPicker(unsigned int initialColor) {
   if (g_androidUtilHandler) {
     g_androidUtilHandler->m_eventTimer.Stop();
-    g_androidUtilHandler->m_done = false;
+    g_androidUtilHandler->m_poll_done = false;
 
     // wxString val = callActivityMethod_is("doColorPickerDialog",
     // initialColor);
@@ -4811,34 +4781,27 @@ unsigned int androidColorPicker(unsigned int initialColor) {
       g_androidUtilHandler->m_eventTimer.Start(1000, wxTIMER_CONTINUOUS);
 
       //  Spin, waiting for result
-      while (!g_androidUtilHandler->m_done) {
+      while (!g_androidUtilHandler->m_poll_done) {
         wxMilliSleep(50);
         wxSafeYield(NULL, true);
       }
 
-      // qDebug() << "out of spin loop";
       g_androidUtilHandler->m_action = ACTION_NONE;
       g_androidUtilHandler->m_eventTimer.Stop();
 
       wxString tresult = g_androidUtilHandler->GetStringResult();
 
       if (tresult.StartsWith(_T("cancel:"))) {
-        // qDebug() << "Cancel1";
         return initialColor;
       } else if (tresult.StartsWith(_T("color:"))) {
         wxString color = tresult.AfterFirst(':');
         long a;
         color.ToLong(&a);
         unsigned int b = a;
-
-        // char cc[30];
-        // sprintf(cc, "%0X", b);
-        // qDebug() << "OK " << cc;
-
         return b;
       }
     } else {
-      qDebug() << "Result NOT OK";
+      qDebug() << "androidColorPicker Result NOT OK";
     }
   }
   return 0;
