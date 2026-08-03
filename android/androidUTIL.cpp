@@ -828,44 +828,15 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
     case ACTION_POSTASYNC_END:  //  Handle polling of android async POST task
                                 //  end
     {
-      // qDebug() << "colorpicker poll";
-      //  Get a reference to the running FileChooser
-      QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-          "org/qtproject/qt5/android/QtNative", "activity",
-          "()Landroid/app/Activity;");
+      wxString result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "HTTP_POST_ASYNC_RESULT_CHECK"));
 
-      if (!activity.isValid()) {
-        // qDebug() << "onTimerEvent : Activity is not valid";
-        return;
+      std::string sresult = result.ToStdString();
+      qDebug() << "HTTP_POST_ASYNC_RESULT_CHECK returned " << sresult.c_str();
+      if (strncmp(sresult.c_str(), "ACTIVE", 6)) {  // Must be done....
+        m_done = true;
+        m_stringResult = wxString(sresult.c_str(), wxConvUTF8);
       }
-
-      //  Call the method which tracks the completion of the POST async task.
-      QAndroidJniObject data =
-          activity.callObjectMethod("checkPostAsync", "()Ljava/lang/String;");
-
-      jstring s = data.object<jstring>();
-
-      JNIEnv *jenv;
-
-      //  Need a Java environment to decode the resulting string
-      if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-        // qDebug() << "GetEnv failed.";
-      } else {
-        // The string coming back will be either:
-        //  "ACTIVE"   ......Post command not done yet.
-        //  A valid XML response body.
-        if (!s) {
-          qDebug() << "checkPostAsync returned null";
-        } else if ((jenv)->GetStringLength(s)) {
-          const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-          qDebug() << "checkPostAsync returned " << ret_string;
-          if (strncmp(ret_string, "ACTIVE", 6)) {  // Must be done....
-            m_done = true;
-            m_stringResult = wxString(ret_string, wxConvUTF8);
-          }
-        }
-      }
-
       break;
     }
 
@@ -4006,6 +3977,21 @@ bool DoAndroidPreferences(void) {
 }
 
 wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
+  // Here is a small test script:
+  /*
+    wxString userURL(_T("https://o-charts.org/shop/index.php"));
+    userURL +=_T("?fc=module&module=occharts&controller=apioesu");
+
+    wxString loginParms;
+    loginParms += _T("taskId=");
+    loginParms += "login2";
+    loginParms += "&username=dsr";
+    loginParms += "&password=none";
+
+    wxString result;
+    OCPN_postDataHttp(userURL, loginParms, result, 30);
+  */
+
   //  Start a timer to poll for results
   if (g_androidUtilHandler) {
     g_androidUtilHandler->m_eventTimer.Stop();
