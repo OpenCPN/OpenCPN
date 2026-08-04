@@ -356,6 +356,8 @@ wxTransformMatrix g_dummy_transform;
 #define ACTION_COLORDIALOG_END 4
 #define ACTION_POSTASYNC_END 5
 #define ACTION_MIGRATE_SAF_PERMISSION_END 6
+#define ACTION_SIMPLEOK_DIALOG_END 7
+#define ACTION_SIMPLEYESNO_DIALOG_END 8
 
 #define SCHEDULED_EVENT_CLEAN_EXIT 5498
 #define ID_CMD_PERSIST_DATA 5499
@@ -552,6 +554,32 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
     }
 
     if (eventName == "privateFileSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "simpleOKDialogResponse") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "simpleYesNoDialogResponse") {
       int seq = msg.value("seq", -1);
       if (seq < 0) return;
 
@@ -2101,7 +2129,7 @@ void androidLaunchHelpView() {
     wxString msg =
         _("OpenCPN Help is not installed.\nWould you like to install from "
           "Google PlayStore now?");
-    if (androidShowSimpleYesNoDialog(_T("OpenCPN"), msg))
+    if (androidShowSimpleYesNoDialog("OpenCPN", msg.ToStdString()))
       androidInstallPlaystoreHelp();
   }
 }
@@ -2189,124 +2217,166 @@ bool androidShowDisclaimer(wxString title, wxString msg) {
   return (return_string == _T("OK"));
 }
 
-bool androidShowSimpleOKDialog(std::string title, std::string msg) {
-  if (!java_vm) return true;
+int androidShowSimpleOKDialog_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
 
-  if (CheckPendingJNIException()) return false;
+  // Tenative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
 
-  JNIEnv *jenv;
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
 
-  wxString return_string;
-  QAndroidJniObject activity = QtAndroid::androidActivity();
-
-  if (!activity.isValid()) {
-    qWarning("Failed to get Android activity");
-    return "NOK";
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
   }
 
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) return false;
-
-#if 0
-  //wxCharBuffer p1b = title.ToUTF8();
-  QString p1 = QString::fromStdString(title);
-
-  //wxCharBuffer p2b = msg.ToUTF8();
-  QString p2 = QString::fromStdString(msg);
-
-  QAndroidJniObject jp1 = QAndroidJniObject::fromString(p1);
-  QAndroidJniObject jp2 = QAndroidJniObject::fromString(p2);
-
-  QAndroidJniObject result = activity.callObjectMethod(
-      "simpleOKDialog",
-      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String)Ljava/lang/String;",
-      context.object<jobject>(),
-      jp1.object<jstring>(),
-      jp2.object<jstring>()
-  );
-  if (!result.isValid())
-    return "NOK";
-
-  if (CheckPendingJNIException()) return _T("NOK");
-
-  wxString return_string = "NOK";
-  jstring s = result.object<jstring>();
-
-  if ((jenv)->GetStringLength(s)) {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
+  if (eventName == "simpleOKDialogResponse") {
+    if (action == "response") {
+      // Normal, good result
+      std::string response = msg.value("response", "");
+      it->second.result = response;
+      it->second.status.store(true, std::memory_order_release);
+    }
   }
 
-  return return_string;
-#endif
-
-#if 1
-  jstring p1 = (jenv)->NewStringUTF(title.c_str());
-
-  jstring p2 = (jenv)->NewStringUTF(msg.c_str());
-
-  QAndroidJniObject result = activity.callObjectMethod(
-      "simpleOKDialog",
-      "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", p1, p2);
-
-  (jenv)->DeleteLocalRef(p1);
-  (jenv)->DeleteLocalRef(p2);
-
-  if (CheckPendingJNIException()) return false;
-
-  jstring s = result.object<jstring>();
-
-  if ((jenv)->GetStringLength(s)) {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  return (return_string == _T("OK"));
-#endif
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
 }
 
-bool androidShowSimpleYesNoDialog(wxString title, wxString msg) {
-  if (!java_vm) return false;
+bool androidShowSimpleOKDialog(std::string title, std::string msg) {
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidShowSimpleOKDialog_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
 
-  if (CheckPendingJNIException()) return false;
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
 
-  wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return false;
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "DO_SIMPLE_OK_DIALOG", "title", title, "message", msg));
+  if (!jni_result.StartsWith("OK")) return false;  // Java Error
 
-  if (!activity.isValid()) return false;
+  // Set up the async results polling
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
 
-  JNIEnv *jenv;
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
 
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) return false;
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
 
-  wxCharBuffer p1b = title.ToUTF8();
-  jstring p1 = (jenv)->NewStringUTF(p1b.data());
-
-  // Convert for wxString-UTF8  to jstring-UTF16
-  wxWCharBuffer b = msg.wc_str();
-  jstring p2 = (jenv)->NewString((jchar *)b.data(), msg.Len() * 2);
-
-  QAndroidJniObject data = activity.callObjectMethod(
-      "simpleYesNoDialog",
-      "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", p1, p2);
-
-  (jenv)->DeleteLocalRef(p1);
-  (jenv)->DeleteLocalRef(p2);
-
-  if (CheckPendingJNIException()) return false;
-
-  jstring s = data.object<jstring>();
-
-  if ((jenv)->GetStringLength(s)) {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
 
-  return (return_string == _T("YES"));
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Good result
+  wxString result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return result.StartsWith("OK");
+}
+
+int androidShowSimpleYesNoDialog_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tenative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "simpleYesNoDialogResponse") {
+    if (action == "response") {
+      // Normal, good result
+      std::string response = msg.value("response", "");
+      it->second.result = response;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+bool androidShowSimpleYesNoDialog(std::string title, std::string msg) {
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidShowSimpleYesNoDialog_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
+      seq, "DO_SIMPLE_YESNO_DIALOG", "title", title, "message", msg));
+  if (!jni_result.StartsWith("OK")) return false;  // Java Error
+
+  // Set up the async results polling
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Good result
+  wxString result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return result.StartsWith("Yes");
 }
 
 bool androidInstallPlaystoreHelp() {
@@ -2477,9 +2547,9 @@ androidGetCacheDir()  // Used for raster_texture_cache, mmsitoname.csv, etc
  * This directory can better be thought as media/shared storage.
  * It is a filesystem that can hold a relatively large amount of data
  * and that is shared across all applications (does not enforce permissions).
- * Traditionally this is an SD card, but it may also be implemented as built-in
- * storage in a device that is distinct from the protected internal storage and
- * can be mounted as a filesystem on a computer.
+ * Traditionally this is an SD card, but it may also be implemented as
+ * built-in storage in a device that is distinct from the protected internal
+ * storage and can be mounted as a filesystem on a computer.
  */
 
 wxString androidGetExtStorageDir()  // Used for Chart storage, typically
@@ -2647,19 +2717,22 @@ double GetAndroidDisplaySize() {
     double ret_bad = ret;
     ret = 100;
     msg.Printf(
-        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_SMALL: %g  ldpi: ")
+        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_SMALL: %g  ")
+        _T("ldpi: ")
         _T("%g  density: %g correctedsize: %g "),
         ret_bad, ldpi, density, ret);
   } else if (ret > 400) {  // Too large
     double ret_bad = ret;
     ret = 400;
     msg.Printf(
-        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_LARGE: %g  ldpi: ")
+        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_LARGE: %g  ")
+        _T("ldpi: ")
         _T("%g  density: %g corrected size: %g"),
         ret_bad, ldpi, density, ret);
   } else {
     msg.Printf(
-        _T("Android Auto Display Size (mm, est.): %g   ldpi: %g  density: %g"),
+        _T("Android Auto Display Size (mm, est.): %g   ldpi: %g  density: ")
+        _T("%g"),
         ret, ldpi, density);
   }
 
@@ -4008,7 +4081,8 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
 int validateAndroidWriteLocation(const wxString &destination) {
   // validate the destination, as it might be on SDCard
   //  wxString val_result =
-  //      callActivityMethod_s2s2i("validateWriteLocation", destination, _T(""),
+  //      callActivityMethod_s2s2i("validateWriteLocation", destination,
+  //      _T(""),
   //                               OCPN_ACTION_DOWNLOAD_VALID, 0);
   wxString val_result = AndroidBridge::GetInstance().Call(MakeCommand(
       0, "VALIDATE_WRITE_LOCATION", "destination", destination, "spare", "",
@@ -4156,8 +4230,8 @@ wxString getFontQtStylesheet(wxFont *font) {
   qstyle += fontSize;
 
   //  Oddity here....
-  //  If this line is active, this particular style is applied to ListCtrl() in
-  //  PlugIns, But not TreeCtrl.....
+  //  If this line is active, this particular style is applied to ListCtrl()
+  //  in PlugIns, But not TreeCtrl.....
   //  ????
   // qstyle += _T("QTreeWidget::item{ border-color:red; border-style:outset;
   // border-width:2px; color:black; }");
@@ -4647,8 +4721,8 @@ void setChoiceStyleSheet(wxChoice *win, int refDim) {
            fontDim);
   styleString.append(sb);
 
-  // This one is necessary to set min height of drop list items, otherwise they
-  // are squished.
+  // This one is necessary to set min height of drop list items, otherwise
+  // they are squished.
   snprintf(sb, sizeof(sb),
            "QComboBox QAbstractItemView::item {  min-height: %dpx; border: "
            "10px outset darkgray; border-radius: %dpx;  }",
@@ -4849,8 +4923,8 @@ int doAndroidPersistState() {
    2.  Current speed is less than 0.5 kts.
    3.  Opencpn has been up at least 30 minutes
    4.  And, of course, opencpn is going down now.
-   5.  And if there is no anchor watch set on "anchor..." icon mark           //
-   pjotrc 2010.02.15
+   5.  And if there is no anchor watch set on "anchor..." icon mark // pjotrc
+   2010.02.15
    */
   if (g_bAutoAnchorMark) {
     bool watching_anchor = false;  // pjotrc 2010.02.15
@@ -4867,8 +4941,9 @@ int doAndroidPersistState() {
     if (!watching_anchor && (g_bCruising) && (gSog < 0.5) &&
         (uptime.IsLongerThan(wxTimeSpan(0, 30, 0, 0))))  // pjotrc 2010.02.15
     {
-      //    First, delete any single anchorage waypoint closer than 0.25 NM from
-      //    this point This will prevent clutter and database congestion....
+      //    First, delete any single anchorage waypoint closer than 0.25 NM
+      //    from this point This will prevent clutter and database
+      //    congestion....
       for (RoutePoint *pr : *pWayPointMan->GetWaypointList()) {
         if (pr->GetName().StartsWith("Anchorage")) {
           double a = gLat - pr->m_lat;
@@ -4980,7 +5055,7 @@ void DoImportGPX() {
       wxString msg(_("Import GPX file:"));
       msg += "        \n";
       msg += fn.GetFullName();
-      if (androidShowSimpleYesNoDialog(_T("OpenCPN"), msg)) {
+      if (androidShowSimpleYesNoDialog("OpenCPN", msg.ToStdString())) {
         NavObjectCollection1 *pSet = new NavObjectCollection1;
         if (pSet->load_file(fn.GetFullPath().fn_str()).status !=
             pugi::xml_parse_status::status_ok) {

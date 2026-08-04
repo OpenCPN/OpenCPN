@@ -186,7 +186,7 @@ int androidApplySettingsString(wxString settings, ArrayOfCDI *pACDI);
 
 bool androidShowDisclaimer(wxString title, wxString msg);
 bool androidShowSimpleOKDialog(std::string title, std::string msg);
-bool androidShowSimpleYesNoDialog(wxString title, wxString msg);
+bool androidShowSimpleYesNoDialog(std::string title, std::string msg);
 bool androidInstallPlaystoreHelp();
 
 void androidLaunchBrowser(wxString URL);
