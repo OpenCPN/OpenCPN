@@ -2381,37 +2381,11 @@ bool androidShowSimpleYesNoDialog(std::string title, std::string msg) {
 
 bool androidInstallPlaystoreHelp() {
   qDebug() << "androidInstallPlaystoreHelp";
-  //  return false;
 
-  if (!java_vm) return false;
-  if (CheckPendingJNIException()) return false;
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "INSTALL_PLAYSTORE_HELP"));
 
-  wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return false;
-
-  if (!activity.isValid()) return false;
-
-  JNIEnv *jenv;
-
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) return false;
-
-  QAndroidJniObject data =
-      activity.callObjectMethod("installPlaystoreHelp", "()Ljava/lang/String;");
-
-  if (CheckPendingJNIException()) return false;
-
-  jstring s = data.object<jstring>();
-
-  if ((jenv)->GetStringLength(s)) {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  return (return_string == _T("OK"));
+  return jni_result.StartsWith("OK");
 }
 
 int androidGetTZOffsetMins() {
