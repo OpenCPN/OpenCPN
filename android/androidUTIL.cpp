@@ -2987,10 +2987,11 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
     wxString token = tk.GetNextToken();
     if (token.Length()) {
       token.Trim();
-      wxString partial_result = callActivityMethod_ssi(
-          "getLocalizedDateTime", "$" + token, epoch_seconds);
-      // AndroidBridge::GetInstance().Call(MakeCommand(0,
-      // "GET_LOCALIZED_DATE_TIME, "sparameter", URL));
+      std::string sformat = "$" + token.ToStdString();
+
+      wxString partial_result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "GET_LOCALIZED_DATE_TIME", "format", sformat, "epoch",
+                      epoch_seconds));
 
       if (partial_result.Length()) {
         if (!formattedDate.IsEmpty()) formattedDate += "  ";
