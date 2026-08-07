@@ -1216,20 +1216,26 @@ public:
   }
 
   void SwitchToEditor() {
+    m_edit_panel->Show();
+    // Qt5.15/Qt backend:
+    // Before hiding a child panel in a wxScrolledWindow, move focus to the
+    // destination container (ignoring its children). This avoids focus
+    // relocation through QScrollArea while the source panel is being hidden.
+    m_edit_panel->SetFocusIgnoringChildren();
     top_panel->Hide();  // TopPanel
     Scroll(0, 0);
     DimeControl(m_edit_panel);
-    m_edit_panel->Show();
     g_options->ShowOKButtons(false);
 
     Layout();
   }
 
   void SwitchToGrid() {
-    g_options->ShowOKButtons(true);
-    m_edit_panel->Hide();
     top_panel->Show();
+    top_panel->SetFocusIgnoringChildren();
+    m_edit_panel->Hide();
     top_panel->GetConnectionsGrid()->ReloadGrid(TheConnectionParams());
+    g_options->ShowOKButtons(true);
     Layout();
     Scroll(0, 0);
   }
