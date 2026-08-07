@@ -3064,7 +3064,7 @@ bool androidStopBT() {
 
   // wxString result = callActivityMethod_is("stopBTService", 0);
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "STIO_BT_SERVICE", "parameter", 0));
+      MakeCommand(0, "STOP_BT_SERVICE", "parameter", 0));
   return true;
 }
 
