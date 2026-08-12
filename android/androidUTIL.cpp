@@ -512,6 +512,14 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
 
       return;
     }
+    if (eventName == "Resize_Frame_on_insets") {
+      if (gFrame) {
+        wxSize targetSize = getAndroidDisplayDimensions();
+        qDebug() << "Resizing" << targetSize.x << targetSize.y;
+        gFrame->SetSize(targetSize);
+      }
+      return;
+    }
 
     //  SAF callbacks
     if (eventName == "safFileOpenCancelled") {
@@ -871,19 +879,19 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
 
 void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 0) {
-    //  On QT, we need to clear the status bar item texts to prevent the status
-    //  bar from growing the parent frame due to unexpected width changes.
-    //         if( m_pStatusBar != NULL ){
-    //             int widths[] = { 2,2,2,2,2 };
-    //            m_pStatusBar->SetStatusWidths( m_StatusBarFieldCount, widths
-    //            );
-    //
-    //             for(int i=0 ; i <  m_pStatusBar->GetFieldsCount() ; i++){
-    //                 m_pStatusBar->SetStatusText(_T(""), i);
-    //             }
-    //         }
     qDebug() << "sequence 0";
     timer_sequence++;
+    //  On QT, we need to clear the status bar item texts to prevent the status
+    //  bar from growing the parent frame due to unexpected width changes.
+    if (gFrame->GetStatusBar()) {
+      wxStatusBar *pStatusBar = gFrame->GetStatusBar();
+      int widths[] = {100, 100, 2, 2, 2, 2, 2};
+      // pStatusBar->SetStatusWidths( 1, widths );
+
+      for (int i = 0; i < pStatusBar->GetFieldsCount(); i++) {
+        // pStatusBar->SetStatusText(_T(""), i);
+      }
+    }
     //  This timer step needs to be long enough to allow Java induced size
     //  change to take effect in another thread. The results will be checked in
     //  sequence 1.
@@ -893,11 +901,18 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
 
   if (timer_sequence == 1) {
     qDebug() << "sequence 1";
+    timer_sequence++;
 
-    // qDebug() << "****config_size: " << config_size.x << config_size.y;
-
+    qDebug() << "****config_size: " << config_size.x << config_size.y;
     wxSize szt = gFrame->GetSize();
     qDebug() << "****Frame Size: " << szt.x << szt.y;
+
+    wxSize new_size = getAndroidDisplayDimensions();
+    qDebug() << "****NewSize: " << new_size.x << new_size.y;
+
+    gFrame->SetSize(config_size);
+    m_resizeTimer.Start(100, wxTIMER_ONE_SHOT);
+    return;
 
 #if 0
     // Some Android devices do not correctly process the config change, and
@@ -917,7 +932,6 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
       if (szt.x > szt.y)                                        // OK
         return;
     }
-#endif
     qDebug() << "****Force config change gFrame->SetSize(): " << config_size.x
              << config_size.y;
 
@@ -930,17 +944,26 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
     if (!m_bskipConfirm) m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
     m_bskipConfirm = false;
     return;
+#endif
   }
 
   if (timer_sequence == 2) {
     qDebug() << "sequence 2";
     timer_sequence++;
+    if (gFrame->GetStatusBar()) {
+      gFrame->UpdateStatusBarGeometry();
+    }
+    return;
+
+#if 0
     wxSize szt = gFrame->GetSize();
     qDebug() << "****Frame Size: " << szt.x << szt.y;
     m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
     qDebug() << "*****:wxGetDisplaySize() " << wxGetDisplaySize().x
              << wxGetDisplaySize().y;
     gFrame->Hide();
+#endif
+
     return;
   }
 
@@ -2659,30 +2682,66 @@ wxSize getAndroidDisplayDimensions(void) {
 
   wxStringTokenizer tk(return_string, _T(";"));
   if (tk.HasMoreTokens()) {
+    wxSize sz_calc = sz_ret;
+
     wxString token = tk.GetNextToken();  // xdpi
     token = tk.GetNextToken();           // density
     token = tk.GetNextToken();           // densityDPI
 
+    int qtv_x = 400;
+    token = tk.GetNextToken();
+    long aq = 1000;
+    if (token.ToLong(&aq)) qtv_x = aq;
+
+    int qtv_y = 400;
+    token = tk.GetNextToken();
+    long bq = 1000;
+    if (token.ToLong(&bq)) qtv_y = bq;
+
     token = tk.GetNextToken();
     long a = 1000;
-    if (token.ToLong(&a)) sz_ret.x = a;
+    if (token.ToLong(&a)) sz_calc.x = a;
 
     token = tk.GetNextToken();
     long b = 1000;
-    if (token.ToLong(&b)) sz_ret.y = b;
-    token = tk.GetNextToken();
-    token = tk.GetNextToken();
+    if (token.ToLong(&b)) sz_calc.y = b;
 
     token = tk.GetNextToken();
     token = tk.GetNextToken();
 
-    long abh = 0;
-    token = tk.GetNextToken();  //  ActionBar height, if shown
-    if (token.ToLong(&abh)) sz_ret.y -= abh;
+    token = tk.GetNextToken();  //  ActionBar height, etc
+    token = tk.GetNextToken();
+    token = tk.GetNextToken();
+
+    token = tk.GetNextToken();  // insets left
+
+    int insets_right = 0;
+    token = tk.GetNextToken();
+    long cr = 100;
+    if (token.ToLong(&cr)) insets_right = cr;
+
+    int insets_top = 0;
+    token = tk.GetNextToken();
+    long c = 100;
+    if (token.ToLong(&c)) insets_top = c;
+
+    int insets_bottom = 0;
+    token = tk.GetNextToken();
+    long d = 100;
+    if (token.ToLong(&d)) insets_bottom = d;
+
+    // sz_calc.y = 1906; //pixel8
+    // sz_calc.y = 2076; //Samsung
+
+    // In edge-to-edge mode, qtView extends behind the Android navigation bar.
+    // The navigation-bar inset is therefore part of qtView's measured height,
+    // but is not usable by the wx application frame.
+    sz_calc.y = qtv_y - insets_bottom;
+    sz_calc.x = qtv_x - insets_right;
+    sz_ret = sz_calc;
   }
 
   // qDebug() << "getAndroidDisplayDimensions" << sz_ret.x << sz_ret.y;
-
   return sz_ret;
 }
 

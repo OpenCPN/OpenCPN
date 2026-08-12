@@ -94,7 +94,7 @@ std::string AndroidBridge::Call(const nlohmann::json& msg){
     std::string response =
         result.toString().toStdString();
 
-    qDebug() << "JNI RX:" << QString::fromStdString(response);
+    //qDebug() << "JNI RX:" << QString::fromStdString(response);
 
     try {
 
@@ -124,7 +124,7 @@ nlohmann::json AndroidBridge::CallJson(const nlohmann::json& msg) {
   try {
     std::string payload = msg.dump();
 
-    qDebug() << "JNI TX:" << QString::fromStdString(payload);
+    // qDebug() << "JNI TX:" << QString::fromStdString(payload);
 
     QAndroidJniObject jPayload =
         QAndroidJniObject::fromString(QString::fromStdString(payload));
@@ -183,7 +183,7 @@ nlohmann::json AndroidBridge::CallJson(const nlohmann::json& msg) {
 
     std::string response = jResult.toString().toStdString();
 
-    qDebug() << "JNI RX:" << QString::fromStdString(response);
+    // qDebug() << "JNI RX:" << QString::fromStdString(response);
 
     return nlohmann::json::parse(response);
 
@@ -198,7 +198,7 @@ void AndroidBridge::SendJson(const nlohmann::json& msg) {
   try {
     std::string payload = msg.dump();
 
-    qDebug() << "JNI TX:" << QString::fromStdString(payload);
+    // qDebug() << "JNI TX:" << QString::fromStdString(payload);
 
     QAndroidJniObject jPayload =
         QAndroidJniObject::fromString(QString::fromStdString(payload));

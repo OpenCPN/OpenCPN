@@ -447,6 +447,7 @@ public:
 
   void HandleBasicNavMsg(std::shared_ptr<const BasicNavDataMsg> msg);
   void HandleGPSWatchdogMsg(std::shared_ptr<const GPSWatchdogMsg> msg);
+  void UpdateStatusBarGeometry();
 
   bool CheckGroup(int igroup);
   bool SendJSON_WMM_Var_Request(double lat, double lon, wxDateTime date);
@@ -507,6 +508,8 @@ public:
   void InitApiListeners();
   void ReleaseApiListeners();
   void ConfigureStatusBar();
+
+  wxStatusBar* m_pStatusBar;
 
 private:
   void ProcessUnitTest();
@@ -588,7 +591,6 @@ private:
   ObsListener m_reload_charts_listener;
   ToolbarDlgCallbacks m_toolbar_callbacks;
 
-  wxStatusBar* m_pStatusBar;
   ConnectionsDlg* m_connections_dlg;
   bool m_need_new_options;
   wxArrayString pathArray;
