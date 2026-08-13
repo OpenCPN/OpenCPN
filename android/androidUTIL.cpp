@@ -1635,7 +1635,7 @@ void androidOnStart() {
 void androidOnPause() {
   qDebug() << "onPause";
   wxLogMessage(_T("onPause"));
-  g_bSleep = true;
+  // g_bSleep = true;
   if (g_isTerminating) return;
 
   // Not necessary when using a Foreground Location Service
@@ -1649,7 +1649,7 @@ void androidOnResume() {
   qDebug() << "onResume";
   wxLogMessage(_T("onResume"));
 
-  g_bSleep = false;
+  // g_bSleep = false;
 
   wxCommandEvent evt0(wxEVT_COMMAND_MENU_SELECTED);
   evt0.SetId(ID_CMD_CLOSE_ALL_DIALOGS);
