@@ -238,7 +238,16 @@ void PrepareImportAndroid(bool isLayer, bool isPersistent);
 //  Android GPX file import
 int androidImportGPX(const wxString &initDir, const wxString &title,
                      const wxString &suggestion, const wxString &wildcard);
-int androidImportGPX_callback(int seq, const std::string msg);
+
+int androidImportGPXSystem(const wxString &initDir, const wxString &title,
+                           const wxString &suggestion,
+                           const wxString &wildcard);
+int androidImportGPXSystem_callback(int seq, const std::string msg);
+
+int androidImportGPXPrivate(const wxString &initDir, const wxString &title,
+                            const wxString &suggestion,
+                            const wxString &wildcard);
+int androidImportGPXPrivate_callback(int seq, const std::string msg);
 
 // SAF utilities
 bool ValidateSAFPermissions(int seq);

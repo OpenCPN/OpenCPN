@@ -574,6 +574,19 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       return;
     }
 
+    if (eventName == "fileDomainSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
     if (eventName == "simpleOKDialogResponse") {
       int seq = msg.value("seq", -1);
       if (seq < 0) return;
@@ -3209,6 +3222,90 @@ Java_org_opencpn_FileDialogCallbackProxy_nativeFileDialogFinished(
   AndroidFileDialog::CallbackFromJava(path);
 }
 
+///////////////////////////////////////////////////////////////////////////////
+int androidDomainSelect_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tentative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "fileDomainSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string domain = msg.value("domain", "");
+      it->second.result = domain;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+wxString androidFileDomainChooser(bool b_import) {
+  std::string dialog_cmd = "FILE_DOMAIN_CHOOSER";
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidDomainSelect_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "FILE_DOMAIN_CHOOSER", "IO_mode", b_import));
+  if (!jni_result.StartsWith("OK")) return "CANCEL";  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return "CANCEL";
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return "CANCEL";
+  }
+
+  // Good result
+  wxString result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return result;
+}
+
+//////////////////////////////////////////////////////////////////////////////
 int androidPrivateFileSelect_callback(int seq, const std::string msg_text) {
   auto it = g_request_state.find(seq);
   if (it == g_request_state.end()) return -1;  // error, missing request_state
@@ -3305,6 +3402,113 @@ int androidImportGPX(const wxString &initDir, const wxString &title,
                      const wxString &suggestion, const wxString &wildcard) {
   if (!g_androidUtilHandler) return wxID_CANCEL;
 
+  wxString import_domain = androidFileDomainChooser(true);
+
+  if (import_domain.StartsWith("Cancel")) return wxID_CANCEL;
+  if (import_domain.StartsWith("System")) {
+    return androidImportGPXSystem(initDir, title, suggestion, wildcard);
+  } else {
+    return androidImportGPXPrivate(initDir, title, suggestion, wildcard);
+  }
+
+  return wxID_CANCEL;
+}
+
+int androidImportGPXPrivate(const wxString &initDir, const wxString &title,
+                            const wxString &suggestion,
+                            const wxString &wildcard) {
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidImportGPXPrivate_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "PRIVATE_FILE_CHOOSER_ASYNC", "initialDir",
+                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                  "title", title.ToStdString(), "addFile", "false"));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Import the file
+  wxString target_file(state.result);
+  g_request_state.erase(seq);
+
+  if (::wxFileExists(target_file)) {
+    wxArrayString file_array;
+    file_array.Add(target_file);
+    ImportFileArray(file_array, g_android_import_islayer,
+                    g_android_import_ispersistent, "");
+    return wxID_OK;
+  }
+  return wxID_CANCEL;
+}
+
+int androidImportGPXPrivate_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tentative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "privateFileSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string file_name = msg.value("fileName", "");
+      it->second.result = file_name;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+int androidImportGPXSystem(const wxString &initDir, const wxString &title,
+                           const wxString &suggestion,
+                           const wxString &wildcard) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
   //  Validate access to SAF
   int seq = g_android_sequence++;
 
@@ -3315,8 +3519,7 @@ int androidImportGPX(const wxString &initDir, const wxString &title,
 
   // Prepare the callback redirector and add to map
   std::function<int(int, const std::string)> callback_func =
-      androidImportGPX_callback;
-  // android_callbak_map.insert(seq, callback_func);
+      androidImportGPXSystem_callback;
   android_callback_map[seq] = callback_func;
 
   AndroidBridge::GetInstance().Call(MakeCommand(
@@ -3327,7 +3530,7 @@ int androidImportGPX(const wxString &initDir, const wxString &title,
   return wxID_OK;
 }
 
-int androidImportGPX_callback(int, const std::string msg_text) {
+int androidImportGPXSystem_callback(int, const std::string msg_text) {
   nlohmann::json msg = nlohmann::json::parse(msg_text);
   std::string eventName = msg.value("event", "");
   if (eventName.empty()) {
