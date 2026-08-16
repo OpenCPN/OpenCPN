@@ -3398,6 +3398,95 @@ int androidFileChooser(wxString *result, const wxString &initDir,
   return wxID_OK;
 }
 
+int androidExportGPX(const wxString &initDir, const wxString &title,
+                     wxString &fileGPX) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  wxString export_domain = androidFileDomainChooser(false);
+
+  if (export_domain.StartsWith("Cancel")) return wxID_CANCEL;
+  if (export_domain.StartsWith("System")) {
+    return androidExportGPXSystem(initDir, title, fileGPX);
+  } else {
+    return androidExportGPXPrivate(initDir, title, fileGPX);
+  }
+
+  return wxID_CANCEL;
+}
+
+int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
+                            wxString &fileGPX) {
+  std::string dialog_mode = "PRIVATE_DIR_CHOOSER_ASYNC";
+  std::string add_mode = "true";
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidPrivateFileSelect_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  // Show file name in tatle bar.
+  wxFileName fn(fileGPX);
+  wxString title_plus = title;
+  title_plus += wxString(": ");
+  title_plus += fn.GetFullName();
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, dialog_mode, "initialDir",
+                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                  "title", title_plus.ToStdString(), "addFile", add_mode));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Good result
+  wxString output_dir = wxString(state.result);
+  // Copy the file, known safe locations
+  if (wxDirExists(output_dir)) {
+    wxFileName fn(fileGPX);
+    AndroidSecureCopyFile(fileGPX, output_dir + "/" + fn.GetFullName());
+  }
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return wxID_OK;
+}
+
+int androidExportGPXSystem(const wxString &initDir, const wxString &title,
+                           wxString &fileGPX) {
+  return wxID_CANCEL;
+}
+
 int androidImportGPX(const wxString &initDir, const wxString &title,
                      const wxString &suggestion, const wxString &wildcard) {
   if (!g_androidUtilHandler) return wxID_CANCEL;

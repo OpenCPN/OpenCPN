@@ -2674,15 +2674,7 @@ void ExportGPX(wxWindow *parent, bool bviz_only, bool blayer) {
   pgpx->SaveFile(fns);
 
 #ifdef __ANDROID__
-  // Kick off the Android file chooser activity
-  wxString path;
-  int response =
-      g_Platform->DoFileSelectorDialog(parent, &path, _("Export GPX file"),
-                                       g_gpx_path, "userobjects.gpx", "*.gpx");
-  if (path.IsEmpty())  // relocation handled by SAF logic in Java
-    return;
-
-  wxCopyFile(fns, path);  // known to be safe paths, since SAF is not involved.
+  androidExportGPX(g_gpx_path, _("Export GPX file"), fns);
   return;
 #endif
   delete pgpx;

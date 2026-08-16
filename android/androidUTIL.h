@@ -249,6 +249,14 @@ int androidImportGPXPrivate(const wxString &initDir, const wxString &title,
                             const wxString &wildcard);
 int androidImportGPXPrivate_callback(int seq, const std::string msg);
 
+// Android GPX export
+int androidExportGPX(const wxString &initDir, const wxString &title,
+                     wxString &fileGPX);
+int androidExportGPXSystem(const wxString &initDir, const wxString &title,
+                           wxString &fileGPX);
+int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
+                            wxString &fileGPX);
+
 // SAF utilities
 bool ValidateSAFPermissions(int seq);
 
