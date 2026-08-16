@@ -548,6 +548,33 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       return;
     }
 
+    if (eventName == "safFileCreateCancelled") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "safFileCreateSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    //--------------------------------------------------------------
     if (eventName == "privateDirSelected") {
       int seq = msg.value("seq", -1);
       if (seq < 0) return;
@@ -3484,7 +3511,68 @@ int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
 
 int androidExportGPXSystem(const wxString &initDir, const wxString &title,
                            wxString &fileGPX) {
-  return wxID_CANCEL;
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  //  Validate access to SAF
+  int seq = g_android_sequence++;
+
+  if (!ValidateSAFPermissions(seq)) {
+    // TODO On call back, Post a message on screen "Permissionss approved
+    return wxID_OK;
+  }
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidExportGPXSystem_callback;
+  seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxFileName fn(fileGPX);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
+      seq, "FILE_SAVE_AS_SAF", "initialDir", initDir.ToStdString(), "title",
+      title.ToStdString(), "suggestion", fn.GetFullName().ToStdString()));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  //  No need to spin waiting on callback.
+  //  Operation is finished by androidExportGPXSystem_callback()
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return wxID_OK;
+}
+
+int androidExportGPXSystem_callback(int seq, const std::string msg_text) {
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+    return -1;
+  }
+
+  if (eventName == "safFileCreateCancelled") {
+    return 0;
+  }
+
+  if (eventName == "safFileCreateSelected") {
+    std::string uri = msg.value("uri", "");
+    if (!uri.length()) return 0;
+
+    // GPX file has been created upstream in cache directory
+    wxString source_file = androidGetCacheDir();
+    source_file += wxFileName::GetPathSeparator();
+    source_file += msg.value("filename", "");
+
+    AndroidSecureCopyFile(source_file, wxString(uri));
+    return 0;
+  }
+
+  return -1;
 }
 
 int androidImportGPX(const wxString &initDir, const wxString &title,
@@ -3607,12 +3695,13 @@ int androidImportGPXSystem(const wxString &initDir, const wxString &title,
   }
 
   // Prepare the callback redirector and add to map
+  // TODO  Need a new seq here?
   std::function<int(int, const std::string)> callback_func =
       androidImportGPXSystem_callback;
   android_callback_map[seq] = callback_func;
 
   AndroidBridge::GetInstance().Call(MakeCommand(
-      seq, "FILE_CHOOSER", "initialDir", initDir.ToStdString(), "title",
+      seq, "FILE_CHOOSER_SAF", "initialDir", initDir.ToStdString(), "title",
       title.ToStdString(), "suggestion", suggestion.ToStdString(), "wildcard",
       wildcard.ToStdString()));
 

@@ -256,6 +256,7 @@ int androidExportGPXSystem(const wxString &initDir, const wxString &title,
                            wxString &fileGPX);
 int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
                             wxString &fileGPX);
+int androidExportGPXSystem_callback(int seq, const std::string msg_text);
 
 // SAF utilities
 bool ValidateSAFPermissions(int seq);
