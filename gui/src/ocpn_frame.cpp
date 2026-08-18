@@ -4667,8 +4667,9 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
         GetPrimaryCanvas()->SetCanvasRangeMeters(range_set);
       }
 
-      // Synchronize persistent Fullscreen mode
-      g_Platform->SetFullscreen(g_bFullscreen);
+      //      // Synchronize persistent Fullscreen mode
+      //      g_Platform->SetFullscreen(g_bFullscreen);  // Moved to later for
+      //      Android
 
       // Rebuild chart database, if necessary
       if (g_NeedDBUpdate > 0) {
@@ -4893,6 +4894,7 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
 #endif
 
       if (g_start_fullscreen && !IsFullScreen()) ToggleFullScreen();
+      g_Platform->SetFullscreen(g_bFullscreen);
 
       UpdateStatusBar();
       SendSizeEvent();
