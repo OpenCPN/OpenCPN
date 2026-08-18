@@ -2669,18 +2669,16 @@ double GetAndroidDisplaySize() {
   g_androidDensity = density;
   g_ActionBarHeight = wxMax(abh, 50);
 
-  // qDebug() << "GetAndroidDisplaySize" << ldpi << g_androidDPmm;
-
   return ret;
 }
 
 int getAndroidActionBarHeight() { return g_ActionBarHeight; }
 
 double getAndroidDPmm() {
+  if (g_androidDPmm > 0.01) return g_androidDPmm;
+
   // Returns an estimate based on the pixel density reported
   GetAndroidDisplaySize();
-
-  // qDebug() << "getAndroidDPmm" << g_androidDPmm;
 
   // User override?
   if (g_config_display_size_manual && (g_config_display_size_mm[0] > 0)) {
