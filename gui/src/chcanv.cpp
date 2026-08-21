@@ -625,12 +625,14 @@ ChartCanvas::ChartCanvas(wxFrame *frame, int canvasIndex, wxWindow *nmea_log)
 
   m_bShowCompassWin = false;
   m_Compass = new ocpnCompass(this);
-  m_Compass->SetScaleFactor(g_compass_scalefactor);
+  m_Compass->SetScaleFactor(
+      g_Platform->GetCompassScaleFactor(g_GUIScaleFactor));
   m_Compass->Show(false);  // Will be shown later during init chain.
 
   if (IsPrimaryCanvas() && !g_disableNotifications) {
     m_notification_button = new NotificationButton(this);
-    m_notification_button->SetScaleFactor(g_compass_scalefactor);
+    m_notification_button->SetScaleFactor(
+        g_Platform->GetCompassScaleFactor(g_GUIScaleFactor));
     m_notification_button->Show(true);
   }
 
@@ -14270,10 +14272,8 @@ void ChartCanvas::UpdateGPSCompassStatusBox(bool b_force_new) {
   if (m_Compass && m_Compass->IsShown())
     m_Compass->UpdateStatus(b_force_new | b_update);
 
-  double scaler = g_Platform->GetCompassScaleFactor(g_GUIScaleFactor);
-  scaler = wxMax(scaler, 1.0);
-  wxPoint note_point = wxPoint(
-      parent_size.x - (scaler * 20 * wxWindow::GetCharWidth()), compass_rect.y);
+  wxPoint note_point =
+      wxPoint(parent_size.x - (compass_rect.width * 2), compass_rect.y);
   if (m_notification_button) {
     m_notification_button->Move(note_point);
     m_notification_button->UpdateStatus();
