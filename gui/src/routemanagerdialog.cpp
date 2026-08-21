@@ -2160,6 +2160,7 @@ void RouteManagerDialog::UpdateTrkButtons() {
   int items = m_pTrkListCtrl->GetSelectedItemCount();
 
   m_lastTrkItem = item;
+  m_pTrkListCtrl->SetFocus();  //  Avoid Qt fault on lost focus of selected item
 
   btnTrkProperties->Enable(items == 1);
   btnTrkDelete->Enable(items >= 1);
