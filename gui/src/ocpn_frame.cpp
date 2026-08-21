@@ -5687,7 +5687,7 @@ void MyFrame::OnFrameTimer1(wxTimerEvent &event) {
   if (ShouldRestartTrack()) TrackDailyRestart();
 
   // If no alerts are on, then safe to resume sleeping
-  if (g_bSleep && !AnchorAlertOn1 && !AnchorAlertOn2) {
+  if (g_bSuspended && !AnchorAlertOn1 && !AnchorAlertOn2) {
     FrameTimer1.Start(TIMER_GFRAME_1, wxTIMER_CONTINUOUS);
     FrameTenHzTimer.Start(100, wxTIMER_CONTINUOUS);
     return;

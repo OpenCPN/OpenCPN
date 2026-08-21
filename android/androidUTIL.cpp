@@ -142,7 +142,7 @@ extern RoutePropDlgImpl *pRoutePropDialog;
 extern TrackPropDlg *pTrackPropDialog;
 extern S57QueryDialog *g_pObjectQueryDialog;
 extern options *g_options;
-extern bool g_bSleep;
+extern bool g_bSuspended;
 androidUtilHandler *g_androidUtilHandler;
 extern wxDateTime g_start_time;
 extern RouteManagerDialog *pRouteManagerDialog;
@@ -1602,30 +1602,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onMenuKey(JNIEnv *env,
 }
 }
 
-#if 0
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStop(JNIEnv *env,
-                                                             jobject obj) {
-  qDebug() << "onStop";
-  wxLogMessage(_T("onStop"));
-
-  //  App may be summarily killed after this point due to OOM condition.
-  //  So we need to persist some dynamic data.
-
-  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-  evt.SetId(ID_CMD_PERSIST_DATA);
-  if (gFrame && gFrame->GetEventHandler()) {
-    g_androidUtilHandler->AddPendingEvent(evt);
-  }
-
-  g_running = false;
-
-  qDebug() << "onStop return 98";
-  return 98;
-}
-}
-#endif
-
 void androidOnStop() {
   qDebug() << "onStop";
   wxLogMessage(_T("onStop"));
@@ -1641,6 +1617,7 @@ void androidOnStop() {
   }
 
   g_running = false;
+  g_bSuspended = true;
 }
 
 extern "C" {
@@ -1668,6 +1645,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_cleanExit(JNIEnv *env,
 void androidOnStart() {
   qDebug() << "onStart";
   wxLogMessage(_T("onStart"));
+  g_bSuspended = false;
 
   g_running = true;
 }
@@ -1675,21 +1653,12 @@ void androidOnStart() {
 void androidOnPause() {
   qDebug() << "onPause";
   wxLogMessage(_T("onPause"));
-  // g_bSleep = true;
   if (g_isTerminating) return;
-
-  // Not necessary when using a Foreground Location Service
-  // AndroidBridge::GetInstance().Call(
-  //    MakeCommand(0, "SET_TRACK_CONTINUOUS", "parameter", 0));
-
-  // if (!g_btrackContinuous) androidGPSService(GPS_OFF);
 }
 
 void androidOnResume() {
   qDebug() << "onResume";
   wxLogMessage(_T("onResume"));
-
-  // g_bSleep = false;
 
   wxCommandEvent evt0(wxEVT_COMMAND_MENU_SELECTED);
   evt0.SetId(ID_CMD_CLOSE_ALL_DIALOGS);
