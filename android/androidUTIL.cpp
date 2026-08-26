@@ -990,9 +990,6 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 2) {
     qDebug() << "sequence 2";
     timer_sequence++;
-    if (gFrame->GetStatusBar()) {
-      gFrame->UpdateStatusBarGeometry();
-    }
     return;
 
 #if 0
@@ -1659,6 +1656,7 @@ void androidOnPause() {
 void androidOnResume() {
   qDebug() << "onResume";
   wxLogMessage(_T("onResume"));
+  return;
 
   wxCommandEvent evt0(wxEVT_COMMAND_MENU_SELECTED);
   evt0.SetId(ID_CMD_CLOSE_ALL_DIALOGS);
@@ -2789,6 +2787,7 @@ void androidForceFullRepaint(bool b_skipConfirm) {
 }
 
 void androidShowBusyIcon() {
+  return;
   if (b_androidBusyShown) return;
   if (!java_vm) return;
 
@@ -2811,6 +2810,7 @@ void androidShowBusyIcon() {
 }
 
 void androidHideBusyIcon() {
+  return;
   if (!b_androidBusyShown) return;
   if (!java_vm) return;
 

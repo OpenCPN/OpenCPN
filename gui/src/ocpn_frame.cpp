@@ -2026,61 +2026,6 @@ void MyFrame::OnIconize(wxIconizeEvent &event) {
 #endif
 }
 
-void MyFrame::UpdateStatusBarGeometry() {
-#ifndef __ANDROID__
-  return;
-#else
-
-  if (GetStatusBar()) {
-    m_pStatusBar->SetFieldsCount(m_StatusBarFieldCount);
-    if (m_StatusBarFieldCount) {
-      int cwidth = wxMin(getAndroidDisplayDimensions().x,
-                         getAndroidDisplayDimensions().y);
-      cwidth *= .9;
-
-      int widths[] = {100, 100};
-      widths[0] = cwidth;
-      if (m_StatusBarFieldCount == 2) {
-        widths[0] = cwidth / 2;
-        widths[1] = cwidth / 2;
-      }
-      m_pStatusBar->SetStatusWidths(m_StatusBarFieldCount, widths);
-
-      int styles[] = {wxSB_FLAT, wxSB_FLAT, wxSB_FLAT,
-                      wxSB_FLAT, wxSB_FLAT, wxSB_FLAT};
-      m_pStatusBar->SetStatusStyles(m_StatusBarFieldCount, styles);
-
-      wxString sogcog("SOG --- " + getUsrSpeedUnit() + +"     " +
-                      " COG ---\u00B0");
-      m_pStatusBar->SetStatusText(sogcog, STAT_FIELD_SOGCOG);
-    }
-  }
-
-  if (GetStatusBar()) {
-    int font_size = 26;
-    wxFont *statusBarFont = FontMgr::Get().GetFont(_("StatusBar"), font_size);
-    font_size = statusBarFont->GetPointSize();
-
-    wxFont *pstat_font = FontMgr::Get().FindOrCreateFont(
-        font_size, statusBarFont->GetFamily(), statusBarFont->GetStyle(),
-        statusBarFont->GetWeight(), false, statusBarFont->GetFaceName());
-
-    m_pStatusBar->SetFont(*pstat_font);
-    m_pStatusBar->SetForegroundColour(
-        FontMgr::Get().GetFontColor(_("StatusBar")));
-
-    wxRect stat_box;
-    m_pStatusBar->GetFieldRect(0, stat_box);
-    int min_height = stat_box.height;
-
-    min_height = (pstat_font->GetPointSize() * getAndroidDisplayDensity()) + 10;
-    min_height =
-        (min_height >> 1) * 2;  // force even number, makes GLCanvas happier...
-    m_pStatusBar->SetMinHeight(min_height);
-  }
-#endif
-}
-
 void MyFrame::OnSize(wxSizeEvent &event) {
 #ifdef __ANDROID__
   qDebug() << "Frame OnSize(): Target size: " << event.GetSize().x
@@ -2096,12 +2041,10 @@ void MyFrame::ODoSetSize() {
   GetClientSize(&x, &y);
 
 #ifdef __ANDROID__
-  // Android: status-bar geometry is established once at creation.
-  // Do not resize/reconfigure fields from OnSize(). QStatusBar in the
-  // wxQt port can feed its geometry back into the top-level frame during
-  // Android configuration changes.
-  //  c.f. UpdateStatusBarGeometry()
-#else
+  wxSize frame_size = getAndroidDisplayDimensions();
+  x = wxMin(frame_size.x, frame_size.y);
+#endif
+
   if (GetStatusBar()) {
     m_StatusBarFieldCount = g_Platform->GetStatusBarFieldCount();
     int currentCount = m_pStatusBar->GetFieldsCount();
@@ -2140,15 +2083,13 @@ void MyFrame::ODoSetSize() {
                       wxSB_FLAT, wxSB_FLAT, wxSB_FLAT};
       m_pStatusBar->SetStatusStyles(m_StatusBarFieldCount, styles);
 
-      wxString sogcog("SOG --- " + getUsrSpeedUnit() + +"     " +
-                      " COG ---\u00B0");
+      wxString sogcog("SOG --- " + getUsrSpeedUnit() + +"     " + " COG ---");
       m_pStatusBar->SetStatusText(sogcog, STAT_FIELD_SOGCOG);
     }
   }
 
   if (GetStatusBar()) {
     //  Maybe resize the font so the text fits in the boxes
-
     wxRect stat_box;
     m_pStatusBar->GetFieldRect(0, stat_box);
     // maximum size is 1/28 of the box width, or the box height - whicever is
@@ -2180,6 +2121,7 @@ void MyFrame::ODoSetSize() {
 
 #ifdef __ANDROID__
     font_size = statusBarFont->GetPointSize();
+    font_size = 26;
 #endif
 
     // Accomodate HDPI displays
@@ -2199,15 +2141,8 @@ void MyFrame::ODoSetSize() {
     min_height =
         (min_height >> 1) * 2;  // force even number, makes GLCanvas happier...
     m_pStatusBar->SetMinHeight(min_height);
-//        qDebug() <<"StatusBar min height:" << min_height << "StatusBar font
-//        points:" << pstat_font->GetPointSize();
 #endif
-    //        wxString msg;
-    //        msg.Printf(_T("StatusBar min height: %d    StatusBar font points:
-    //        %d"), min_height, pstat_font->GetPointSize()); wxLogMessage(msg);
   }
-
-#endif
 
   SetCanvasSizes(GetClientSize());
 
@@ -3563,7 +3498,6 @@ void MyFrame::ConfigureStatusBar() {
     if (!m_pStatusBar) {
       m_pStatusBar =
           CreateStatusBar(m_StatusBarFieldCount, 0);  // No wxST_SIZEGRIP needed
-      UpdateStatusBarGeometry();
       ApplyGlobalColorSchemetoStatusBar();
     }
 
