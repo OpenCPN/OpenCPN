@@ -412,7 +412,7 @@ const char wxMessageBoxCaptionStr[] = "Message";
 
 BEGIN_EVENT_TABLE(androidUtilHandler, wxEvtHandler)
 EVT_TIMER(ANDROID_EVENT_TIMER, androidUtilHandler::onTimerEvent)
-EVT_TIMER(ANDROID_RESIZE_TIMER, androidUtilHandler::OnResizeTimer)
+// EVT_TIMER(ANDROID_RESIZE_TIMER, androidUtilHandler::OnResizeTimer)
 EVT_COMMAND(wxID_ANY, wxEVT_COMMAND_MENU_SELECTED,
             androidUtilHandler::OnScheduledEvent)
 
@@ -917,6 +917,7 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
   }
 }
 
+/*
 void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 0) {
     qDebug() << "sequence 0";
@@ -1025,7 +1026,7 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
     return;
   }
 }
-
+*/
 int stime;
 
 void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
@@ -1218,7 +1219,7 @@ wxString androidGetIpV4Address(void) {
 wxSize getAndroidConfigSize() { return config_size; }
 
 void resizeAndroidPersistents() {
-  return;
+  // return;
   qDebug() << "resizeAndroidPersistents()";
 
   if (g_androidUtilHandler) {
@@ -2787,47 +2788,18 @@ void androidForceFullRepaint(bool b_skipConfirm) {
 }
 
 void androidShowBusyIcon() {
-  return;
   if (b_androidBusyShown) return;
-  if (!java_vm) return;
-
-  // qDebug() << "ShowBusy";
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("showBusyCircle", "()Ljava/lang/String;");
-
+  qDebug() << "ShowBusy";
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SHOW_BUSY_ICON", "enable", TRUE));
   b_androidBusyShown = true;
 }
 
 void androidHideBusyIcon() {
-  return;
   if (!b_androidBusyShown) return;
-  if (!java_vm) return;
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("hideBusyCircle", "()Ljava/lang/String;");
-
+  qDebug() << "HideBusy";
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SHOW_BUSY_ICON", "enable", FALSE));
   b_androidBusyShown = false;
 }
 
