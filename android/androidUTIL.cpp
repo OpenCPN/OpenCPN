@@ -2009,7 +2009,6 @@ bool androidGetFullscreen() {
 }
 
 bool androidSetFullscreen(bool bFull) {
-  // callActivityMethod_is("setFullscreen", (int)bFull);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "SET_FULL_SCREEN", "parameter", (int)bFull));
 
@@ -2058,7 +2057,6 @@ void androidLaunchHelpView() {
 
 void androidLaunchBrowser(wxString URL) {
   qDebug() << "androidLaunchBrowser";
-  // callActivityMethod_ss("launchWebView", URL);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "LAUNCH_WEB_VIEW", "sparameter", URL));
 }
@@ -2073,7 +2071,6 @@ void androidCancelTimedToast() {
 }
 
 void androidDisplayToast(wxString message) {
-  // callActivityMethod_ss("showToast", message);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "SHOW_TOAST", "sparameter", message));
 }
@@ -2500,7 +2497,6 @@ void androidSetChartTypeMaskSel(int mask, wxString &indicator) {
 }
 
 void androidEnableBackButton(bool benable) {
-  // callActivityMethod_is("setBackButtonState", benable ? 1 : 0);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "ENABLE_BACK_BUTTON", "parameter", (int)benable));
   g_backEnabled = benable;
@@ -2511,25 +2507,14 @@ void androidEnableBackButtonCheck(bool benable) {
 }
 
 void androidEnableOptionItems(bool benable) {
-  // callActivityMethod_is("enableOptionItemAction", benable ? 1 : 0);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "ENABLE_ACTIONBAR", "parameter", (int)benable));
 }
-
-/*
- * Cannot see this called anywhere.  Must be handled internal to Java side.
-void androidEnableMulticast(bool benable) {
-  //callActivityMethod_is("enableMulticast", benable ? 1 : 0);
-  AndroidBridge::GetInstance().Call(MakeCommand(0, "ENABLE_MULTICAST",
-"parameter", (int)benable));
-}
-*/
 
 void androidLastCall(void) {
   CheckMigrateCharts();
   DoImportGPX();
 
-  // callActivityMethod_is("lastCallOnInit", 1);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "LAST_CALL_INIT", "parameter", 0));
 }
@@ -2959,14 +2944,12 @@ bool androidDeviceHasBlueTooth() {
 }
 
 bool androidStartBluetoothScan() {
-  // wxString result = callActivityMethod_is("startBlueToothScan", 0);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "START_BT_SCAN", "parameter", 0));
   return true;
 }
 
 bool androidStopBluetoothScan() {
-  // wxString result = callActivityMethod_is("stopBlueToothScan", 0);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "STOP_BT_SCAN", "parameter", 0));
   return true;
@@ -2979,7 +2962,6 @@ bool androidStartBT(wxEvtHandler *consumer, wxString mac_address) {
       wxNOT_FOUND)  //  does not look like a mac address
     return false;
 
-  // wxString result = callActivityMethod_ss("startBTService", mac_address);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "START_BT_SERVICE", "sparameter", mac_address));
 
@@ -2991,7 +2973,6 @@ bool androidStopBT() {
 
   s_pAndroidBTNMEAMessageConsumer = NULL;
 
-  // wxString result = callActivityMethod_is("stopBTService", 0);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "STOP_BT_SERVICE", "parameter", 0));
   return true;
@@ -3000,7 +2981,6 @@ bool androidStopBT() {
 wxArrayString androidGetBluetoothScanResults() {
   wxArrayString ret_array;
 
-  // wxString result = callActivityMethod_is("getBlueToothScanResults", 0);
   wxString result = AndroidBridge::GetInstance().Call(
       MakeCommand(0, "GET_BT_SCAN_RESULT", "parameter", 0));
 
@@ -3016,7 +2996,6 @@ wxArrayString androidGetBluetoothScanResults() {
 }
 
 bool androidSendBTMessage(wxString &payload) {
-  // wxString result = callActivityMethod_ss("sendBTMessage", payload);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "SEND_BT_MESSAGE", "sparameter", payload));
   return true;
@@ -3033,7 +3012,6 @@ wxArrayString *androidGetSerialPortsArray(void) {
 
   // TODO  Implement this
 #if 0
-  //wxString result = callActivityMethod_is("scanSerialPorts", 0);
   AndroidBridge::GetInstance().Call(MakeCommand(0, "SCAN_SERIAL_PORTS", "parameter", 0));
 
   wxStringTokenizer tk(result, _T(";"));
@@ -3047,8 +3025,6 @@ wxArrayString *androidGetSerialPortsArray(void) {
 
 bool androidStartUSBSerial(wxString &portname, wxString baudRate,
                            SendMsgFunc send_msg_func) {
-  // wxString result =
-  //    callActivityMethod_s2s("startSerialPort", portname, baudRate);
   wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
       0, "START_SERIAL_PORT", "portname", portname, "baudrate", baudRate));
 
@@ -3065,7 +3041,6 @@ bool androidStopUSBSerial(wxString &portname) {
   //  In fact, stopSerialPort() causes an occasional error when closing app.
   //  Dunno why, difficult to debug.
   if (!b_inCloseWindow) {
-    // wxString result = callActivityMethod_ss("stopSerialPort", portname);
     AndroidBridge::GetInstance().Call(
         MakeCommand(0, "STOP_SERIAL_PORT", "sparameter", portname));
   }
@@ -3074,8 +3049,6 @@ bool androidStopUSBSerial(wxString &portname) {
 }
 
 bool androidWriteSerial(wxString &portname, wxString &message) {
-  // wxString result =
-  //    callActivityMethod_s2s("writeSerialPort", portname, message);
   wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
       0, "WRITE_SERIAL_PORT", "portname", portname, "message", message));
 
@@ -4289,11 +4262,9 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
 
     wxString stimeout;
     stimeout.Printf(_T("%d"), timeoutMsec);
-    wxString result =
-        // callActivityMethod_s3s("doHttpPostAsync", url, parms, stimeout);
-        AndroidBridge::GetInstance().Call(
-            MakeCommand(0, "HTTP_POST_ASYNC", "url", url, "parms", parms,
-                        "stimeout", stimeout));
+    wxString result = AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "HTTP_POST_ASYNC", "url", url, "parms", parms,
+                    "stimeout", stimeout));
 
     if (result == _T("OK")) {
       qDebug() << "doHttpPostAsync ResultOK, starting spin loop";
@@ -4325,10 +4296,6 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
 
 int validateAndroidWriteLocation(const wxString &destination) {
   // validate the destination, as it might be on SDCard
-  //  wxString val_result =
-  //      callActivityMethod_s2s2i("validateWriteLocation", destination,
-  //      _T(""),
-  //                               OCPN_ACTION_DOWNLOAD_VALID, 0);
   wxString val_result = AndroidBridge::GetInstance().Call(MakeCommand(
       0, "VALIDATE_WRITE_LOCATION", "destination", destination, "spare", "",
       "action", OCPN_ACTION_DOWNLOAD_VALID, "parm", 0));
@@ -4348,8 +4315,6 @@ int startAndroidFileDownload(const wxString &url, const wxString &destination,
     s_download_evHandler = evh;
     s_download_destination = destination;
 
-    // wxString result = callActivityMethod_s2s("downloadFile", url,
-    // destination);
     wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
         0, "DOWNLOAD_FILE", "in_url", url, "out_file", destination));
 
@@ -4378,7 +4343,6 @@ int startAndroidFileDownload(const wxString &url, const wxString &destination,
 int queryAndroidFileDownload(long dl_ID, wxString *result) {
   //    qDebug() << dl_ID;
 
-  // wxString stat = callActivityMethod_is("getDownloadStatus", (int)dl_ID);
   wxString stat = AndroidBridge::GetInstance().Call(
       MakeCommand(0, "GET_DOWNLOAD_STATUS", "parameter", (int)dl_ID));
   if (result) *result = stat;
@@ -4402,11 +4366,11 @@ void finishAndroidFileDownload(void) {
 }
 
 void cancelAndroidFileDownload(long dl_ID) {
-  // wxString stat = callActivityMethod_is("cancelDownload", (int)dl_ID);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "CANCEL_DOWNLOAD", "parameter", (int)dl_ID));
 }
 
+/*
 bool AndroidUnzip(wxString &zipFile, wxString &destDir, int nStrip,
                   bool bRemoveZip) {
   wxString ns;
@@ -4438,6 +4402,7 @@ bool AndroidUnzip(wxString &zipFile, wxString &destDir, int nStrip,
 
   return true;
 }
+*/
 
 wxString getFontQtStylesheet(wxFont *font) {
   // wxString classes = _T("QLabel, QPushButton, QTreeWidget, QTreeWidgetItem,
@@ -4528,8 +4493,6 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
       17)  // skip unless running Android 4.2.2, especially Samsung...
     return result;
 
-  // wxString ir =
-  //     callActivityMethod_s2s("getAllFilesWithFilespec", dir, filespec);
   wxString ir = AndroidBridge::GetInstance().Call(
       MakeCommand(0, "GET_FILE_LIST", "directory", dir, "filespec", filespec));
 
@@ -4542,7 +4505,6 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
 }
 
 void androidEnableOptionsMenu(bool bEnable) {
-  // callActivityMethod_is("enableOptionsMenu", bEnable ? 1 : 0);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "ENABLE_OPTIONS_MENU", "parameter", (int)bEnable));
 }
@@ -5042,9 +5004,6 @@ wxBitmap loadAndroidSVG(const wxString filename, unsigned int width,
     }
   }
 
-  // wxString val = callActivityMethod_s2s2i("buildSVGIcon", filename,
-  //                                         fn.GetFullPath(), width, height);
-
   wxString val = jni_buildSVGIcon(filename, fn.GetFullPath(), width, height);
 
   if (val == _T("OK")) {
@@ -5089,8 +5048,6 @@ unsigned int androidColorPicker(unsigned int initialColor) {
     g_androidUtilHandler->m_eventTimer.Stop();
     g_androidUtilHandler->m_poll_done = false;
 
-    // wxString val = callActivityMethod_is("doColorPickerDialog",
-    // initialColor);
     wxString val = AndroidBridge::GetInstance().Call(
         MakeCommand(0, "DO_COLOR_PICKER", "parameter", (int)initialColor));
 
@@ -5135,7 +5092,6 @@ bool AndroidSecureCopyFile(wxString in, wxString out) {
 }
 
 void AndroidRemoveSystemFile(wxString file) {
-  // callActivityMethod_ss("RemoveSystemFile", file);
   AndroidBridge::GetInstance().Call(
       MakeCommand(0, "REMOVE_SYSTEM_FILE", "sparameter", file));
 }
@@ -5629,8 +5585,6 @@ void MigrateAssistantDialog::OnMigrate1Click(wxCommandEvent &event) {
            << m_migrateDestinationFolder.mb_str();
 
   wxString activityResult;
-  // activityResult = callActivityMethod_s2s(
-  //   "migrateFolder", m_migrateSourceFolder, m_migrateDestinationFolder);
   wxString result = AndroidBridge::GetInstance().Call(
       MakeCommand(0, "MIGRATE_FOLDER", "source", m_migrateSourceFolder,
                   "destination", m_migrateDestinationFolder));
