@@ -2566,7 +2566,9 @@ void PluginListPanel::ReloadPluginPanels() {
   }
   GetSizer()->Clear();
 
+#ifndef __ANDROID__  // Avoid fault on hiding window with focus.
   Hide();
+#endif
   m_PluginSelected = 0;
 
   if (safe_mode::get_mode()) {
