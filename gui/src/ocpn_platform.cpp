@@ -508,6 +508,9 @@ void OCPNPlatform::Initialize_2() {
     }
   }
 
+  double scale = exp(g_GUIScaleFactor * (log(2.0) / 5.0));
+  androidSetGuiScaleFactor(scale);
+
 #endif
 
   //  Set a global toolbar scale factor

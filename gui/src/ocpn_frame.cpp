@@ -1313,6 +1313,10 @@ void MyFrame::UpdateAllToolbars(ColorScheme cs) {
 
 void MyFrame::SetAllToolbarScale() {
   g_toolbar_scalefactor = g_Platform->GetToolbarScaleFactor(g_GUIScaleFactor);
+#ifdef __ANDROID__
+  double action_scale = exp(g_GUIScaleFactor * (log(2.0) / 5.0));
+  androidSetGuiScaleFactor(action_scale);
+#endif
 }
 
 void MyFrame::SetGPSCompassScale() {

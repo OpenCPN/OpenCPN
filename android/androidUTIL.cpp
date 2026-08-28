@@ -1714,6 +1714,11 @@ void androidOnDestroy() {
   g_running = false;
 }
 
+void androidSetGuiScaleFactor(double scale) {
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SET_GUI_SCALE_FACTOR", "scale", scale));
+}
+
 extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_selectChartDisplay(
     JNIEnv *env, jobject obj, int type, int family) {
