@@ -223,7 +223,9 @@ void NotificationListPanel::ReloadNotificationPanels() {
     if (pp) win->Destroy();
   }
   GetSizer()->Clear();
+#ifndef __ANDROID__  // Avoid fault on hiding window with focus.
   Hide();
+#endif
   panels.clear();
 
   NotificationManager& noteman = NotificationManager::GetInstance();
