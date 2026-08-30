@@ -204,7 +204,6 @@ chartdldr_pi *g_pi;
 
 chartdldr_pi::chartdldr_pi(void *ppimgr) : opencpn_plugin_113(ppimgr) {
   // Create the PlugIn icons
-  qDebug() << "chartdldr_pi CTOR";
   initialize_images();
 
   m_parent_window = NULL;
@@ -222,7 +221,6 @@ chartdldr_pi::chartdldr_pi(void *ppimgr) : opencpn_plugin_113(ppimgr) {
 }
 
 int chartdldr_pi::Init(void) {
-  qDebug() << "chartdldr_pi Init()";
   AddLocaleCatalog(PLUGIN_CATALOG_NAME);
 
   //    Get a pointer to the opencpn display canvas, to use as a parent for the
