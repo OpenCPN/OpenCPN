@@ -639,6 +639,37 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
 
       return;
     }
+    //------------------------------------------------------------------
+    if (eventName == "menuAction") {
+      auto action = msg.value("action", "");
+
+      // If in Route Create, disable all other menu items
+      if (gFrame && (gFrame->GetFocusCanvas()->m_routeState > 1) &&
+          (action != "route_create")) {
+        return;
+      }
+
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(-1);
+
+      if (action == "action_follow") evt.SetId(ID_MENU_NAV_FOLLOW);
+      if (action == "action_rmd") evt.SetId(ID_MENU_ROUTE_MANAGER);
+      if (action == "route_create") evt.SetId(ID_MENU_ROUTE_NEW);
+      if (action == "route_finish") evt.SetId(ID_MENU_ROUTE_NEW);
+      if (action == "Settings_basic") evt.SetId(ID_MENU_SETTINGS_BASIC);
+      if (action == "track_toggle") evt.SetId(ID_MENU_NAV_TRACK);
+      if (action == "MOB_activate") evt.SetId(ID_MENU_MARK_MOB);
+      if (action == "tides_toggle") evt.SetId(ID_MENU_SHOW_TIDES);
+      if (action == "currents_toggle") evt.SetId(ID_MENU_SHOW_CURRENTS);
+      if (action == "enc_text_toggle") evt.SetId(ID_MENU_ENC_TEXT);
+      if (action == "enc_soundings_toggle") evt.SetId(ID_MENU_ENC_SOUNDINGS);
+      if (action == "enc_lights_toggle") evt.SetId(ID_MENU_ENC_LIGHTS);
+
+      if (evt.GetId() >= 0) gFrame->GetEventHandler()->AddPendingEvent(evt);
+      return;
+    }
+
+    //------------------------------------------------------------------
 
     // Default, eventName not found
     qDebug() << "JNI EVENT WARNING: unknown event"
@@ -1767,92 +1798,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_invokeCmdEventCmdString(
     qDebug() << "No frame for EventCmdString";
 
   return 71;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_invokeMenuItem(
-    JNIEnv *env, jobject obj, int item) {
-  if (!gFrame)  // App Frame not yet set up, on slow devices
-    return 71;
-
-  wxString msg1;
-  msg1.Printf(_T("invokeMenuItem: %d"), item);
-  wxLogMessage(msg1);
-
-  // If in Route Create, disable all other menu items
-  if (gFrame && (gFrame->GetFocusCanvas()->m_routeState > 1) &&
-      (OCPN_ACTION_ROUTE != item)) {
-    wxLogMessage(_T("invokeMenuItem A"));
-    return 72;
-  }
-
-  wxLogMessage(_T("invokeMenuItem B"));
-
-  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-
-  switch (item) {
-    case OCPN_ACTION_FOLLOW:
-      evt.SetId(ID_MENU_NAV_FOLLOW);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ROUTE:
-      evt.SetId(ID_MENU_ROUTE_NEW);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_RMD:
-      evt.SetId(ID_MENU_ROUTE_MANAGER);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_SETTINGS_BASIC:
-      evt.SetId(ID_MENU_SETTINGS_BASIC);
-      wxLogMessage(_T("invokeMenuItem OCPN_ACTION_SETTINGS_BASIC"));
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_TRACK_TOGGLE:
-      evt.SetId(ID_MENU_NAV_TRACK);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_MOB:
-      evt.SetId(ID_MENU_MARK_MOB);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_TIDES_TOGGLE:
-      evt.SetId(ID_MENU_SHOW_TIDES);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_CURRENTS_TOGGLE:
-      evt.SetId(ID_MENU_SHOW_CURRENTS);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ENCTEXT_TOGGLE:
-      evt.SetId(ID_MENU_ENC_TEXT);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ENCSOUNDINGS_TOGGLE:
-      evt.SetId(ID_MENU_ENC_SOUNDINGS);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ENCLIGHTS_TOGGLE:
-      evt.SetId(ID_MENU_ENC_LIGHTS);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    default:
-      break;
-  }
-
-  return 73;
 }
 }
 
