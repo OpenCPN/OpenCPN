@@ -476,6 +476,25 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
     // Dispatch events here
     //-------------------------------------------------
 
+    // Higher frequency callbacks first.
+    if (eventName == "GPS_server") {
+      // Android Internal GPS receiver
+      auto sentence = msg.value("sentence", "");
+      wxEvtHandler *consumer = s_pAndroidGPSIntMessageConsumer;
+      if (consumer && sentence.length()) {
+        auto buffer = std::make_shared<std::vector<unsigned char>>();
+        std::vector<unsigned char> *vec = buffer.get();
+        for (int i = 0; i < sentence.length(); i++) vec->push_back(sentence[i]);
+
+        CommDriverN0183AndroidIntEvent Nevent(
+            wxEVT_COMMDRIVER_N0183_ANDROID_INT, 0);
+        Nevent.SetPayload(buffer);
+        consumer->AddPendingEvent(Nevent);
+      }
+      return;
+    }
+
+    // Lifecycle callbacks
     if (eventName == "onStart") {
       androidOnStart();
       return;
@@ -639,6 +658,7 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
 
       return;
     }
+
     //------------------------------------------------------------------
     if (eventName == "menuAction") {
       auto action = msg.value("action", "");
@@ -1276,15 +1296,6 @@ void sendNMEAMessageEvent(wxString &msg) {
 //      context.
 
 extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_test(JNIEnv *env,
-                                                           jobject obj) {
-  // qDebug() << "test";
-
-  return 55;
-}
-}
-
-extern "C" {
 JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onSoundDone(
     JNIEnv *env, jobject obj, long soundPtr) {
   auto sound = reinterpret_cast<o_sound::Sound *>(soundPtr);
@@ -1476,34 +1487,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processNMEA(
   if (s_send_msg_func) {
     std::string s(string);
     s_send_msg_func(std::vector<unsigned char>(s.begin(), s.end()));
-  }
-
-  return 66;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processNMEAInt(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may get synthesized messages from the Java
-  //  app, even without a definite connection.  We ignore these messages.
-  wxEvtHandler *consumer = s_pAndroidGPSIntMessageConsumer;
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  // qDebug() << "ProcessNMEA: " << string;
-
-  if (consumer) {
-    auto buffer = std::make_shared<std::vector<unsigned char>>();
-    std::vector<unsigned char> *vec = buffer.get();
-
-    for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
-
-    CommDriverN0183AndroidIntEvent Nevent(wxEVT_COMMDRIVER_N0183_ANDROID_INT,
-                                          0);
-    Nevent.SetPayload(buffer);
-    consumer->AddPendingEvent(Nevent);
   }
 
   return 66;
@@ -5038,7 +5021,7 @@ bool AndroidSecureCopyFile(wxString in, wxString out) {
   wxString result = AndroidBridge::GetInstance().Call(
       MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
 
-  return bret;
+  return result.Contains("OK");
 }
 
 void AndroidRemoveSystemFile(wxString file) {
