@@ -243,16 +243,16 @@ else (NOT QT_ANDROID)
   target_link_libraries(${PACKAGE_NAME} PRIVATE "-lGLESv1_CM")
   target_link_libraries(${PACKAGE_NAME} PRIVATE "-lGLESv2")
   target_link_libraries(
-    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5Gui_arm64-v8a.so
+    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5Gui.so
   )
   target_link_libraries(
-    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5Core_arm64-v8a.so
+    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5Core.so
   )
   target_link_libraries(
-    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5Widgets_arm64-v8a.so
+    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5Widgets.so
   )
   target_link_libraries(
-    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5AndroidExtras_arm64-v8a.so
+    ${PACKAGE_NAME} PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5AndroidExtras.so
   )
   target_link_libraries(
     ${PACKAGE_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/../../libgorp.so
