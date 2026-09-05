@@ -477,8 +477,7 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
     //-------------------------------------------------
 
     // Higher frequency callbacks first.
-    if (eventName == "GPS_server") {
-      // Android Internal GPS receiver
+    if (eventName == "GPS_server_RX") {  // Android Internal GPS receiver
       auto sentence = msg.value("sentence", "");
       wxEvtHandler *consumer = s_pAndroidGPSIntMessageConsumer;
       if (consumer && sentence.length()) {
@@ -492,6 +491,52 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
         consumer->AddPendingEvent(Nevent);
       }
       return;
+    }
+
+    if (eventName == "Bluetooth_RX") {  // Bluetooth
+      wxEvtHandler *consumer = s_pAndroidBTNMEAMessageConsumer;
+      if (consumer) {
+        std::string sentence = msg.value("sentence", "");
+        const char *string = sentence.c_str();
+
+        auto buffer = std::make_shared<std::vector<unsigned char>>();
+        std::vector<unsigned char> *vec = buffer.get();
+
+        for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
+        vec->push_back('\r');
+        vec->push_back('\n');
+
+        CommDriverN0183AndroidBTEvent Nevent(wxEVT_COMMDRIVER_N0183_ANDROID_BT,
+                                             0);
+        Nevent.SetPayload(buffer);
+        consumer->AddPendingEvent(Nevent);
+      }
+    }
+
+    if (eventName == "Serial_RX") {  // USB Serial ports
+      if (s_send_msg_func) {
+        std::string s = msg.value("sentence", "");
+        s_send_msg_func(std::vector<unsigned char>(s.begin(), s.end()));
+      }
+    }
+
+    if (eventName == "Arb_NMEA_RX") {  // SailTimer support
+      wxEvtHandler *consumer = g_androidUtilHandler;
+      if (consumer) {
+        std::string sentence = msg.value("sentence", "");
+        const char *string = sentence.c_str();
+
+        auto buffer = std::make_shared<std::vector<unsigned char>>();
+        std::vector<unsigned char> *vec = buffer.get();
+
+        for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
+        vec->push_back('\r');
+        vec->push_back('\n');
+
+        AndroidNMEAEvent Nevent(wxEVT_ANDROID_NMEA_RAW, 0);
+        Nevent.SetPayload(buffer);
+        consumer->AddPendingEvent(Nevent);
+      }
     }
 
     // Lifecycle callbacks
@@ -1468,82 +1513,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processSailTimer(
   }
 
   return 52;
-}
-}
-
-//  TODO Convert next two callbacks to JNI bridge,
-//  They come from jave GPSServer
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processNMEA(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may get synthesized messages from the Java
-  //  app, even without a definite connection.  We ignore these messages.
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  // qDebug() << "ProcessNMEA: " << string;
-
-  if (s_send_msg_func) {
-    std::string s(string);
-    s_send_msg_func(std::vector<unsigned char>(s.begin(), s.end()));
-  }
-
-  return 66;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processBTNMEA(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  wxEvtHandler *consumer = s_pAndroidBTNMEAMessageConsumer;
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  // qDebug() << "ProcessBT: " << string;
-
-  if (consumer) {
-    auto buffer = std::make_shared<std::vector<unsigned char>>();
-    std::vector<unsigned char> *vec = buffer.get();
-
-    for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
-    vec->push_back('\r');
-    vec->push_back('\n');
-
-    CommDriverN0183AndroidBTEvent Nevent(wxEVT_COMMDRIVER_N0183_ANDROID_BT, 0);
-    Nevent.SetPayload(buffer);
-    consumer->AddPendingEvent(Nevent);
-  }
-
-  return 77;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processARBNMEA(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may get synthesized messages from the Java
-  //  app, even without a definite connection.  We ignore these messages.
-  wxEvtHandler *consumer = g_androidUtilHandler;
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  qDebug() << "processARBNMEA: " << string;
-
-  if (consumer) {
-    auto buffer = std::make_shared<std::vector<unsigned char>>();
-    std::vector<unsigned char> *vec = buffer.get();
-
-    for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
-    vec->push_back('\r');
-    vec->push_back('\n');
-
-    AndroidNMEAEvent Nevent(wxEVT_ANDROID_NMEA_RAW, 0);
-    Nevent.SetPayload(buffer);
-    consumer->AddPendingEvent(Nevent);
-  }
-  return 62;
 }
 }
 
