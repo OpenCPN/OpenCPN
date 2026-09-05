@@ -704,6 +704,13 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       return;
     }
 
+    if (eventName == "PROCESS_SAILTIMER") {
+      double wind_angle_mag = msg.value("wda", 0);
+      double wind_speed = msg.value("wsa", 0);
+      ProcessSailTimer(wind_angle_mag, wind_speed);
+      return;
+    }
+
     //------------------------------------------------------------------
     if (eventName == "menuAction") {
       auto action = msg.value("action", "");
@@ -1373,18 +1380,7 @@ JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_ImportTmpGPX(
 }
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processSailTimer(
-    JNIEnv *env, jobject obj, double WindAngleMagnetic, double WindSpeedKnots) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may want to synthesize messages from the
-  //  Java app, even without a definite connection, and we want to process these
-  //  messages too. So assume that the global MUX, if present, will handle these
-  //  synthesized messages.
-
-  ////if (!s_pAndroidNMEAMessageConsumer && g_pMUX)
-  ////  s_pAndroidNMEAMessageConsumer = g_pMUX;
-
+void ProcessSailTimer(double WindAngleMagnetic, double WindSpeedKnots) {
   double wind_angle_mag = 0;
   double apparent_wind_angle = 0;
 
@@ -1511,9 +1507,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processSailTimer(
       }
     }
   }
-
-  return 52;
-}
 }
 
 extern "C" {

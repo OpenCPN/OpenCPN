@@ -259,6 +259,7 @@ int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
 int androidExportGPXSystem_callback(int seq, const std::string msg_text);
 
 void androidSetGuiScaleFactor(double scale);
+void ProcessSailTimer(double WindAngleMagnetic, double WindSpeedKnots);
 
 // SAF utilities
 bool ValidateSAFPermissions(int seq);
