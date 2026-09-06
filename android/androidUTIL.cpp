@@ -576,6 +576,15 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
 
       return;
     }
+
+    // Downloader support
+    if (eventName == "DOWNLOAD_PROGRESS") {
+      int status = msg.value("dl_status", 0);
+      std::string url = msg.value("dl_url", "");
+      setDownloadStatus(status, url);
+      return;
+    }
+
     if (eventName == "Resize_Frame_on_insets") {
       if (gFrame) {
         wxSize targetSize = getAndroidDisplayDimensions();
@@ -1805,27 +1814,9 @@ JNIEXPORT int JNICALL Java_org_opencpn_OCPNNativeLib_notifyFullscreenChange(
 }
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_setDownloadStatus(
-    JNIEnv *env, jobject obj, int status, jstring url) {
-  //        qDebug() << "setDownloadStatus";
-
-  const char *sparm;
-  wxString wx_sparm;
-  JNIEnv *jenv;
-
-  if (!java_vm) return 74;
-
-  //  Need a Java environment to decode the string parameter
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    sparm = (jenv)->GetStringUTFChars(url, NULL);
-    wx_sparm = wxString(sparm, wxConvUTF8);
-  }
-
-  if (s_bdownloading && wx_sparm.IsSameAs(s_requested_url)) {
-    //            qDebug() << "Maybe mine...";
+void setDownloadStatus(int status, std::string url) {
+  wxString surl = wxString(url.c_str());
+  if (s_bdownloading && surl.IsSameAs(s_requested_url)) {
     //  We simply pass the event on to the core download manager methods,
     //  with parameters crafted to the event
     OCPN_downloadEvent ev(wxEVT_DOWNLOAD_EVENT, 0);
@@ -1860,9 +1851,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_setDownloadStatus(
       s_download_evHandler->AddPendingEvent(ev);
     }
   }
-
-  return 77;
-}
 }
 
 extern "C" {

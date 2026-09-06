@@ -260,6 +260,7 @@ int androidExportGPXSystem_callback(int seq, const std::string msg_text);
 
 void androidSetGuiScaleFactor(double scale);
 void ProcessSailTimer(double WindAngleMagnetic, double WindSpeedKnots);
+void setDownloadStatus(int status, std::string url);
 
 // SAF utilities
 bool ValidateSAFPermissions(int seq);
