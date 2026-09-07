@@ -750,6 +750,67 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       return;
     }
 
+    if (eventName == "ID_CMD_POST_JSON_TO_PLUGINS") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_POST_JSON_TO_PLUGINS);
+      std::string sparm = msg.value("json_msg", "{}");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_POST_JSON_TO_PLUGINS
+                 << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
+    if (eventName == "ID_CMD_NULL_REFRESH") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_NULL_REFRESH);
+      std::string sparm = msg.value("settings", "");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_NULL_REFRESH << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
+    if (eventName == "ID_CMD_APPLY_SETTINGS") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_APPLY_SETTINGS);
+      std::string sparm = msg.value("settings", "");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_APPLY_SETTINGS << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
+    if (eventName == "ID_CMD_SETVP") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_SETVP);
+      std::string sparm = msg.value("vp_string", "");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_SETVP << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
     //------------------------------------------------------------------
 
     // Default, eventName not found
