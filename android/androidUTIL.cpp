@@ -761,6 +761,37 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
   }
 }
 
+nlohmann::json dispatchSyncQuery(nlohmann::json query) {
+  nlohmann::json result;
+  try {
+    const std::string action = query.value("query", "");
+
+    if (action == "GET_VP") {
+      if (gFrame->GetPrimaryCanvas()) {
+        ViewPort vp = gFrame->GetPrimaryCanvas()->GetVP();
+        LLBBox vbox = vp.GetBBox();
+
+        result["clat"] = vp.clat;
+        result["clon"] = vp.clon;
+        result["scale"] = vp.view_scale_ppm;
+        result["glat"] = gLat;
+        result["glon"] = gLon;
+
+        result["maxlat"] = vbox.GetMaxLat();
+        result["maxlon"] = vbox.GetMaxLon();
+        result["minlat"] = vbox.GetMinLat();
+        result["minlon"] = vbox.GetMinLon();
+      }
+    } else if (action == "DO_REQUEST_2") {
+      // return_object = /* read current state */;
+    }
+  } catch (const nlohmann::json::exception &e) {
+    qDebug() << "JNI SYNCQUERY JSON error:" << e.what();
+  }
+
+  return result;
+}
+
 void androidUtilHandler::LoadAuxClasses() {
   // We do a few little dummy class accesses here, to cause the static link to
   // wxWidgets to bring in some class members required by some plugins, that
@@ -1752,43 +1783,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_invokeCmdEventCmdString(
     qDebug() << "No frame for EventCmdString";
 
   return 71;
-}
-}
-
-extern "C" {
-JNIEXPORT jstring JNICALL
-Java_org_opencpn_OCPNNativeLib_getVPCorners(JNIEnv *env, jobject obj) {
-  //        qDebug() << "getVPCorners";
-
-  wxString s;
-
-  if (gFrame->GetPrimaryCanvas()) {
-    LLBBox vbox;
-    vbox = gFrame->GetPrimaryCanvas()->GetVP().GetBBox();
-    s.Printf(_T("%g;%g;%g;%g;"), vbox.GetMaxLat(), vbox.GetMaxLon(),
-             vbox.GetMinLat(), vbox.GetMinLon());
-  }
-
-  jstring ret = (env)->NewStringUTF(s.c_str());
-
-  return ret;
-}
-}
-
-extern "C" {
-JNIEXPORT jstring JNICALL Java_org_opencpn_OCPNNativeLib_getVPS(JNIEnv *env,
-                                                                jobject obj) {
-  wxString s;
-
-  if (gFrame->GetPrimaryCanvas()) {
-    ViewPort vp = gFrame->GetPrimaryCanvas()->GetVP();
-    s.Printf(_T("%g;%g;%g;%g;%g;"), vp.clat, vp.clon, vp.view_scale_ppm, gLat,
-             gLon);
-  }
-
-  jstring ret = (env)->NewStringUTF(s.c_str());
-
-  return ret;
 }
 }
 

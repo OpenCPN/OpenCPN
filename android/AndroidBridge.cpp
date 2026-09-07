@@ -9,6 +9,8 @@
 
 #include "qdebug.h"
 
+extern nlohmann::json dispatchSyncQuery(nlohmann::json query);
+
 extern androidUtilHandler* g_androidUtilHandler;
 extern bool g_isTerminating;
 
@@ -313,4 +315,34 @@ extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
 
   // Queue the event to wx event queue
   wxQueueEvent(g_androidUtilHandler, event);
+}
+
+// Java -> native synchronous query.
+//
+// CONTRACT:
+//   - Must be read-only.
+//   - Must not modify native application state.
+//   - Must not post wx events.
+//   - Must not wait for the wx event loop.
+//   - Must complete quickly.
+//   - Must be safe to call from the Java/UI thread.
+extern "C" JNIEXPORT jstring JNICALL Java_org_opencpn_OCPNNativeLib_SyncQuery(
+    JNIEnv* env, jobject thiz, jstring payload) {
+  if (g_isTerminating || !payload) return env->NewStringUTF("{}");
+
+  const char* utf = env->GetStringUTFChars(payload, nullptr);
+  if (!utf) return env->NewStringUTF("{}");
+
+  std::string jsonText(utf);
+  env->ReleaseStringUTFChars(payload, utf);
+  try {
+    nlohmann::json query = nlohmann::json::parse(jsonText);
+    nlohmann::json json_result = dispatchSyncQuery(query);
+
+    std::string sresult = json_result.dump();
+    return env->NewStringUTF(sresult.c_str());
+  } catch (const std::exception& e) {
+    qDebug() << "SyncQuery exception:" << e.what();
+    return env->NewStringUTF("{}");
+  }
 }
