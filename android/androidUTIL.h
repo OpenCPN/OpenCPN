@@ -45,6 +45,7 @@
 #include "model/comm_driver.h"
 
 class AndroidNMEAEvent;
+class AndroidSound;
 
 // wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
 wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
@@ -170,8 +171,6 @@ void resizeAndroidPersistents();
 bool AndroidSecureCopyFile(wxString in, wxString out);
 void AndroidRemoveSystemFile(wxString file);
 
-bool androidPlaySound(const wxString soundfile, o_sound::Sound *sound);
-
 bool androidGetFullscreen();
 bool androidSetFullscreen(bool bFull);
 void androidDisableFullScreen();
@@ -261,6 +260,7 @@ int androidExportGPXSystem_callback(int seq, const std::string msg_text);
 void androidSetGuiScaleFactor(double scale);
 void ProcessSailTimer(double WindAngleMagnetic, double WindSpeedKnots);
 void setDownloadStatus(int status, std::string url);
+void androidPlaySound(const wxString soundfile, AndroidSound *sound);
 
 // SAF utilities
 bool ValidateSAFPermissions(int seq);

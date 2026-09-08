@@ -43,6 +43,7 @@
 #include <QtAndroidExtras/QAndroidJniObject>
 #include <QtAndroidExtras/QAndroidJniEnvironment>
 #include "o_sound/o_sound.h"
+#include "o_sound/android_sound.h"
 
 #include "model/ais_state_vars.h"
 #include "model/cmdline.h"
@@ -318,8 +319,10 @@ extern wxString ChartListFileName;
 int doAndroidPersistState();
 
 bool bInConfigChange;
-AudioDoneCallback s_soundCallBack;
-void *s_soundData;
+
+// AudioDoneCallback s_soundCallBack;
+// void *s_soundData;
+o_sound_private::AndroidSound *s_soundPlaying;
 
 bool g_detect_smt590;
 int g_orientation;
@@ -811,6 +814,21 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       return;
     }
 
+    if (eventName == "NOTIFY_FULLSCREEN_EVENT") {
+      int state = msg.value("screen_state", 0);
+      g_bFullscreen = (state == 1);
+      qDebug() << "Notify g_bFullscreen: " << g_bFullscreen;
+      return;
+    }
+
+    if (eventName == "ON_SOUND_DONE") {
+      if (s_soundPlaying) {
+        s_soundPlaying->OnSoundDone();
+        s_soundPlaying = 0;
+      }
+      return;
+    }
+
     //------------------------------------------------------------------
 
     // Default, eventName not found
@@ -1286,25 +1304,6 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
       bInConfigChange = true;
       break;
 
-    case ID_CMD_SOUND_FINISHED:
-      // qDebug() << "Trigger SoundFinished";
-      if (s_soundCallBack) {
-        s_soundCallBack(s_soundData);  // Wirh user data
-        s_soundCallBack = 0;
-      }
-      break;
-
-      /*
-              case ID_CMD_STOP_RESIZE:
-                 // Stop any underway timer chain
-                  qDebug() << "Stop Resize";
-                  m_resizeTimer.Stop();
-                  m_eventTimer.Stop();
-                  timer_sequence = 0;
-                  bInConfigChange = false;
-                  break;
-                  */
-
     default:
       break;
   }
@@ -1447,16 +1446,6 @@ void sendNMEAMessageEvent(wxString &msg) {
 //      OCPNNativeLib
 //      This is a set of methods which can be called from the android activity
 //      context.
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onSoundDone(
-    JNIEnv *env, jobject obj, long soundPtr) {
-  auto sound = reinterpret_cast<o_sound::Sound *>(soundPtr);
-  DEBUG_LOG << "on SoundDone, ptr: " << soundPtr;
-  sound->OnSoundDone();
-  return 57;
-}
-}
 
 extern "C" {
 JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_ImportTmpGPX(
@@ -1621,59 +1610,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onScreenResized(
   }
 
   return 77;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onConfigChange(
-    JNIEnv *env, jobject obj, int orientation) {
-  g_orientation = orientation;
-  qDebug() << "onConfigChange";
-
-  wxLogMessage(_T("onConfigChange"));
-  GetAndroidDisplaySize();
-
-  wxSize new_size = getAndroidDisplayDimensions();
-  // qDebug() << "NewSize: " << new_size.x << new_size.y;
-  config_size = new_size;
-
-  //         wxCommandEvent evts(wxEVT_COMMAND_MENU_SELECTED);
-  //         evts.SetId( ID_CMD_STOP_RESIZE );
-  //             g_androidUtilHandler->AddPendingEvent(evts);
-
-  if (g_androidUtilHandler) {
-    wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-    evt.SetId(ID_CMD_TRIGGER_RESIZE);
-    // g_androidUtilHandler->AddPendingEvent(evt);
-  }
-
-  return 77;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onMouseWheel(JNIEnv *env,
-                                                                   jobject obj,
-                                                                   int dir) {
-  wxMouseEvent evt(wxEVT_MOUSEWHEEL);
-  evt.m_wheelRotation = dir;
-
-  if (gFrame->GetPrimaryCanvas()) {
-    gFrame->GetPrimaryCanvas()->GetEventHandler()->AddPendingEvent(evt);
-  }
-
-  return 77;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onMenuKey(JNIEnv *env,
-                                                                jobject obj) {
-  //         if(g_MainToolbar){
-  //             g_MainToolbar->Show( !g_MainToolbar->IsShown() );
-  //         }
-
-  return 88;
 }
 }
 
@@ -1861,14 +1797,6 @@ JNIEXPORT int JNICALL Java_org_opencpn_OCPNNativeLib_getTLWCount(JNIEnv *env,
 }
 }
 
-extern "C" {
-JNIEXPORT int JNICALL Java_org_opencpn_OCPNNativeLib_notifyFullscreenChange(
-    JNIEnv *env, jobject obj, bool bFull) {
-  g_bFullscreen = bFull;
-  return 1;
-}
-}
-
 void setDownloadStatus(int status, std::string url) {
   wxString surl = wxString(url.c_str());
   if (s_bdownloading && surl.IsSameAs(s_requested_url)) {
@@ -1906,33 +1834,6 @@ void setDownloadStatus(int status, std::string url) {
       s_download_evHandler->AddPendingEvent(ev);
     }
   }
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_sendPluginMessage(
-    JNIEnv *env, jobject obj, jstring msgID, jstring msg) {
-  const char *sparm;
-  wxString MsgID;
-  wxString Msg;
-  JNIEnv *jenv;
-
-  if (!java_vm) return 79;
-
-  //  Need a Java environment to decode the string parameter
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    sparm = (jenv)->GetStringUTFChars(msgID, NULL);
-    MsgID = wxString(sparm, wxConvUTF8);
-
-    sparm = (jenv)->GetStringUTFChars(msg, NULL);
-    Msg = wxString(sparm, wxConvUTF8);
-  }
-
-  SendPluginMessage(MsgID, Msg);
-
-  return 74;
-}
 }
 
 wxString androidGetAndroidSystemLocale() {
@@ -4387,33 +4288,11 @@ wxString getFontQtStylesheet(wxFont *font) {
   return qstyle;
 }
 
-/*    NOT USED May 2026
-bool androidPlaySound(const wxString soundfile, o_sound::Sound *sound) {
-  DEBUG_LOG << "androidPlaySound";
-  std::ostringstream oss;
-  oss << sound;
-  wxString wxSound(oss.str());
+void androidPlaySound(const wxString soundfile,
+                      o_sound_private::AndroidSound *sound) {
+  s_soundPlaying = sound;
   wxString result = AndroidBridge::GetInstance().Call(
-     MakeCommand(0, "PLAY_SOUND", "filename", soundfile, "sound",
-wxSound.Mid(2)));
-
-  return true;
-}
-*/
-
-extern "C" {
-JNIEXPORT jint JNICALL
-Java_org_opencpn_OCPNNativeLib_onSoundFinished(JNIEnv *env, jobject obj) {
-  qDebug() << "onSoundFinished";
-
-  if (s_soundCallBack) {
-    wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-    evt.SetId(ID_CMD_SOUND_FINISHED);
-    if (g_androidUtilHandler) g_androidUtilHandler->AddPendingEvent(evt);
-  }
-
-  return 98;
-}
+      MakeCommand(0, "PLAY_SOUND", "filename", soundfile));
 }
 
 wxString androidGetSupplementalLicense(void) {
