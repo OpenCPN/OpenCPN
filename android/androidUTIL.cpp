@@ -861,8 +861,15 @@ nlohmann::json dispatchSyncQuery(nlohmann::json query) {
         result["minlat"] = vbox.GetMinLat();
         result["minlon"] = vbox.GetMinLon();
       }
-    } else if (action == "DO_REQUEST_2") {
-      // return_object = /* read current state */;
+    } else if (action == "GET_TLW") {
+      int n_tlw = 0;
+      wxWindowList::compatibility_iterator node = wxTopLevelWindows.GetFirst();
+      while (node) {
+        wxWindow *win = node->GetData();
+        if (win->IsShown() && !dynamic_cast<CanvasOptions *>(win)) n_tlw++;
+        node = node->GetNext();
+      }
+      result["n_tlw"] = n_tlw;
     }
   } catch (const nlohmann::json::exception &e) {
     qDebug() << "JNI SYNCQUERY JSON error:" << e.what();
