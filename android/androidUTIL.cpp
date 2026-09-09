@@ -514,6 +514,7 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
         Nevent.SetPayload(buffer);
         consumer->AddPendingEvent(Nevent);
       }
+      return;
     }
 
     if (eventName == "Serial_RX") {  // USB Serial ports
@@ -521,6 +522,7 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
         std::string s = msg.value("sentence", "");
         s_send_msg_func(std::vector<unsigned char>(s.begin(), s.end()));
       }
+      return;
     }
 
     if (eventName == "Arb_NMEA_RX") {  // SailTimer support
@@ -540,6 +542,7 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
         Nevent.SetPayload(buffer);
         consumer->AddPendingEvent(Nevent);
       }
+      return;
     }
 
     // Lifecycle callbacks
@@ -2856,16 +2859,14 @@ bool androidCheckOnline() {
 wxArrayString *androidGetSerialPortsArray(void) {
   wxArrayString *pret_array = new wxArrayString;
 
-  // TODO  Implement this
-#if 0
-  AndroidBridge::GetInstance().Call(MakeCommand(0, "SCAN_SERIAL_PORTS", "parameter", 0));
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SCAN_SERIAL_PORTS", "parameter", 0));
 
   wxStringTokenizer tk(result, _T(";"));
   while (tk.HasMoreTokens()) {
     wxString token = tk.GetNextToken();
     pret_array->Add(token);
   }
-#endif
   return pret_array;
 }
 
