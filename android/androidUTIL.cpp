@@ -59,6 +59,7 @@
 #include "model/nav_object_database.h"
 #include "model/navobj_db.h"
 #include "model/own_ship.h"
+#include "model/plugin_comm.h"
 #include "model/plugin_loader.h"
 #include "model/routeman.h"
 #include "model/select.h"
@@ -316,7 +317,7 @@ bool s_optionsActive;
 extern bool g_btrackContinuous;
 extern wxString ChartListFileName;
 
-int doAndroidPersistState();
+void doAndroidPersistShutdownState();
 
 bool bInConfigChange;
 
@@ -474,9 +475,9 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       return;
     }
 
-    qDebug() << "ANDROID EVENT:" << QString::fromStdString(eventName);
+    // qDebug() << "ANDROID EVENT:" << QString::fromStdString(eventName);
     //-------------------------------------------------
-    // Dispatch events here
+    //  Dispatch events here
     //-------------------------------------------------
 
     // Higher frequency callbacks first.
@@ -1281,14 +1282,18 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
 
       qDebug() << "######## SCHEDULED_EVENT_CLEAN_EXIT";
       gFrame->FrameTimer1.Stop();
+      gFrame->FrameTenHzTimer.Stop();
       gFrame->FrameCOGTimer.Stop();
-      doAndroidPersistState();
 
-      gFrame->Close();
+      // Do all things necessary on shutdown
+      doAndroidPersistShutdownState();
 
-      //  Notify Java side to run finish() on GUI thread.
+      // Allow Android life cycle events to proceed
+      //  From this point on, the Qt native side is NOT safe to use.
+      //   and will be terminated by Java.
       qDebug() << "######## Calling FINISH_APP";
       AndroidBridge::GetInstance().SendJson(MakeCommand(0, "FINISH_APP"));
+      qDebug() << "######## FINISH_APP returned";
       break;
 
     case SCHEDULED_EVENT_UPDATE_RMD:
@@ -4921,9 +4926,15 @@ void AndroidRemoveSystemFile(wxString file) {
       MakeCommand(0, "REMOVE_SYSTEM_FILE", "sparameter", file));
 }
 
-int doAndroidPersistState() {
-  qDebug() << "doAndroidPersistState() starting...";
-  wxLogMessage(_T("doAndroidPersistState() starting..."));
+void doAndroidPersistShutdownState() {
+  qDebug() << "doAndroidPersistShutdownState() starting...";
+  wxLogMessage(_T("doAndroidPersistShutdownState() starting..."));
+
+  // Stop tracking
+  gFrame->TrackOff();
+
+  //  Give any requesting plugins a PreShutdownHook call
+  SendPreShutdownHookToPlugins();
 
   // We save perspective before closing to restore position next time
   // Pane is not closed so the child is not notified (OnPaneClose)
@@ -5029,29 +5040,18 @@ int doAndroidPersistState() {
   pConfig = NULL;
   InitBaseConfig(0);
 
-  //    Unload the PlugIns
-  //      Note that we are waiting until after the canvas is destroyed,
-  //      since some PlugIns may have created children of canvas.
-  //      Such a PlugIn must stay intact for the canvas dtor to call
-  //      DestoryChildren()
+  // Close the navobj database
+  NavObj_dB::GetInstance().Close();
 
-  if (ChartData) ChartData->PurgeCachePlugins();
+  wxLogMessage(_T("doAndroidPersistShutdownState() finished."));
+  qDebug() << "doAndroidPersistShutdownState() finished.";
 
-  PluginLoader::GetInstance()->UnLoadAllPlugIns();
-  if (g_pi_manager) {
-    delete g_pi_manager;
-    g_pi_manager = NULL;
-  }
-
-  wxLogMessage(_T("doAndroidPersistState() finished cleanly."));
-  qDebug() << "doAndroidPersistState() finished cleanly.";
-
-  wxLogMessage(_T("Closing logfile, Terminating App."));
+  wxLogMessage(_T("Closing logfile."));
 
   wxLog::FlushActive();
   g_Platform->CloseLogFile();
 
-  return 0;
+  return;
 }
 
 extern "C" {
