@@ -629,6 +629,15 @@ void s52plib::SetGLRendererString(const wxString &renderer) {
       (renderer.Upper().Contains("QUADRO")) ||
       (renderer.Upper().Contains("GEFORCE")))
     m_GLAC_VBO = true;
+
+    // ANGLE/Vulkan implementations have also been found to require/prefer
+    // VBOs for stability and performance when rendering dense tessellated
+    // area geometry.
+    // Theoretically, other modern renderers on Android should also benefit.
+#ifdef __ANDROID__
+   m_GLAC_VBO = true;
+#endif
+
 }
 
 /*

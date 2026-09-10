@@ -93,6 +93,7 @@
 #include "route_point_gui.h"
 #include "s52plib.h"
 #include "s57chart.h"  // for ArrayOfS57Obj
+#include "s57_load.h"
 #include "s57_ocpn_utils.h"
 #include "shapefile_basemap.h"
 #include "tcmgr.h"
@@ -967,6 +968,8 @@ void glChartCanvas::BuildFBO() {
 }
 
 void glChartCanvas::SetupOpenGL() {
+  LoadS57();
+
   if (IsShown()) SetCurrent(*m_pcontext);
 
   char *str = (char *)glGetString(GL_RENDERER);
