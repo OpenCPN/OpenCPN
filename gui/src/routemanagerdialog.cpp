@@ -259,7 +259,7 @@ int wxCALLBACK SortLayersOnSize(long item1, long item2, long list)
 // event table. Mostly empty, because I find it much easier to see what is
 // connected to what using Connect() where possible, so that it is visible in
 // the code.
-BEGIN_EVENT_TABLE(RouteManagerDialog, wxFrame)
+BEGIN_EVENT_TABLE(RouteManagerDialog, wxDialog)
 EVT_NOTEBOOK_PAGE_CHANGED(
     wxID_ANY,
     RouteManagerDialog::OnTabSwitch)  // This should work under Windows :-(
@@ -309,8 +309,8 @@ RouteManagerDialog::RouteManagerDialog(wxWindow *parent) {
   long style =
       wxDEFAULT_FRAME_STYLE | wxRESIZE_BORDER | wxFRAME_FLOAT_ON_PARENT;
 
-  wxFrame::Create(parent, -1, wxString(_("Route & Mark Manager")),
-                  wxDefaultPosition, wxDefaultSize, style);
+  wxDialog::Create(parent, -1, wxString(_("Route & Mark Manager")),
+                   wxDefaultPosition, wxDefaultSize, style);
 
   wxFont *qFont = GetOCPNScaledFont(_("Dialog"));
   SetFont(*qFont);
@@ -2160,6 +2160,7 @@ void RouteManagerDialog::UpdateTrkButtons() {
   int items = m_pTrkListCtrl->GetSelectedItemCount();
 
   m_lastTrkItem = item;
+  m_pTrkListCtrl->SetFocus();  //  Avoid Qt fault on lost focus of selected item
 
   btnTrkProperties->Enable(items == 1);
   btnTrkDelete->Enable(items >= 1);

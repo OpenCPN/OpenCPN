@@ -38,10 +38,12 @@
 #include <wx/zipstrm.h>
 #include <wx/textwrapper.h>
 #include <wx/matrix.h>
+#include "wx/evtloop.h"
 
 #include <QtAndroidExtras/QAndroidJniObject>
 #include <QtAndroidExtras/QAndroidJniEnvironment>
 #include "o_sound/o_sound.h"
+#include "o_sound/android_sound.h"
 
 #include "model/ais_state_vars.h"
 #include "model/cmdline.h"
@@ -57,6 +59,7 @@
 #include "model/nav_object_database.h"
 #include "model/navobj_db.h"
 #include "model/own_ship.h"
+#include "model/plugin_comm.h"
 #include "model/plugin_loader.h"
 #include "model/routeman.h"
 #include "model/select.h"
@@ -66,6 +69,7 @@
 #include "ais_target_list_dlg.h"
 #include "ais_target_query_dlg.h"
 #include "androidUTIL.h"
+#include "AndroidBridge.h"
 #include "canvas_options.h"
 #include "chartdb.h"
 #include "chartdbs.h"
@@ -140,7 +144,7 @@ extern RoutePropDlgImpl *pRoutePropDialog;
 extern TrackPropDlg *pTrackPropDialog;
 extern S57QueryDialog *g_pObjectQueryDialog;
 extern options *g_options;
-extern bool g_bSleep;
+extern bool g_bSuspended;
 androidUtilHandler *g_androidUtilHandler;
 extern wxDateTime g_start_time;
 extern RouteManagerDialog *pRouteManagerDialog;
@@ -266,9 +270,6 @@ extern wxString g_AisTargetList_perspective;
 
 extern arrayofCanvasPtr g_canvasArray;
 
-wxString callActivityMethod_vs(const char *method);
-wxString callActivityMethod_is(const char *method, int parm);
-
 //      Globals, accessible only to this module
 
 static bool b_androidBusyShown;
@@ -316,11 +317,13 @@ bool s_optionsActive;
 extern bool g_btrackContinuous;
 extern wxString ChartListFileName;
 
-int doAndroidPersistState();
+void doAndroidPersistShutdownState();
 
 bool bInConfigChange;
-AudioDoneCallback s_soundCallBack;
-void *s_soundData;
+
+// AudioDoneCallback s_soundCallBack;
+// void *s_soundData;
+o_sound_private::AndroidSound *s_soundPlaying;
 
 bool g_detect_smt590;
 bool g_detect_SMT63x;
@@ -331,6 +334,17 @@ MigrateAssistantDialog *g_migrateDialog;
 bool g_android_import_active;
 bool g_android_import_islayer;
 bool g_android_import_ispersistent;
+
+bool g_isTerminating;
+
+//  Global variables and functions related to async callbacks from Java side
+int g_android_sequence = 0;
+std::unordered_map<int, std::function<int(int, const std::string)>>
+    android_callback_map;
+std::unordered_map<int, AndroidRequestState> g_request_state;
+
+//** Main thread java JVM. Worker threads needs to set up their own. */
+extern JavaVM *java_vm;
 
 //      Some dummy devices to ensure plugins have static access to these classes
 //      not used elsewhere
@@ -346,7 +360,9 @@ wxTransformMatrix g_dummy_transform;
 #define ACTION_FILECHOOSER_END 3
 #define ACTION_COLORDIALOG_END 4
 #define ACTION_POSTASYNC_END 5
-#define ACTION_SAF_PERMISSION_END 6
+#define ACTION_MIGRATE_SAF_PERMISSION_END 6
+#define ACTION_SIMPLEOK_DIALOG_END 7
+#define ACTION_SIMPLEYESNO_DIALOG_END 8
 
 #define SCHEDULED_EVENT_CLEAN_EXIT 5498
 #define ID_CMD_PERSIST_DATA 5499
@@ -375,8 +391,6 @@ private:
   std::shared_ptr<std::vector<unsigned char>> m_payload;
 };
 
-wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
-
 wxDEFINE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
 
 AndroidNMEAEvent::AndroidNMEAEvent(wxEventType commandType, int id = 0)
@@ -399,41 +413,11 @@ wxEvent *AndroidNMEAEvent::Clone() const {
   return newevent;
 };
 
-class androidUtilHandler : public wxEvtHandler {
-public:
-  androidUtilHandler(DriverListener &listener);
-  ~androidUtilHandler();
-
-  void onTimerEvent(wxTimerEvent &event);
-  void onStressTimer(wxTimerEvent &event);
-  void OnResizeTimer(wxTimerEvent &event);
-  void OnScheduledEvent(wxCommandEvent &event);
-
-  void handle_N0183_MSG(AndroidNMEAEvent &event);
-
-  wxString GetStringResult() { return m_stringResult; }
-  void LoadAuxClasses();
-
-  wxTimer m_eventTimer;
-  int m_action;
-  bool m_done;
-  wxString m_stringResult;
-  wxTimer m_stressTimer;
-  wxTimer m_resizeTimer;
-  int timer_sequence;
-  int m_bskipConfirm;
-  bool m_migratePermissionSetDone;
-
-  DriverListener &m_listener;
-
-  DECLARE_EVENT_TABLE()
-};
-
 const char wxMessageBoxCaptionStr[] = "Message";
 
 BEGIN_EVENT_TABLE(androidUtilHandler, wxEvtHandler)
 EVT_TIMER(ANDROID_EVENT_TIMER, androidUtilHandler::onTimerEvent)
-EVT_TIMER(ANDROID_RESIZE_TIMER, androidUtilHandler::OnResizeTimer)
+// EVT_TIMER(ANDROID_RESIZE_TIMER, androidUtilHandler::OnResizeTimer)
 EVT_COMMAND(wxID_ANY, wxEVT_COMMAND_MENU_SELECTED,
             androidUtilHandler::OnScheduledEvent)
 
@@ -451,6 +435,11 @@ androidUtilHandler::androidUtilHandler(DriverListener &listener)
 
   // Prepare the wxEventHandler to accept events from upstream
   Bind(wxEVT_ANDROID_NMEA_RAW, &androidUtilHandler::handle_N0183_MSG, this);
+  Bind(wxEVT_ANDROID_JSON, &androidUtilHandler::OnJsonNativeEvent, this);
+}
+
+void OnMyCustomEvent(wxCommandEvent &event) {
+  wxLogMessage("Received: %s (ID: %d)", event.GetString(), event.GetInt());
 }
 
 androidUtilHandler::~androidUtilHandler() {
@@ -475,6 +464,423 @@ void androidUtilHandler::handle_N0183_MSG(AndroidNMEAEvent &event) {
         std::make_shared<const Nmea0183Msg>(identifier, full_sentence, address);
     m_listener.Notify(std::move(msg));
   }
+}
+void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
+  std::string jsonText = event.GetString().ToStdString();
+
+  try {
+    nlohmann::json msg = nlohmann::json::parse(jsonText);
+    std::string eventName = msg.value("event", "");
+    if (eventName.empty()) {
+      qDebug() << "JNI EVENT ERROR: missing event name";
+      return;
+    }
+
+    // qDebug() << "ANDROID EVENT:" << QString::fromStdString(eventName);
+    //-------------------------------------------------
+    //  Dispatch events here
+    //-------------------------------------------------
+
+    // Higher frequency callbacks first.
+    if (eventName == "GPS_server_RX") {  // Android Internal GPS receiver
+      auto sentence = msg.value("sentence", "");
+      wxEvtHandler *consumer = s_pAndroidGPSIntMessageConsumer;
+      if (consumer && sentence.length()) {
+        auto buffer = std::make_shared<std::vector<unsigned char>>();
+        std::vector<unsigned char> *vec = buffer.get();
+        for (int i = 0; i < sentence.length(); i++) vec->push_back(sentence[i]);
+
+        CommDriverN0183AndroidIntEvent Nevent(
+            wxEVT_COMMDRIVER_N0183_ANDROID_INT, 0);
+        Nevent.SetPayload(buffer);
+        consumer->AddPendingEvent(Nevent);
+      }
+      return;
+    }
+
+    if (eventName == "Bluetooth_RX") {  // Bluetooth
+      wxEvtHandler *consumer = s_pAndroidBTNMEAMessageConsumer;
+      if (consumer) {
+        std::string sentence = msg.value("sentence", "");
+        const char *string = sentence.c_str();
+
+        auto buffer = std::make_shared<std::vector<unsigned char>>();
+        std::vector<unsigned char> *vec = buffer.get();
+
+        for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
+        vec->push_back('\r');
+        vec->push_back('\n');
+
+        CommDriverN0183AndroidBTEvent Nevent(wxEVT_COMMDRIVER_N0183_ANDROID_BT,
+                                             0);
+        Nevent.SetPayload(buffer);
+        consumer->AddPendingEvent(Nevent);
+      }
+      return;
+    }
+
+    if (eventName == "Serial_RX") {  // USB Serial ports
+      if (s_send_msg_func) {
+        std::string s = msg.value("sentence", "");
+        s_send_msg_func(std::vector<unsigned char>(s.begin(), s.end()));
+      }
+      return;
+    }
+
+    if (eventName == "Arb_NMEA_RX") {  // SailTimer support
+      wxEvtHandler *consumer = g_androidUtilHandler;
+      if (consumer) {
+        std::string sentence = msg.value("sentence", "");
+        const char *string = sentence.c_str();
+
+        auto buffer = std::make_shared<std::vector<unsigned char>>();
+        std::vector<unsigned char> *vec = buffer.get();
+
+        for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
+        vec->push_back('\r');
+        vec->push_back('\n');
+
+        AndroidNMEAEvent Nevent(wxEVT_ANDROID_NMEA_RAW, 0);
+        Nevent.SetPayload(buffer);
+        consumer->AddPendingEvent(Nevent);
+      }
+      return;
+    }
+
+    // Lifecycle callbacks
+    if (eventName == "onStart") {
+      androidOnStart();
+      return;
+    }
+
+    if (eventName == "onResume") {
+      androidOnResume();
+      return;
+    }
+
+    if (eventName == "onPause") {
+      androidOnPause();
+      return;
+    }
+
+    if (eventName == "onStop") {
+      androidOnStop();
+      return;
+    }
+
+    if (eventName == "onDestroy") {
+      androidOnDestroy();
+      return;
+    }
+
+    if (eventName == "rotationChanged") {
+      int width = msg.value("width", 0);
+      int height = msg.value("height", 0);
+      qDebug() << "Rotation event:" << width << height;
+
+      // TODO:
+      // Route into core message bus
+      // or direct handler
+
+      return;
+    }
+
+    // Downloader support
+    if (eventName == "DOWNLOAD_PROGRESS") {
+      int status = msg.value("dl_status", 0);
+      std::string url = msg.value("dl_url", "");
+      setDownloadStatus(status, url);
+      return;
+    }
+
+    if (eventName == "Resize_Frame_on_insets") {
+      if (gFrame) {
+        wxSize targetSize = getAndroidDisplayDimensions();
+        qDebug() << "Resizing" << targetSize.x << targetSize.y;
+        gFrame->SetSize(targetSize);
+      }
+      return;
+    }
+
+    //  SAF callbacks
+    if (eventName == "safFileOpenCancelled") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "safFileOpenSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "safFileCreateCancelled") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "safFileCreateSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    //--------------------------------------------------------------
+    if (eventName == "privateDirSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "privateFileSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "fileDomainSelected") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "simpleOKDialogResponse") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "simpleYesNoDialogResponse") {
+      int seq = msg.value("seq", -1);
+      if (seq < 0) return;
+
+      auto it = android_callback_map.find(seq);
+      if (it == android_callback_map.end()) return;
+
+      int cbr = (it->second)(seq, jsonText);
+      android_callback_map.erase(it);
+
+      return;
+    }
+
+    if (eventName == "PROCESS_SAILTIMER") {
+      double wind_angle_mag = msg.value("wda", 0);
+      double wind_speed = msg.value("wsa", 0);
+      ProcessSailTimer(wind_angle_mag, wind_speed);
+      return;
+    }
+
+    //------------------------------------------------------------------
+    if (eventName == "menuAction") {
+      auto action = msg.value("action", "");
+
+      // If in Route Create, disable all other menu items
+      if (gFrame && (gFrame->GetFocusCanvas()->m_routeState > 1) &&
+          (action != "route_create")) {
+        return;
+      }
+
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(-1);
+
+      if (action == "action_follow") evt.SetId(ID_MENU_NAV_FOLLOW);
+      if (action == "action_rmd") evt.SetId(ID_MENU_ROUTE_MANAGER);
+      if (action == "route_create") evt.SetId(ID_MENU_ROUTE_NEW);
+      if (action == "route_finish") evt.SetId(ID_MENU_ROUTE_NEW);
+      if (action == "Settings_basic") evt.SetId(ID_MENU_SETTINGS_BASIC);
+      if (action == "track_toggle") evt.SetId(ID_MENU_NAV_TRACK);
+      if (action == "MOB_activate") evt.SetId(ID_MENU_MARK_MOB);
+      if (action == "tides_toggle") evt.SetId(ID_MENU_SHOW_TIDES);
+      if (action == "currents_toggle") evt.SetId(ID_MENU_SHOW_CURRENTS);
+      if (action == "enc_text_toggle") evt.SetId(ID_MENU_ENC_TEXT);
+      if (action == "enc_soundings_toggle") evt.SetId(ID_MENU_ENC_SOUNDINGS);
+      if (action == "enc_lights_toggle") evt.SetId(ID_MENU_ENC_LIGHTS);
+
+      if (evt.GetId() >= 0) gFrame->GetEventHandler()->AddPendingEvent(evt);
+      return;
+    }
+
+    if (eventName == "ID_CMD_POST_JSON_TO_PLUGINS") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_POST_JSON_TO_PLUGINS);
+      std::string sparm = msg.value("json_msg", "{}");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_POST_JSON_TO_PLUGINS
+                 << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
+    if (eventName == "ID_CMD_NULL_REFRESH") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_NULL_REFRESH);
+      std::string sparm = msg.value("settings", "");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_NULL_REFRESH << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
+    if (eventName == "ID_CMD_APPLY_SETTINGS") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_APPLY_SETTINGS);
+      std::string sparm = msg.value("settings", "");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_APPLY_SETTINGS << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
+    if (eventName == "ID_CMD_SETVP") {
+      wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+      evt.SetId(ID_CMD_SETVP);
+      std::string sparm = msg.value("vp_string", "");
+      wxString wx_sparm(sparm.c_str());
+      evt.SetString(wx_sparm);
+
+      if (gFrame) {
+        qDebug() << "add event" << ID_CMD_SETVP << wx_sparm.mbc_str();
+        gFrame->GetEventHandler()->AddPendingEvent(evt);
+      } else
+        qDebug() << "No frame for EventCmdString";
+      return;
+    }
+
+    if (eventName == "NOTIFY_FULLSCREEN_EVENT") {
+      int state = msg.value("screen_state", 0);
+      g_bFullscreen = (state == 1);
+      qDebug() << "Notify g_bFullscreen: " << g_bFullscreen;
+      return;
+    }
+
+    if (eventName == "ON_SOUND_DONE") {
+      if (s_soundPlaying) {
+        s_soundPlaying->OnSoundDone();
+        s_soundPlaying = 0;
+      }
+      return;
+    }
+
+    //------------------------------------------------------------------
+
+    // Default, eventName not found
+    qDebug() << "JNI EVENT WARNING: unknown event"
+             << QString::fromStdString(eventName);
+
+  } catch (const std::exception &e) {
+    qDebug() << "JNI EVENT EXCEPTION:" << e.what();
+  }
+}
+
+nlohmann::json dispatchSyncQuery(nlohmann::json query) {
+  nlohmann::json result;
+  try {
+    const std::string action = query.value("query", "");
+
+    if (action == "GET_VP") {
+      if (gFrame->GetPrimaryCanvas()) {
+        ViewPort vp = gFrame->GetPrimaryCanvas()->GetVP();
+        LLBBox vbox = vp.GetBBox();
+
+        result["clat"] = vp.clat;
+        result["clon"] = vp.clon;
+        result["scale"] = vp.view_scale_ppm;
+        result["glat"] = gLat;
+        result["glon"] = gLon;
+
+        result["maxlat"] = vbox.GetMaxLat();
+        result["maxlon"] = vbox.GetMaxLon();
+        result["minlat"] = vbox.GetMinLat();
+        result["minlon"] = vbox.GetMinLon();
+      }
+    } else if (action == "GET_TLW") {
+      int n_tlw = 0;
+      wxWindowList::compatibility_iterator node = wxTopLevelWindows.GetFirst();
+      while (node) {
+        wxWindow *win = node->GetData();
+        if (win->IsShown() && !dynamic_cast<CanvasOptions *>(win)) n_tlw++;
+        node = node->GetNext();
+      }
+      result["n_tlw"] = n_tlw;
+    }
+  } catch (const nlohmann::json::exception &e) {
+    qDebug() << "JNI SYNCQUERY JSON error:" << e.what();
+  }
+
+  return result;
 }
 
 void androidUtilHandler::LoadAuxClasses() {
@@ -670,10 +1076,10 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
           //                        qDebug() << "isFileChooserFinished returned
           //                        " << ret_string;
           if (!strncmp(ret_string, "cancel:", 7)) {
-            m_done = true;
+            m_poll_done = true;
             m_stringResult = _T("cancel:");
           } else if (!strncmp(ret_string, "file:", 5)) {
-            m_done = true;
+            m_poll_done = true;
             m_stringResult = wxString(ret_string, wxConvUTF8);
           }
         }
@@ -684,147 +1090,59 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
 
     case ACTION_COLORDIALOG_END:  //  Handle polling of android Dialog
     {
-      // qDebug() << "colorpicker poll";
-      //  Get a reference to the running FileChooser
-      QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-          "org/qtproject/qt5/android/QtNative", "activity",
-          "()Landroid/app/Activity;");
+      wxString result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "COLORPICKER_RESULT_CHECK"));
 
-      if (!activity.isValid()) {
-        // qDebug() << "onTimerEvent : Activity is not valid";
-        return;
+      std::string sresult = result.ToStdString();
+      qDebug() << "COLORPICKER_RESULT_CHECK returned " << sresult.c_str();
+      if (!strncmp(sresult.c_str(), "cancel:", 7)) {
+        m_poll_done = true;
+        m_stringResult = _T("cancel:");
+      } else if (!strncmp(sresult.c_str(), "color:", 6)) {
+        m_poll_done = true;
+        m_stringResult = wxString(sresult.c_str(), wxConvUTF8);
       }
-
-      //  Call the method which tracks the completion of the Intent.
-      QAndroidJniObject data = activity.callObjectMethod(
-          "isColorPickerDialogFinished", "()Ljava/lang/String;");
-
-      jstring s = data.object<jstring>();
-
-      JNIEnv *jenv;
-
-      //  Need a Java environment to decode the resulting string
-      if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-        // qDebug() << "GetEnv failed.";
-      } else {
-        // The string coming back will be one of:
-        //  "no"   ......Dialog not done yet.
-        //  "cancel:"   .. user cancelled Dialog.
-        //  "color: ".
-        if (!s) {
-          qDebug() << "isColorPickerDialogFinished returned null";
-        } else if ((jenv)->GetStringLength(s)) {
-          const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-          // qDebug() << "isColorPickerDialogFinished returned " << ret_string;
-          if (!strncmp(ret_string, "cancel:", 7)) {
-            m_done = true;
-            m_stringResult = _T("cancel:");
-          } else if (!strncmp(ret_string, "color:", 6)) {
-            m_done = true;
-            m_stringResult = wxString(ret_string, wxConvUTF8);
-          }
-        }
-      }
-
       break;
     }
 
     case ACTION_POSTASYNC_END:  //  Handle polling of android async POST task
                                 //  end
     {
-      // qDebug() << "colorpicker poll";
-      //  Get a reference to the running FileChooser
-      QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-          "org/qtproject/qt5/android/QtNative", "activity",
-          "()Landroid/app/Activity;");
+      wxString result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "HTTP_POST_ASYNC_RESULT_CHECK"));
 
-      if (!activity.isValid()) {
-        // qDebug() << "onTimerEvent : Activity is not valid";
-        return;
+      std::string sresult = result.ToStdString();
+      qDebug() << "HTTP_POST_ASYNC_RESULT_CHECK returned " << sresult.c_str();
+      if (strncmp(sresult.c_str(), "ACTIVE", 6)) {  // Must be done....
+        m_poll_done = true;
+        m_stringResult = wxString(sresult.c_str(), wxConvUTF8);
       }
-
-      //  Call the method which tracks the completion of the POST async task.
-      QAndroidJniObject data =
-          activity.callObjectMethod("checkPostAsync", "()Ljava/lang/String;");
-
-      jstring s = data.object<jstring>();
-
-      JNIEnv *jenv;
-
-      //  Need a Java environment to decode the resulting string
-      if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-        // qDebug() << "GetEnv failed.";
-      } else {
-        // The string coming back will be either:
-        //  "ACTIVE"   ......Post command not done yet.
-        //  A valid XML response body.
-        if (!s) {
-          qDebug() << "checkPostAsync returned null";
-        } else if ((jenv)->GetStringLength(s)) {
-          const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-          qDebug() << "checkPostAsync returned " << ret_string;
-          if (strncmp(ret_string, "ACTIVE", 6)) {  // Must be done....
-            m_done = true;
-            m_stringResult = wxString(ret_string, wxConvUTF8);
-          }
-        }
-      }
-
       break;
     }
 
-    case ACTION_SAF_PERMISSION_END:  //  Handle android SAF Dialog
-    {
+    case ACTION_MIGRATE_SAF_PERMISSION_END: {
       qDebug() << "SAF permission chooser poll";
-
-      QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-          "org/qtproject/qt5/android/QtNative", "activity",
-          "()Landroid/app/Activity;");
-
-      if (!activity.isValid()) {
-        // qDebug() << "onTimerEvent : Activity is not valid";
-        return;
+      wxString result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "IS_MIGRATE_SAF_PERM_END"));
+      // The string coming back will be one of:
+      //  "no"   ......Intent not done yet.
+      //  "cancel:"   .. user cancelled intent.
+      //  "file:{file_name}"  .. user selected this file, fully qualified.
+      if (!strncmp(result, "cancel:", 7)) {
+        m_migratePermissionSetDone = true;
+        m_stringResult = _T("cancel:");
+      } else if (!strncmp(result, "file:", 5)) {
+        m_migratePermissionSetDone = true;
+        m_stringResult = result;
       }
 
-      //  Call the method which tracks the completion of the activity.
-      QAndroidJniObject data = activity.callObjectMethod(
-          "isSAFChooserFinished", "()Ljava/lang/String;");
+      if (m_migratePermissionSetDone) {
+        g_androidUtilHandler->m_action = ACTION_NONE;
+        g_androidUtilHandler->m_eventTimer.Stop();
 
-      jstring s = data.object<jstring>();
-
-      JNIEnv *jenv;
-
-      //  Need a Java environment to decode the resulting string
-      if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-        // qDebug() << "GetEnv failed.";
-      } else {
-        // The string coming back will be one of:
-        //  "no"   ......Intent not done yet.
-        //  "cancel:"   .. user cancelled intent.
-        //  "file:{file_name}"  .. user selected this file, fully qualified.
-        if (!s) {
-          // qDebug() << "isFileChooserFinished returned null";
-        } else if ((jenv)->GetStringLength(s)) {
-          const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-          // qDebug() << "isFileChooserFinished returned" << ret_string;
-          if (!strncmp(ret_string, "cancel:", 7)) {
-            m_migratePermissionSetDone = true;
-            m_stringResult = _T("cancel:");
-          } else if (!strncmp(ret_string, "file:", 5)) {
-            m_migratePermissionSetDone = true;
-            m_stringResult = wxString(ret_string, wxConvUTF8);
-          }
-        }
-
-        if (m_migratePermissionSetDone) {
-          g_androidUtilHandler->m_action = ACTION_NONE;
-          g_androidUtilHandler->m_eventTimer.Stop();
-
-          if (g_migrateDialog)
-            g_migrateDialog->onPermissionGranted(m_stringResult);
-        }
+        if (g_migrateDialog)
+          g_migrateDialog->onPermissionGranted(m_stringResult);
       }
-
       break;
     }
 
@@ -833,22 +1151,22 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
   }
 }
 
+/*
 void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
   if (timer_sequence == 0) {
+    qDebug() << "sequence 0";
+    timer_sequence++;
     //  On QT, we need to clear the status bar item texts to prevent the status
     //  bar from growing the parent frame due to unexpected width changes.
-    //         if( m_pStatusBar != NULL ){
-    //             int widths[] = { 2,2,2,2,2 };
-    //            m_pStatusBar->SetStatusWidths( m_StatusBarFieldCount, widths
-    //            );
-    //
-    //             for(int i=0 ; i <  m_pStatusBar->GetFieldsCount() ; i++){
-    //                 m_pStatusBar->SetStatusText(_T(""), i);
-    //             }
-    //         }
-    qDebug() << "sequence 0";
+    if (gFrame->GetStatusBar()) {
+      wxStatusBar *pStatusBar = gFrame->GetStatusBar();
+      int widths[] = {100, 100, 2, 2, 2, 2, 2};
+      // pStatusBar->SetStatusWidths( 1, widths );
 
-    timer_sequence++;
+      for (int i = 0; i < pStatusBar->GetFieldsCount(); i++) {
+        // pStatusBar->SetStatusText(_T(""), i);
+      }
+    }
     //  This timer step needs to be long enough to allow Java induced size
     //  change to take effect in another thread. The results will be checked in
     //  sequence 1.
@@ -858,12 +1176,20 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
 
   if (timer_sequence == 1) {
     qDebug() << "sequence 1";
+    timer_sequence++;
 
     qDebug() << "****config_size: " << config_size.x << config_size.y;
-
     wxSize szt = gFrame->GetSize();
     qDebug() << "****Frame Size: " << szt.x << szt.y;
 
+    wxSize new_size = getAndroidDisplayDimensions();
+    qDebug() << "****NewSize: " << new_size.x << new_size.y;
+
+    gFrame->SetSize(config_size);
+    m_resizeTimer.Start(100, wxTIMER_ONE_SHOT);
+    return;
+
+#if 0
     // Some Android devices do not correctly process the config change, and
     // properly resize the app. A slower forced config change is then necessary,
     // with lots of steps.
@@ -881,26 +1207,42 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
       if (szt.x > szt.y)                                        // OK
         return;
     }
+    qDebug() << "****Force config change gFrame->SetSize(): " << config_size.x
+             << config_size.y;
 
-    qDebug() << "****Force config change";
-    gFrame->SetSize(config_size);
+    wxSize fsize = wxGetDisplaySize();
+    gFrame->SetClientSize(config_size);
+    qDebug() << "*****:wxGetDisplaySize() " << wxGetDisplaySize().x
+             << wxGetDisplaySize().y;
+
     timer_sequence++;
     if (!m_bskipConfirm) m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
     m_bskipConfirm = false;
     return;
+#endif
   }
 
   if (timer_sequence == 2) {
     qDebug() << "sequence 2";
     timer_sequence++;
+    return;
+
+#if 0
+    wxSize szt = gFrame->GetSize();
+    qDebug() << "****Frame Size: " << szt.x << szt.y;
     m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
+    qDebug() << "*****:wxGetDisplaySize() " << wxGetDisplaySize().x
+             << wxGetDisplaySize().y;
+    gFrame->Hide();
+#endif
+
     return;
   }
 
   if (timer_sequence == 3) {
     qDebug() << "sequence 3";
-    androidConfirmSizeCorrection();
-
+    // androidConfirmSizeCorrection();
+    gFrame->Show();
     timer_sequence++;
     m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
     return;
@@ -908,16 +1250,17 @@ void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
 
   if (timer_sequence == 4) {
     qDebug() << "sequence 4";
+    androidEnableRotation();
 
     //  Raise the resized options dialog.
     //  This has no effect if the dialog is not already shown.
-    if (g_options) g_options->Raise();
+    // if (g_options) g_options->Raise();
 
-    resizeAndroidPersistents();
+    // resizeAndroidPersistents();
     return;
   }
 }
-
+*/
 int stime;
 
 void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
@@ -936,10 +1279,22 @@ void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
 void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
   switch (event.GetId()) {
     case SCHEDULED_EVENT_CLEAN_EXIT:
-      qDebug() << "SCHEDULED_EVENT_CLEAN_EXIT";
+      g_isTerminating = true;
+
+      qDebug() << "######## SCHEDULED_EVENT_CLEAN_EXIT";
       gFrame->FrameTimer1.Stop();
+      gFrame->FrameTenHzTimer.Stop();
       gFrame->FrameCOGTimer.Stop();
-      doAndroidPersistState();
+
+      // Do all things necessary on shutdown
+      doAndroidPersistShutdownState();
+
+      // Allow Android life cycle events to proceed
+      //  From this point on, the Qt native side is NOT safe to use.
+      //   and will be terminated by Java.
+      qDebug() << "######## Calling FINISH_APP";
+      AndroidBridge::GetInstance().SendJson(MakeCommand(0, "FINISH_APP"));
+      qDebug() << "######## FINISH_APP returned";
       break;
 
     case SCHEDULED_EVENT_UPDATE_RMD:
@@ -965,25 +1320,6 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
       bInConfigChange = true;
       break;
 
-    case ID_CMD_SOUND_FINISHED:
-      // qDebug() << "Trigger SoundFinished";
-      if (s_soundCallBack) {
-        s_soundCallBack(s_soundData);  // Wirh user data
-        s_soundCallBack = 0;
-      }
-      break;
-
-      /*
-              case ID_CMD_STOP_RESIZE:
-                 // Stop any underway timer chain
-                  qDebug() << "Stop Resize";
-                  m_resizeTimer.Stop();
-                  m_eventTimer.Stop();
-                  timer_sequence = 0;
-                  bInConfigChange = false;
-                  break;
-                  */
-
     default:
       break;
   }
@@ -1000,7 +1336,9 @@ bool androidUtilInit(void) {
   s_androidMemTotal = 100;
   s_androidMemUsed = 50;
 
-  wxString dirs = callActivityMethod_vs("getSystemDirs");
+  wxString dirs =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_SYSTEM_DIRS"));
+
   qDebug() << "dirs: " << dirs.mb_str();
 
   wxStringTokenizer tk(dirs, _T(";"));
@@ -1012,6 +1350,7 @@ bool androidUtilInit(void) {
     g_androidFilesDir = token;  // used for "home dir"
     token = tk.GetNextToken();
     g_androidCacheDir = token;
+
     token = tk.GetNextToken();
     g_androidExtFilesDir =
         token;  // used as PrivateDataDir,
@@ -1046,15 +1385,42 @@ bool androidUtilInit(void) {
     }
   }
 
-  if (g_bstress1) {
-    g_androidUtilHandler->Connect(
-        g_androidUtilHandler->m_stressTimer.GetId(), wxEVT_TIMER,
-        wxTimerEventHandler(androidUtilHandler::onStressTimer), NULL,
-        g_androidUtilHandler);
-    g_androidUtilHandler->m_stressTimer.Start(1000, wxTIMER_CONTINUOUS);
-  }
+  g_android_sequence = 1;
+  AndroidBridge::GetInstance().Initialize();
+
+  // JNI is ready for calls from Java side, so signal it
+  notifyQtReady();
 
   return true;
+}
+
+// #include <QAndroidJniEnvironment>
+// #include <QAndroidJniObject>
+
+#include <jni.h>
+// #include <QtAndroid>
+
+JNIEnv *getEnv() {
+  if (!java_vm)  // Global
+    return nullptr;
+
+  JNIEnv *env = nullptr;
+
+  int status =
+      java_vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+
+  if (status == JNI_EDETACHED) {
+    // Attach current thread
+    if (java_vm->AttachCurrentThread(&env, nullptr) != 0) {
+      return nullptr;
+    }
+  }
+
+  return env;
+}
+
+void notifyQtReady() {
+  AndroidBridge::GetInstance().Call(MakeCommand(0, "NOTIFY_QT_READY"));
 }
 
 void PrepareImportAndroid(bool isLayer, bool isPersistent) {
@@ -1064,13 +1430,15 @@ void PrepareImportAndroid(bool isLayer, bool isPersistent) {
 }
 
 wxString androidGetIpV4Address(void) {
-  wxString ipa = callActivityMethod_vs("getIpAddress");
+  wxString ipa =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_IPV4_ADDRESS"));
   return ipa;
 }
 
 wxSize getAndroidConfigSize() { return config_size; }
 
 void resizeAndroidPersistents() {
+  // return;
   qDebug() << "resizeAndroidPersistents()";
 
   if (g_androidUtilHandler) {
@@ -1096,25 +1464,6 @@ void sendNMEAMessageEvent(wxString &msg) {
 //      context.
 
 extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_test(JNIEnv *env,
-                                                           jobject obj) {
-  // qDebug() << "test";
-
-  return 55;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onSoundDone(
-    JNIEnv *env, jobject obj, long soundPtr) {
-  auto sound = reinterpret_cast<o_sound::Sound *>(soundPtr);
-  DEBUG_LOG << "on SoundDone, ptr: " << soundPtr;
-  sound->OnSoundDone();
-  return 57;
-}
-}
-
-extern "C" {
 JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_ImportTmpGPX(
     JNIEnv *env, jobject obj, jstring filePath, bool isLayer,
     bool isPersistent) {
@@ -1137,18 +1486,7 @@ JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_ImportTmpGPX(
 }
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processSailTimer(
-    JNIEnv *env, jobject obj, double WindAngleMagnetic, double WindSpeedKnots) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may want to synthesize messages from the
-  //  Java app, even without a definite connection, and we want to process these
-  //  messages too. So assume that the global MUX, if present, will handle these
-  //  synthesized messages.
-
-  ////if (!s_pAndroidNMEAMessageConsumer && g_pMUX)
-  ////  s_pAndroidNMEAMessageConsumer = g_pMUX;
-
+void ProcessSailTimer(double WindAngleMagnetic, double WindSpeedKnots) {
   double wind_angle_mag = 0;
   double apparent_wind_angle = 0;
 
@@ -1275,130 +1613,12 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processSailTimer(
       }
     }
   }
-
-  return 52;
-}
 }
 
 extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processNMEA(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may get synthesized messages from the Java
-  //  app, even without a definite connection.  We ignore these messages.
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  // qDebug() << "ProcessNMEA: " << string;
-
-  if (s_send_msg_func) {
-    std::string s(string);
-    s_send_msg_func(std::vector<unsigned char>(s.begin(), s.end()));
-  }
-
-  return 66;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processNMEAInt(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may get synthesized messages from the Java
-  //  app, even without a definite connection.  We ignore these messages.
-  wxEvtHandler *consumer = s_pAndroidGPSIntMessageConsumer;
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  // qDebug() << "ProcessNMEA: " << string;
-
-  if (consumer) {
-    auto buffer = std::make_shared<std::vector<unsigned char>>();
-    std::vector<unsigned char> *vec = buffer.get();
-
-    for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
-
-    CommDriverN0183AndroidIntEvent Nevent(wxEVT_COMMDRIVER_N0183_ANDROID_INT,
-                                          0);
-    Nevent.SetPayload(buffer);
-    consumer->AddPendingEvent(Nevent);
-  }
-
-  return 66;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processBTNMEA(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  wxEvtHandler *consumer = s_pAndroidBTNMEAMessageConsumer;
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  // qDebug() << "ProcessBT: " << string;
-
-  if (consumer) {
-    auto buffer = std::make_shared<std::vector<unsigned char>>();
-    std::vector<unsigned char> *vec = buffer.get();
-
-    for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
-    vec->push_back('\r');
-    vec->push_back('\n');
-
-    CommDriverN0183AndroidBTEvent Nevent(wxEVT_COMMDRIVER_N0183_ANDROID_BT, 0);
-    Nevent.SetPayload(buffer);
-    consumer->AddPendingEvent(Nevent);
-  }
-
-  return 77;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_processARBNMEA(
-    JNIEnv *env, jobject obj, jstring nmea_string) {
-  //  The NMEA message target handler may not be setup yet, if no connections
-  //  are defined or enabled. But we may get synthesized messages from the Java
-  //  app, even without a definite connection.  We ignore these messages.
-  wxEvtHandler *consumer = g_androidUtilHandler;
-
-  const char *string = env->GetStringUTFChars(nmea_string, NULL);
-
-  qDebug() << "processARBNMEA: " << string;
-
-  if (consumer) {
-    auto buffer = std::make_shared<std::vector<unsigned char>>();
-    std::vector<unsigned char> *vec = buffer.get();
-
-    for (int i = 0; i < strlen(string); i++) vec->push_back(string[i]);
-    vec->push_back('\r');
-    vec->push_back('\n');
-
-    AndroidNMEAEvent Nevent(wxEVT_ANDROID_NMEA_RAW, 0);
-    Nevent.SetPayload(buffer);
-    consumer->AddPendingEvent(Nevent);
-  }
-  return 62;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onConfigChange(
-    JNIEnv *env, jobject obj, int orientation) {
-  g_orientation = orientation;
-  qDebug() << "onConfigChange";
-
-  wxLogMessage(_T("onConfigChange"));
-  GetAndroidDisplaySize();
-
-  wxSize new_size = getAndroidDisplayDimensions();
-  qDebug() << "NewSize: " << new_size.x << new_size.y;
-  config_size = new_size;
-
-  //         wxCommandEvent evts(wxEVT_COMMAND_MENU_SELECTED);
-  //         evts.SetId( ID_CMD_STOP_RESIZE );
-  //             g_androidUtilHandler->AddPendingEvent(evts);
-
+JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onScreenResized(
+    JNIEnv *env, jobject obj, int width, int height, int toolbarHeight) {
+  config_size = wxSize(width, height - toolbarHeight);
   if (g_androidUtilHandler) {
     wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
     evt.SetId(ID_CMD_TRIGGER_RESIZE);
@@ -1409,37 +1629,10 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onConfigChange(
 }
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onMouseWheel(JNIEnv *env,
-                                                                   jobject obj,
-                                                                   int dir) {
-  wxMouseEvent evt(wxEVT_MOUSEWHEEL);
-  evt.m_wheelRotation = dir;
-
-  if (gFrame->GetPrimaryCanvas()) {
-    gFrame->GetPrimaryCanvas()->GetEventHandler()->AddPendingEvent(evt);
-  }
-
-  return 77;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onMenuKey(JNIEnv *env,
-                                                                jobject obj) {
-  //         if(g_MainToolbar){
-  //             g_MainToolbar->Show( !g_MainToolbar->IsShown() );
-  //         }
-
-  return 88;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStop(JNIEnv *env,
-                                                             jobject obj) {
+void androidOnStop() {
   qDebug() << "onStop";
   wxLogMessage(_T("onStop"));
+  if (g_isTerminating) return;
 
   //  App may be summarily killed after this point due to OOM condition.
   //  So we need to persist some dynamic data.
@@ -1451,10 +1644,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStop(JNIEnv *env,
   }
 
   g_running = false;
-
-  qDebug() << "onStop return 98";
-  return 98;
-}
+  g_bSuspended = true;
 }
 
 extern "C" {
@@ -1479,46 +1669,24 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_cleanExit(JNIEnv *env,
 }
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onStart(JNIEnv *env,
-                                                              jobject obj) {
+void androidOnStart() {
   qDebug() << "onStart";
   wxLogMessage(_T("onStart"));
-
-  if (g_bstress1) ShowNavWarning();
+  g_bSuspended = false;
 
   g_running = true;
-
-  return 99;
-}
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onPause(JNIEnv *env,
-                                                              jobject obj) {
+void androidOnPause() {
   qDebug() << "onPause";
   wxLogMessage(_T("onPause"));
-  g_bSleep = true;
-
-  callActivityMethod_is("setTrackContinuous", (int)g_btrackContinuous);
-
-  if (!g_btrackContinuous) androidGPSService(GPS_OFF);
-
-  return 97;
-}
+  if (g_isTerminating) return;
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onResume(JNIEnv *env,
-                                                               jobject obj) {
+void androidOnResume() {
   qDebug() << "onResume";
   wxLogMessage(_T("onResume"));
-
-  int ret = 96;
-
-  g_bSleep = false;
-
-  if (bGPSEnabled) androidGPSService(GPS_ON);
+  return;
 
   wxCommandEvent evt0(wxEVT_COMMAND_MENU_SELECTED);
   evt0.SetId(ID_CMD_CLOSE_ALL_DIALOGS);
@@ -1565,27 +1733,19 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onResume(JNIEnv *env,
       }
     }
   }
-
-  return ret;
-}
 }
 
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onDestroy(JNIEnv *env,
-                                                                jobject obj) {
+void androidOnDestroy() {
   qDebug() << "onDestroy";
   wxLogMessage(_T("onDestroy"));
-
-  if (pConfig) {
-    //  Persist the config file, especially to capture the viewport
-    //  location,scale, locale etc.
-    pConfig->UpdateSettings();
-  }
+  if (g_isTerminating) return;
 
   g_running = false;
-
-  return 98;
 }
+
+void androidSetGuiScaleFactor(double scale) {
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SET_GUI_SCALE_FACTOR", "scale", scale));
 }
 
 extern "C" {
@@ -1640,129 +1800,6 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_invokeCmdEventCmdString(
 }
 
 extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_invokeMenuItem(
-    JNIEnv *env, jobject obj, int item) {
-  if (!gFrame)  // App Frame not yet set up, on slow devices
-    return 71;
-
-  wxString msg1;
-  msg1.Printf(_T("invokeMenuItem: %d"), item);
-  wxLogMessage(msg1);
-
-  // If in Route Create, disable all other menu items
-  if (gFrame && (gFrame->GetFocusCanvas()->m_routeState > 1) &&
-      (OCPN_ACTION_ROUTE != item)) {
-    wxLogMessage(_T("invokeMenuItem A"));
-    return 72;
-  }
-
-  wxLogMessage(_T("invokeMenuItem B"));
-
-  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-
-  switch (item) {
-    case OCPN_ACTION_FOLLOW:
-      evt.SetId(ID_MENU_NAV_FOLLOW);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ROUTE:
-      evt.SetId(ID_MENU_ROUTE_NEW);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_RMD:
-      evt.SetId(ID_MENU_ROUTE_MANAGER);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_SETTINGS_BASIC:
-      evt.SetId(ID_MENU_SETTINGS_BASIC);
-      wxLogMessage(_T("invokeMenuItem OCPN_ACTION_SETTINGS_BASIC"));
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_TRACK_TOGGLE:
-      evt.SetId(ID_MENU_NAV_TRACK);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_MOB:
-      evt.SetId(ID_MENU_MARK_MOB);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_TIDES_TOGGLE:
-      evt.SetId(ID_MENU_SHOW_TIDES);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_CURRENTS_TOGGLE:
-      evt.SetId(ID_MENU_SHOW_CURRENTS);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ENCTEXT_TOGGLE:
-      evt.SetId(ID_MENU_ENC_TEXT);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ENCSOUNDINGS_TOGGLE:
-      evt.SetId(ID_MENU_ENC_SOUNDINGS);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    case OCPN_ACTION_ENCLIGHTS_TOGGLE:
-      evt.SetId(ID_MENU_ENC_LIGHTS);
-      gFrame->GetEventHandler()->AddPendingEvent(evt);
-      break;
-
-    default:
-      break;
-  }
-
-  return 73;
-}
-}
-
-extern "C" {
-JNIEXPORT jstring JNICALL
-Java_org_opencpn_OCPNNativeLib_getVPCorners(JNIEnv *env, jobject obj) {
-  //        qDebug() << "getVPCorners";
-
-  wxString s;
-
-  if (gFrame->GetPrimaryCanvas()) {
-    LLBBox vbox;
-    vbox = gFrame->GetPrimaryCanvas()->GetVP().GetBBox();
-    s.Printf(_T("%g;%g;%g;%g;"), vbox.GetMaxLat(), vbox.GetMaxLon(),
-             vbox.GetMinLat(), vbox.GetMinLon());
-  }
-
-  jstring ret = (env)->NewStringUTF(s.c_str());
-
-  return ret;
-}
-}
-
-extern "C" {
-JNIEXPORT jstring JNICALL Java_org_opencpn_OCPNNativeLib_getVPS(JNIEnv *env,
-                                                                jobject obj) {
-  wxString s;
-
-  if (gFrame->GetPrimaryCanvas()) {
-    ViewPort vp = gFrame->GetPrimaryCanvas()->GetVP();
-    s.Printf(_T("%g;%g;%g;%g;%g;"), vp.clat, vp.clon, vp.view_scale_ppm, gLat,
-             gLon);
-  }
-
-  jstring ret = (env)->NewStringUTF(s.c_str());
-
-  return ret;
-}
-}
-
-extern "C" {
 JNIEXPORT int JNICALL Java_org_opencpn_OCPNNativeLib_getTLWCount(JNIEnv *env,
                                                                  jobject obj) {
   int ret = 0;
@@ -1776,35 +1813,9 @@ JNIEXPORT int JNICALL Java_org_opencpn_OCPNNativeLib_getTLWCount(JNIEnv *env,
 }
 }
 
-extern "C" {
-JNIEXPORT int JNICALL Java_org_opencpn_OCPNNativeLib_notifyFullscreenChange(
-    JNIEnv *env, jobject obj, bool bFull) {
-  g_bFullscreen = bFull;
-  return 1;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_setDownloadStatus(
-    JNIEnv *env, jobject obj, int status, jstring url) {
-  //        qDebug() << "setDownloadStatus";
-
-  const char *sparm;
-  wxString wx_sparm;
-  JNIEnv *jenv;
-
-  if (!java_vm) return 74;
-
-  //  Need a Java environment to decode the string parameter
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    sparm = (jenv)->GetStringUTFChars(url, NULL);
-    wx_sparm = wxString(sparm, wxConvUTF8);
-  }
-
-  if (s_bdownloading && wx_sparm.IsSameAs(s_requested_url)) {
-    //            qDebug() << "Maybe mine...";
+void setDownloadStatus(int status, std::string url) {
+  wxString surl = wxString(url.c_str());
+  if (s_bdownloading && surl.IsSameAs(s_requested_url)) {
     //  We simply pass the event on to the core download manager methods,
     //  with parameters crafted to the event
     OCPN_downloadEvent ev(wxEVT_DOWNLOAD_EVENT, 0);
@@ -1839,50 +1850,22 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_setDownloadStatus(
       s_download_evHandler->AddPendingEvent(ev);
     }
   }
-
-  return 77;
-}
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_sendPluginMessage(
-    JNIEnv *env, jobject obj, jstring msgID, jstring msg) {
-  const char *sparm;
-  wxString MsgID;
-  wxString Msg;
-  JNIEnv *jenv;
-
-  if (!java_vm) return 79;
-
-  //  Need a Java environment to decode the string parameter
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    sparm = (jenv)->GetStringUTFChars(msgID, NULL);
-    MsgID = wxString(sparm, wxConvUTF8);
-
-    sparm = (jenv)->GetStringUTFChars(msg, NULL);
-    Msg = wxString(sparm, wxConvUTF8);
-  }
-
-  SendPluginMessage(MsgID, Msg);
-
-  return 74;
-}
 }
 
 wxString androidGetAndroidSystemLocale() {
-  return callActivityMethod_vs("getAndroidLocaleString");
+  return AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_LOCALE_STRING"));
 }
 
 bool androidGetFullscreen() {
-  wxString s = callActivityMethod_vs("getFullscreen");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_FULL_SCREEN"));
 
-  return s == _T("YES");
+  return result == _T("YES");
 }
 
 bool androidSetFullscreen(bool bFull) {
-  callActivityMethod_is("setFullscreen", (int)bFull);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SET_FULL_SCREEN", "parameter", (int)bFull));
 
   return true;
 }
@@ -1902,7 +1885,8 @@ void androidRestoreFullScreen() {
 }
 
 int androidGetScreenOrientation() {
-  wxString s = callActivityMethod_vs("getScreenOrientation");
+  wxString s = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "GET_SCREEN_ORIENTATION"));
   long result = -1;
   s.ToLong(&result);
   return result;
@@ -1910,36 +1894,49 @@ int androidGetScreenOrientation() {
 
 void androidLaunchHelpView() {
   qDebug() << "androidLaunchHelpView ";
-  wxString val = callActivityMethod_vs("isHelpAvailable");
+  wxString val =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "IS_HELP_AVAIL"));
+
   if (val.IsSameAs(_T("YES"))) {
-    callActivityMethod_vs("launchHelpBook");
+    wxString result =
+        AndroidBridge::GetInstance().Call(MakeCommand(0, "LAUNCH_HELPBOOK"));
+
   } else {
     wxString msg =
         _("OpenCPN Help is not installed.\nWould you like to install from "
           "Google PlayStore now?");
-    if (androidShowSimpleYesNoDialog(_T("OpenCPN"), msg))
+    if (androidShowSimpleYesNoDialog("OpenCPN", msg.ToStdString()))
       androidInstallPlaystoreHelp();
   }
 }
 
 void androidLaunchBrowser(wxString URL) {
   qDebug() << "androidLaunchBrowser";
-  callActivityMethod_ss("launchWebView", URL);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "LAUNCH_WEB_VIEW", "sparameter", URL));
 }
 
 void androidDisplayTimedToast(wxString message, int timeMillisec) {
   callActivityMethod_ssi("showTimedToast", message, timeMillisec);
 }
 
-void androidCancelTimedToast() { callActivityMethod_vs("cancelTimedToast"); }
-
-void androidDisplayToast(wxString message) {
-  callActivityMethod_ss("showToast", message);
+void androidCancelTimedToast() {
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "CANCEL_TIMED_TOAST"));
 }
 
-void androidEnableRotation(void) { callActivityMethod_vs("EnableRotation"); }
+void androidDisplayToast(wxString message) {
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SHOW_TOAST", "sparameter", message));
+}
 
-void androidDisableRotation(void) { callActivityMethod_vs("DisableRotation"); }
+void androidEnableRotation(void) {
+  AndroidBridge::GetInstance().Call(MakeCommand(0, "ENABLE_ROTATION"));
+}
+
+void androidDisableRotation(void) {
+  AndroidBridge::GetInstance().Call(MakeCommand(0, "DISABLE_ROTATION"));
+}
 
 bool androidShowDisclaimer(wxString title, wxString msg) {
   if (!java_vm) return true;
@@ -1947,12 +1944,21 @@ bool androidShowDisclaimer(wxString title, wxString msg) {
   if (CheckPendingJNIException()) return false;
 
   wxString return_string;
+  QAndroidJniObject activity = QtAndroid::androidActivity();
+
+  if (!activity.isValid()) {
+    qWarning("Failed to get Android activity");
+    return "NOK";
+  }
+
+#if 0
   QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
       "org/qtproject/qt5/android/QtNative", "activity",
       "()Landroid/app/Activity;");
   if (CheckPendingJNIException()) return false;
 
   if (!activity.isValid()) return false;
+#endif
 
   JNIEnv *jenv;
 
@@ -1985,89 +1991,166 @@ bool androidShowDisclaimer(wxString title, wxString msg) {
   return (return_string == _T("OK"));
 }
 
-bool androidShowSimpleOKDialog(std::string title, std::string msg) {
-  if (!java_vm) return true;
+int androidShowSimpleOKDialog_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
 
-  if (CheckPendingJNIException()) return false;
+  // Tenative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
 
-  wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return false;
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
 
-  if (!activity.isValid()) return false;
-
-  JNIEnv *jenv;
-
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) return false;
-
-  jstring p1 = (jenv)->NewStringUTF(title.c_str());
-
-  jstring p2 = (jenv)->NewStringUTF(msg.c_str());
-
-  QAndroidJniObject data = activity.callObjectMethod(
-      "simpleOKDialog",
-      "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", p1, p2);
-
-  (jenv)->DeleteLocalRef(p1);
-  (jenv)->DeleteLocalRef(p2);
-
-  if (CheckPendingJNIException()) return false;
-
-  jstring s = data.object<jstring>();
-
-  if ((jenv)->GetStringLength(s)) {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
   }
 
-  return (return_string == _T("OK"));
+  if (eventName == "simpleOKDialogResponse") {
+    if (action == "response") {
+      // Normal, good result
+      std::string response = msg.value("response", "");
+      it->second.result = response;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
 }
 
-bool androidShowSimpleYesNoDialog(wxString title, wxString msg) {
-  if (!java_vm) return false;
+bool androidShowSimpleOKDialog(std::string title, std::string msg) {
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidShowSimpleOKDialog_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
 
-  if (CheckPendingJNIException()) return false;
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
 
-  wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return false;
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "DO_SIMPLE_OK_DIALOG", "title", title, "message", msg));
+  if (!jni_result.StartsWith("OK")) return false;  // Java Error
 
-  if (!activity.isValid()) return false;
+  // Set up the async results polling
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
 
-  JNIEnv *jenv;
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
 
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) return false;
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
 
-  wxCharBuffer p1b = title.ToUTF8();
-  jstring p1 = (jenv)->NewStringUTF(p1b.data());
-
-  // Convert for wxString-UTF8  to jstring-UTF16
-  wxWCharBuffer b = msg.wc_str();
-  jstring p2 = (jenv)->NewString((jchar *)b.data(), msg.Len() * 2);
-
-  QAndroidJniObject data = activity.callObjectMethod(
-      "simpleYesNoDialog",
-      "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", p1, p2);
-
-  (jenv)->DeleteLocalRef(p1);
-  (jenv)->DeleteLocalRef(p2);
-
-  if (CheckPendingJNIException()) return false;
-
-  jstring s = data.object<jstring>();
-
-  if ((jenv)->GetStringLength(s)) {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
 
-  return (return_string == _T("YES"));
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Good result
+  wxString result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return result.StartsWith("OK");
+}
+
+int androidShowSimpleYesNoDialog_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tenative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "simpleYesNoDialogResponse") {
+    if (action == "response") {
+      // Normal, good result
+      std::string response = msg.value("response", "");
+      it->second.result = response;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+bool androidShowSimpleYesNoDialog(std::string title, std::string msg) {
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidShowSimpleYesNoDialog_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
+      seq, "DO_SIMPLE_YESNO_DIALOG", "title", title, "message", msg));
+  if (!jni_result.StartsWith("OK")) return false;  // Java Error
+
+  // Set up the async results polling
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return false;
+  }
+
+  // Good result
+  wxString result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return result.StartsWith("Yes");
 }
 
 bool androidCheckSAFPermission(wxString docID) {
@@ -2161,43 +2244,19 @@ void AndroidExportSAF(wxWindow *parent, wxString export_file_name) {
 
 bool androidInstallPlaystoreHelp() {
   qDebug() << "androidInstallPlaystoreHelp";
-  //  return false;
 
-  if (!java_vm) return false;
-  if (CheckPendingJNIException()) return false;
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "INSTALL_PLAYSTORE_HELP"));
 
-  wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return false;
-
-  if (!activity.isValid()) return false;
-
-  JNIEnv *jenv;
-
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) return false;
-
-  QAndroidJniObject data =
-      activity.callObjectMethod("installPlaystoreHelp", "()Ljava/lang/String;");
-
-  if (CheckPendingJNIException()) return false;
-
-  jstring s = data.object<jstring>();
-
-  if ((jenv)->GetStringLength(s)) {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  return (return_string == _T("OK"));
+  return jni_result.StartsWith("OK");
 }
 
 int androidGetTZOffsetMins() {
   // Get the TZ offset (from UTC) of the local machine, in minutes.  Includes
   // DST, if applicable
-  wxString result = callActivityMethod_vs("getAndroidTZOffsetMinutes");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_TZ_OFFSET"));
+
   qDebug() << "androidGetTZOffsetMins result: " << result.mb_str();
   long value = 0;
   result.ToLong(&value);
@@ -2207,8 +2266,10 @@ int androidGetTZOffsetMins() {
 extern PlatSpec android_plat_spc;
 
 wxString androidGetDeviceInfo() {
-  if (!g_deviceInfo.Length())
-    g_deviceInfo = callActivityMethod_vs("getDeviceInfo");
+  if (!g_deviceInfo.Length()) {
+    g_deviceInfo =
+        AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DEVICE_INFO"));
+  }
 
   wxStringTokenizer tkz(g_deviceInfo, _T("\n"));
   while (tkz.HasMoreTokens()) {
@@ -2330,35 +2391,39 @@ androidGetCacheDir()  // Used for raster_texture_cache, mmsitoname.csv, etc
  * This directory can better be thought as media/shared storage.
  * It is a filesystem that can hold a relatively large amount of data
  * and that is shared across all applications (does not enforce permissions).
- * Traditionally this is an SD card, but it may also be implemented as built-in
- * storage in a device that is distinct from the protected internal storage and
- * can be mounted as a filesystem on a computer.
+ * Traditionally this is an SD card, but it may also be implemented as
+ * built-in storage in a device that is distinct from the protected internal
+ * storage and can be mounted as a filesystem on a computer.
  */
 
 wxString androidGetExtStorageDir()  // Used for Chart storage, typically
 {
-  if (g_Android_SDK_Version >= 30)
+  if (g_Android_SDK_Version >= 29)
     return g_androidExtFilesDir;  // Scoped storage model
   else
     return g_androidExtStorageDir;
 }
 
-extern void androidSetRouteAnnunciator(bool viz) {
-  callActivityMethod_is("setRouteAnnunciator", viz ? 1 : 0);
+extern void androidSetRouteAnnunciator(bool active) {
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SET_ROUTE_ACTIVE", "parameter", (int)active));
 }
 
 extern void androidSetFollowTool(int state, bool forceUpdate) {
-  //    qDebug() << "setFollowIconState" << bactive;
-
   if ((g_follow_state != state) || forceUpdate)
-    callActivityMethod_is("setFollowIconState", state);
+    AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "SET_FOLLOW_ICON_STATE", "icon_state", state));
 
   g_follow_state = state;
 }
 
 extern void androidSetTrackTool(bool bactive) {
-  if (g_track_active != bactive)
-    callActivityMethod_is("setTrackIconState", bactive ? 1 : 0);
+  if (g_track_active != bactive) {
+    int val = 0;
+    if (bactive) val = 1;
+    AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "SET_TRACKING_ICON_STATE", "icon_state", val));
+  }
 
   g_track_active = bactive;
 }
@@ -2374,14 +2439,17 @@ void androidSetChartTypeMaskSel(int mask, wxString &indicator) {
 
   if ((g_mask != mask) || (g_sel != sel)) {
     //        qDebug() << "androidSetChartTypeMaskSel" << mask << sel;
-    callActivityMethod_iis("configureNavSpinnerTS", mask, sel);
+
+    // TODO Implement this
+    // callActivityMethod_iis("configureNavSpinnerTS", mask, sel);
     g_mask = mask;
     g_sel = sel;
   }
 }
 
 void androidEnableBackButton(bool benable) {
-  callActivityMethod_is("setBackButtonState", benable ? 1 : 0);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "ENABLE_BACK_BUTTON", "parameter", (int)benable));
   g_backEnabled = benable;
 }
 
@@ -2390,18 +2458,16 @@ void androidEnableBackButtonCheck(bool benable) {
 }
 
 void androidEnableOptionItems(bool benable) {
-  callActivityMethod_is("enableOptionItemAction", benable ? 1 : 0);
-}
-
-void androidEnableMulticast(bool benable) {
-  callActivityMethod_is("enableMulticast", benable ? 1 : 0);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "ENABLE_ACTIONBAR", "parameter", (int)benable));
 }
 
 void androidLastCall(void) {
   CheckMigrateCharts();
   DoImportGPX();
 
-  callActivityMethod_is("lastCallOnInit", 1);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "LAST_CALL_INIT", "parameter", 0));
 }
 
 bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
@@ -2410,75 +2476,12 @@ bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
   if (mem_total) *mem_total = s_androidMemTotal * 1024;
   if (mem_used) *mem_used = s_androidMemUsed * 1024;
   return true;
-
-#if 0
-
-    //  Get a reference to the running native activity
-    QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod("org/qtproject/qt5/android/QtNative",
-                                                                           "activity", "()Landroid/app/Activity;");
-
-    if ( !activity.isValid() ){
-        qDebug() << "Activity is not valid";
-        return false;
-    }
-
-    unsigned long android_processID = wxGetProcessId();
-
-    //  Call the desired method
-    QAndroidJniObject data = activity.callObjectMethod("getMemInfo", "(I)Ljava/lang/String;", (int)android_processID);
-
-//    wxString return_string;
-    jstring s = data.object<jstring>();
-
-    int mu = 50;
-    //  Need a Java environment to decode the resulting string
-    if (java_vm->GetEnv( (void **) &jenv, JNI_VERSION_1_6) != JNI_OK) {
-        qDebug() << "GetEnv failed.";
-    }
-    else {
-        const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-        mu = atoi(ret_string);
-
-    }
-
-    if(mem_used)
-        *mem_used = mu;
-
-
-    return true;
-#endif
 }
 
 double GetAndroidDisplaySize() {
-  double ret = 200.;  // sane default
-
-  if (!java_vm) return ret;
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return false;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("getDisplayMetrics", "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  JNIEnv *jenv;
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
+  double ret = 71.;  // sane default
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DISPLAY_METRICS"));
 
   //  Return string may have commas instead of periods, if using Euro locale
   //  We just fix it here...
@@ -2546,19 +2549,22 @@ double GetAndroidDisplaySize() {
     double ret_bad = ret;
     ret = 100;
     msg.Printf(
-        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_SMALL: %g  ldpi: ")
+        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_SMALL: %g  ")
+        _T("ldpi: ")
         _T("%g  density: %g correctedsize: %g "),
         ret_bad, ldpi, density, ret);
   } else if (ret > 400) {  // Too large
     double ret_bad = ret;
     ret = 400;
     msg.Printf(
-        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_LARGE: %g  ldpi: ")
+        _T("WARNING: Android Auto Display Size OVERRIDE_TOO_LARGE: %g  ")
+        _T("ldpi: ")
         _T("%g  density: %g corrected size: %g"),
         ret_bad, ldpi, density, ret);
   } else {
     msg.Printf(
-        _T("Android Auto Display Size (mm, est.): %g   ldpi: %g  density: %g"),
+        _T("Android Auto Display Size (mm, est.): %g   ldpi: %g  density: ")
+        _T("%g"),
         ret, ldpi, density);
   }
 
@@ -2567,18 +2573,16 @@ double GetAndroidDisplaySize() {
   g_androidDensity = density;
   g_ActionBarHeight = wxMax(abh, 50);
 
-  // qDebug() << "GetAndroidDisplaySize" << ldpi << g_androidDPmm;
-
   return ret;
 }
 
 int getAndroidActionBarHeight() { return g_ActionBarHeight; }
 
 double getAndroidDPmm() {
+  if (g_androidDPmm > 0.01) return g_androidDPmm;
+
   // Returns an estimate based on the pixel density reported
   GetAndroidDisplaySize();
-
-  // qDebug() << "getAndroidDPmm" << g_androidDPmm;
 
   // User override?
   if (g_config_display_size_manual && (g_config_display_size_mm[0] > 0)) {
@@ -2615,67 +2619,68 @@ double getAndroidDisplayDensity() {
 wxSize getAndroidDisplayDimensions(void) {
   wxSize sz_ret = ::wxGetDisplaySize();  // default, probably reasonable, but
                                          // maybe not accurate
-  if (!java_vm) return sz_ret;
-
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return sz_ret;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("getDisplayMetrics", "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  //  Need a Java environment to decode the resulting string
-  JNIEnv *jenv;
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  // 167.802994;1.000000;160;1024;527;1024;552;1024;552;56
-  long NavBarHeight = 0;
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DISPLAY_METRICS"));
 
   wxStringTokenizer tk(return_string, _T(";"));
   if (tk.HasMoreTokens()) {
+    wxSize sz_calc = sz_ret;
+
     wxString token = tk.GetNextToken();  // xdpi
     token = tk.GetNextToken();           // density
     token = tk.GetNextToken();           // densityDPI
 
+    int qtv_x = 400;
+    token = tk.GetNextToken();
+    long aq = 1000;
+    if (token.ToLong(&aq)) qtv_x = aq;
+
+    int qtv_y = 400;
+    token = tk.GetNextToken();
+    long bq = 1000;
+    if (token.ToLong(&bq)) qtv_y = bq;
+
     token = tk.GetNextToken();
     long a = 1000;
-    if (token.ToLong(&a)) sz_ret.x = a;
+    if (token.ToLong(&a)) sz_calc.x = a;
 
     token = tk.GetNextToken();
     long b = 1000;
-    if (token.ToLong(&b)) sz_ret.y = b;
-    token = tk.GetNextToken();
-    token = tk.GetNextToken();
+    if (token.ToLong(&b)) sz_calc.y = b;
 
     token = tk.GetNextToken();
     token = tk.GetNextToken();
 
-    long abh = 0;
-    token = tk.GetNextToken();  //  ActionBar height, if shown
-    if (token.ToLong(&abh)) sz_ret.y -= abh;
-    token = tk.GetNextToken();  //  text size, float
-    token = tk.GetNextToken();  //  NavBarHeight
-    token.ToLong(&NavBarHeight);
-  }
+    token = tk.GetNextToken();  //  ActionBar height, etc
+    token = tk.GetNextToken();
+    token = tk.GetNextToken();
 
-  // Account for physical Nav buttons, hacking Java insets logic
-  if (g_detect_SMT63x) {
-    if (sz_ret.x > sz_ret.y)  // only in Landscape orientation.
-      sz_ret.y += NavBarHeight;
+    token = tk.GetNextToken();  // insets left
+
+    int insets_right = 0;
+    token = tk.GetNextToken();
+    long cr = 100;
+    if (token.ToLong(&cr)) insets_right = cr;
+
+    int insets_top = 0;
+    token = tk.GetNextToken();
+    long c = 100;
+    if (token.ToLong(&c)) insets_top = c;
+
+    int insets_bottom = 0;
+    token = tk.GetNextToken();
+    long d = 100;
+    if (token.ToLong(&d)) insets_bottom = d;
+
+    // sz_calc.y = 1906; //pixel8
+    // sz_calc.y = 2076; //Samsung
+
+    // In edge-to-edge mode, qtView extends behind the Android navigation bar.
+    // The navigation-bar inset is therefore part of qtView's measured height,
+    // but is not usable by the wx application frame.
+    sz_calc.y = qtv_y - insets_bottom;
+    sz_calc.x = qtv_x - insets_right;
+    sz_ret = sz_calc;
   }
 
   // qDebug() << "getAndroidDisplayDimensions" << sz_ret.x << sz_ret.y;
@@ -2692,7 +2697,7 @@ void androidConfirmSizeCorrection() {
   qDebug() << "Confirming" << targetSize.y << config_size.y;
   if (config_size != targetSize) {
     qDebug() << "Correcting";
-    gFrame->SetSize(targetSize);
+    // gFrame->SetSize(targetSize);
     config_size = targetSize;
   }
 }
@@ -2720,110 +2725,32 @@ void androidForceFullRepaint(bool b_skipConfirm) {
 
 void androidShowBusyIcon() {
   if (b_androidBusyShown) return;
-  if (!java_vm) return;
-
-  // qDebug() << "ShowBusy";
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("showBusyCircle", "()Ljava/lang/String;");
-
+  qDebug() << "ShowBusy";
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SHOW_BUSY_ICON", "enable", TRUE));
   b_androidBusyShown = true;
 }
 
 void androidHideBusyIcon() {
   if (!b_androidBusyShown) return;
-  if (!java_vm) return;
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("hideBusyCircle", "()Ljava/lang/String;");
-
+  qDebug() << "HideBusy";
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SHOW_BUSY_ICON", "enable", FALSE));
   b_androidBusyShown = false;
 }
 
 int androidGetVersionCode() {
-  if (!java_vm) return -1;
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_VERSION_CODE"));
 
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return false;
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data = activity.callObjectMethod("getAndroidVersionCode",
-                                                     "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  JNIEnv *jenv;
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  long rv;
+  long rv = 0;
   return_string.ToLong(&rv);
-
   return rv;
 }
 
 wxString androidGetVersionName() {
-  if (!java_vm) return "";
-
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return _T("ERROR");
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data = activity.callObjectMethod("getAndroidVersionName",
-                                                     "()Ljava/lang/String;");
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  JNIEnv *jenv;
-  //  Need a Java environment to decode the resulting string
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
+  wxString return_string =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_VERSION_NAME"));
 
   return return_string;
 }
@@ -2925,8 +2852,12 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
     wxString token = tk.GetNextToken();
     if (token.Length()) {
       token.Trim();
-      wxString partial_result = callActivityMethod_ssi(
-          "getLocalizedDateTime", "$" + token, epoch_seconds);
+      std::string sformat = "$" + token.ToStdString();
+
+      wxString partial_result = AndroidBridge::GetInstance().Call(
+          MakeCommand(0, "GET_LOCALIZED_DATE_TIME", "format", sformat, "epoch",
+                      epoch_seconds));
+
       if (partial_result.Length()) {
         if (!formattedDate.IsEmpty()) formattedDate += "  ";
         formattedDate += partial_result;
@@ -2942,66 +2873,14 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
 }
 
 wxString androidGPSService(int parm) {
-  if (!java_vm) return "NOK";
-
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return _T("Activity is not valid");
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data = activity.callObjectMethod(
-      "queryGPSServer", "(I)Ljava/lang/String;", parm);
-
-  wxString return_string;
-  jstring s = data.object<jstring>();
-
-  if (s == NULL) return return_string;
-
-  //  Need a Java environment to decode the resulting string
-  JNIEnv *jenv;
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
-  }
-
-  return return_string;
+  wxString query_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "QUERY_GPS_SERVICE", "query_code", parm));
+  return query_result;
 }
 
 bool androidDeviceHasBlueTooth() {
-  if (!java_vm) return false;
-
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return _T("Activity is not valid");
-  }
-
-  //  Call the desired method
-  QAndroidJniObject data =
-      activity.callObjectMethod("hasBluetooth", "(I)Ljava/lang/String;", 0);
-
-  wxString query;
-  jstring s = data.object<jstring>();
-
-  //  Need a Java environment to decode the resulting string
-  JNIEnv *jenv;
-  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
-  } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    query = wxString(ret_string, wxConvUTF8);
-  }
-
+  wxString query =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "DEVICE_HAS_BLUETOOTH"));
   bool result = query.Upper().IsSameAs(_T("YES"));
 
   if (result) {
@@ -3016,14 +2895,14 @@ bool androidDeviceHasBlueTooth() {
 }
 
 bool androidStartBluetoothScan() {
-  wxString result = callActivityMethod_is("startBlueToothScan", 0);
-
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "START_BT_SCAN", "parameter", 0));
   return true;
 }
 
 bool androidStopBluetoothScan() {
-  wxString result = callActivityMethod_is("stopBlueToothScan", 0);
-
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "STOP_BT_SCAN", "parameter", 0));
   return true;
 }
 
@@ -3034,7 +2913,8 @@ bool androidStartBT(wxEvtHandler *consumer, wxString mac_address) {
       wxNOT_FOUND)  //  does not look like a mac address
     return false;
 
-  wxString result = callActivityMethod_ss("startBTService", mac_address);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "START_BT_SERVICE", "sparameter", mac_address));
 
   return true;
 }
@@ -3044,15 +2924,16 @@ bool androidStopBT() {
 
   s_pAndroidBTNMEAMessageConsumer = NULL;
 
-  wxString result = callActivityMethod_is("stopBTService", 0);
-
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "STOP_BT_SERVICE", "parameter", 0));
   return true;
 }
 
 wxArrayString androidGetBluetoothScanResults() {
   wxArrayString ret_array;
 
-  wxString result = callActivityMethod_is("getBlueToothScanResults", 0);
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "GET_BT_SCAN_RESULT", "parameter", 0));
 
   wxStringTokenizer tk(result, _T(";"));
   while (tk.HasMoreTokens()) {
@@ -3066,33 +2947,35 @@ wxArrayString androidGetBluetoothScanResults() {
 }
 
 bool androidSendBTMessage(wxString &payload) {
-  wxString result = callActivityMethod_ss("sendBTMessage", payload);
-
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SEND_BT_MESSAGE", "sparameter", payload));
   return true;
 }
 
 bool androidCheckOnline() {
-  wxString val = callActivityMethod_vs("isNetworkAvailable");
+  wxString val =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "IS_NET_AVAIL"));
   return val.IsSameAs(_T("YES"));
 }
 
 wxArrayString *androidGetSerialPortsArray(void) {
   wxArrayString *pret_array = new wxArrayString;
-  wxString result = callActivityMethod_is("scanSerialPorts", 0);
+
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SCAN_SERIAL_PORTS", "parameter", 0));
 
   wxStringTokenizer tk(result, _T(";"));
   while (tk.HasMoreTokens()) {
     wxString token = tk.GetNextToken();
     pret_array->Add(token);
   }
-
   return pret_array;
 }
 
 bool androidStartUSBSerial(wxString &portname, wxString baudRate,
                            SendMsgFunc send_msg_func) {
-  wxString result =
-      callActivityMethod_s2s("startSerialPort", portname, baudRate);
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "START_SERIAL_PORT", "portname", portname, "baudrate", baudRate));
 
   s_send_msg_func = send_msg_func;
 
@@ -3106,15 +2989,18 @@ bool androidStopUSBSerial(wxString &portname) {
   //  So no need here.
   //  In fact, stopSerialPort() causes an occasional error when closing app.
   //  Dunno why, difficult to debug.
-  if (!b_inCloseWindow)
-    wxString result = callActivityMethod_ss("stopSerialPort", portname);
+  if (!b_inCloseWindow) {
+    AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "STOP_SERIAL_PORT", "sparameter", portname));
+  }
 
   return true;
 }
 
 bool androidWriteSerial(wxString &portname, wxString &message) {
-  wxString result =
-      callActivityMethod_s2s("writeSerialPort", portname, message);
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "WRITE_SERIAL_PORT", "portname", portname, "message", message));
+
   return true;
 }
 
@@ -3132,13 +3018,13 @@ std::atomic<bool> AndroidFileDialog::g_done(false);
 std::string AndroidFileDialog::g_result;
 
 // Synchronous wxWidgets-style file dialog
-std::string AndroidFileDialog::Show(const std::string &startDir, bool dir_mode,
+std::string AndroidFileDialog::Show(const std::string &startDir,
                                     bool allowCreate = true) {
   g_done = false;
   g_result.clear();
 
   // Call Java dialog (Java handles runOnUiThread internally)
-  showDialogJNI(startDir, dir_mode, allowCreate);
+  showDialogJNI(startDir, allowCreate);
 
   // Spin loop to emulate synchronous dialog
   auto start = std::chrono::steady_clock::now();
@@ -3159,7 +3045,19 @@ void AndroidFileDialog::CallbackFromJava(const std::string &path) {
   g_done.store(true, std::memory_order_release);
 }
 
-void AndroidFileDialog::DismissImeBeforeFileDialog(QAndroidJniObject activity) {
+void AndroidFileDialog::showDialogJNI(const std::string &startDir,
+                                      bool allowCreate) {
+  QAndroidJniEnvironment env;
+
+  // Obtain Qt Android Activity
+  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
+      "org/qtproject/qt5/android/QtNative", "activity",
+      "()Landroid/app/Activity;");
+
+  if (!activity.isValid()) return;
+
+  // --- Hide keyboard (prevents IME finishComposingText deadlock) ---
+
   QAndroidJniObject serviceName = QAndroidJniObject::getStaticObjectField(
       "android/content/Context", "INPUT_METHOD_SERVICE", "Ljava/lang/String;");
 
@@ -3181,23 +3079,6 @@ void AndroidFileDialog::DismissImeBeforeFileDialog(QAndroidJniObject activity) {
                              "(Landroid/os/IBinder;I)Z",
                              token.object<jobject>(), 0);
   }
-}
-
-void AndroidFileDialog::showDialogJNI(const std::string &startDir,
-                                      bool dir_mode, bool allowCreate) {
-  QAndroidJniEnvironment env;
-
-  // Obtain Qt Android Activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-
-  if (!activity.isValid()) return;
-
-  // Hide IME (soft keyboard) before any synchronous Android dialog.
-  // Prevents Android IME finishComposingText() callback
-  // from blocking on Qt thread while FileChooserDialog waits.
-  DismissImeBeforeFileDialog(activity);
 
   // --- Create callback proxy ---
   QAndroidJniObject callback("org/opencpn/FileDialogCallbackProxy", "()V");
@@ -3209,10 +3090,9 @@ void AndroidFileDialog::showDialogJNI(const std::string &startDir,
   QAndroidJniObject::callStaticMethod<void>(
       "org/opencpn/OCPNFileDialog", "showFileDialog",
       "(Landroid/app/Activity;Ljava/lang/String;Lorg/opencpn/"
-      "OCPNFileDialog$Callback;ZZ)V",
+      "OCPNFileDialog$Callback;Z)V",
       activity.object<jobject>(), jStartDir.object<jstring>(),
-      callback.object<jobject>(), dir_mode ? JNI_TRUE : JNI_FALSE,
-      allowCreate ? JNI_TRUE : JNI_FALSE);
+      callback.object<jobject>(), allowCreate ? JNI_TRUE : JNI_FALSE);
 
   if (env->ExceptionCheck()) {
     env->ExceptionDescribe();
@@ -3220,6 +3100,7 @@ void AndroidFileDialog::showDialogJNI(const std::string &startDir,
   }
 }
 
+//  TODO  Kill this.
 extern "C" JNIEXPORT void JNICALL
 Java_org_opencpn_FileDialogCallbackProxy_nativeFileDialogFinished(
     JNIEnv *env, jclass, jstring jPath) {
@@ -3230,6 +3111,8 @@ Java_org_opencpn_FileDialogCallbackProxy_nativeFileDialogFinished(
   AndroidFileDialog::CallbackFromJava(path);
 }
 
+/*
+<<<<<<< HEAD
 int androidFileChooser(wxString *result, const wxString &initDir,
                        const wxString &title, const wxString &suggestion,
                        const wxString &wildcard, bool dirOnly, bool addFile) {
@@ -3260,36 +3143,513 @@ int androidFileChooser(wxString *result, const wxString &initDir,
         return wxID_OK;
       }
     }
+=======
+ */
+///////////////////////////////////////////////////////////////////////////////
+int androidDomainSelect_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tentative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "fileDomainSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string domain = msg.value("domain", "");
+      it->second.result = domain;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+wxString androidFileDomainChooser(bool b_import) {
+  std::string dialog_cmd = "FILE_DOMAIN_CHOOSER";
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidDomainSelect_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "FILE_DOMAIN_CHOOSER", "IO_mode", b_import));
+  if (!jni_result.StartsWith("OK")) return "CANCEL";  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return "CANCEL";
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return "CANCEL";
+  }
+
+  // Good result
+  wxString result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return result;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+int androidPrivateFileSelect_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tenative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "privateDirSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string file_name = msg.value("dirName", "");
+      it->second.result = file_name;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+int androidFileChooser(wxString *result, const wxString &initDir,
+                       const wxString &title, const wxString &suggestion,
+                       const wxString &wildcard, bool dirOnly, bool addFile) {
+  std::string dialog_mode = "PRIVATE_DIR_CHOOSER_ASYNC";
+  std::string add_mode = "false";
+  if (!dirOnly) {
+    dialog_mode = "PRIVATE_FILE_CHOOSER_ASYNC";
+    add_mode = "false";
+    if (addFile) add_mode = "true";
+  }
+  // TODO What about GPX export to system directory?
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidPrivateFileSelect_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, dialog_mode, "initialDir", initDir.ToStdString(),
+                  "title", title.ToStdString(), "addFile", add_mode));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Good result
+  *result = wxString(state.result);
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return wxID_OK;
+}
+
+int androidExportGPX(const wxString &initDir, const wxString &title,
+                     wxString &fileGPX) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  wxString export_domain = androidFileDomainChooser(false);
+
+  if (export_domain.StartsWith("Cancel")) return wxID_CANCEL;
+  if (export_domain.StartsWith("System")) {
+    return androidExportGPXSystem(initDir, title, fileGPX);
+  } else {
+    return androidExportGPXPrivate(initDir, title, fileGPX);
+    //>>>>>>> aqt515
   }
   return wxID_CANCEL;
 }
 
-bool InvokeJNIPreferences(wxString &initial_settings) {
-  if (!java_vm) return false;
+int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
+                            wxString &fileGPX) {
+  std::string dialog_mode = "PRIVATE_DIR_CHOOSER_ASYNC";
+  std::string add_mode = "true";
 
-  bool ret = true;
-  wxCharBuffer abuf = initial_settings.ToUTF8();
-  if (!abuf.data()) return false;
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidPrivateFileSelect_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
 
-  //  Create the method parameter(s)
-  QAndroidJniObject param1 = QAndroidJniObject::fromString(abuf.data());
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
 
-  //  Get a reference to the running native activity
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
+  // Show file name in tatle bar.
+  wxFileName fn(fileGPX);
+  wxString title_plus = title;
+  title_plus += wxString(": ");
+  title_plus += fn.GetFullName();
 
-  if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return false;
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, dialog_mode, "initialDir",
+                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                  "title", title_plus.ToStdString(), "addFile", add_mode));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
 
-  //  Call the desired method
-  activity.callObjectMethod("doAndroidSettings",
-                            "(Ljava/lang/String;)Ljava/lang/String;",
-                            param1.object<jstring>());
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
 
-  return ret;
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Good result
+  wxString output_dir = wxString(state.result);
+  // Copy the file, known safe locations
+  if (wxDirExists(output_dir)) {
+    wxFileName fn(fileGPX);
+    AndroidSecureCopyFile(fileGPX, output_dir + "/" + fn.GetFullName());
+  }
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return wxID_OK;
+}
+
+int androidExportGPXSystem(const wxString &initDir, const wxString &title,
+                           wxString &fileGPX) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  //  Validate access to SAF
+  int seq = g_android_sequence++;
+
+  if (!ValidateSAFPermissions(seq)) {
+    // TODO On call back, Post a message on screen "Permissionss approved
+    return wxID_OK;
+  }
+
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidExportGPXSystem_callback;
+  seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxFileName fn(fileGPX);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
+      seq, "FILE_SAVE_AS_SAF", "initialDir", initDir.ToStdString(), "title",
+      title.ToStdString(), "suggestion", fn.GetFullName().ToStdString()));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  //  No need to spin waiting on callback.
+  //  Operation is finished by androidExportGPXSystem_callback()
+
+  // ---- cleanup ----
+  g_request_state.erase(seq);
+  return wxID_OK;
+}
+
+int androidExportGPXSystem_callback(int seq, const std::string msg_text) {
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+    return -1;
+  }
+
+  if (eventName == "safFileCreateCancelled") {
+    return 0;
+  }
+
+  if (eventName == "safFileCreateSelected") {
+    std::string uri = msg.value("uri", "");
+    if (!uri.length()) return 0;
+
+    // GPX file has been created upstream in cache directory
+    wxString source_file = androidGetCacheDir();
+    source_file += wxFileName::GetPathSeparator();
+    source_file += msg.value("filename", "");
+
+    AndroidSecureCopyFile(source_file, wxString(uri));
+    return 0;
+  }
+
+  return -1;
+}
+
+int androidImportGPX(const wxString &initDir, const wxString &title,
+                     const wxString &suggestion, const wxString &wildcard) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  wxString import_domain = androidFileDomainChooser(true);
+
+  if (import_domain.StartsWith("Cancel")) return wxID_CANCEL;
+  if (import_domain.StartsWith("System")) {
+    return androidImportGPXSystem(initDir, title, suggestion, wildcard);
+  } else {
+    return androidImportGPXPrivate(initDir, title, suggestion, wildcard);
+  }
+
+  return wxID_CANCEL;
+}
+
+int androidImportGPXPrivate(const wxString &initDir, const wxString &title,
+                            const wxString &suggestion,
+                            const wxString &wildcard) {
+  // Prepare the callback redirector and add to map
+  std::function<int(int, const std::string)> callback_func =
+      androidImportGPXPrivate_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "PRIVATE_FILE_CHOOSER_ASYNC", "initialDir",
+                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                  "title", title.ToStdString(), "addFile", "false"));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Import the file
+  wxString target_file(state.result);
+  g_request_state.erase(seq);
+
+  if (::wxFileExists(target_file)) {
+    wxArrayString file_array;
+    file_array.Add(target_file);
+    ImportFileArray(file_array, g_android_import_islayer,
+                    g_android_import_ispersistent, "");
+    return wxID_OK;
+  }
+  return wxID_CANCEL;
+}
+
+int androidImportGPXPrivate_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tentative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "privateFileSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string file_name = msg.value("fileName", "");
+      it->second.result = file_name;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+
+int androidImportGPXSystem(const wxString &initDir, const wxString &title,
+                           const wxString &suggestion,
+                           const wxString &wildcard) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  //  Validate access to SAF
+  int seq = g_android_sequence++;
+
+  if (!ValidateSAFPermissions(seq)) {
+    // TODO On call back, Post a message on screen "Permissionss approved
+    return wxID_OK;
+  }
+
+  // Prepare the callback redirector and add to map
+  // TODO  Need a new seq here?
+  std::function<int(int, const std::string)> callback_func =
+      androidImportGPXSystem_callback;
+  android_callback_map[seq] = callback_func;
+
+  AndroidBridge::GetInstance().Call(MakeCommand(
+      seq, "FILE_CHOOSER_SAF", "initialDir", initDir.ToStdString(), "title",
+      title.ToStdString(), "suggestion", suggestion.ToStdString(), "wildcard",
+      wildcard.ToStdString()));
+
+  return wxID_OK;
+}
+
+int androidImportGPXSystem_callback(int, const std::string msg_text) {
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+    return -1;
+  }
+
+  if (eventName == "safFileOpenCancelled") {
+    return 0;
+  }
+
+  if (eventName == "safFileOpenSelected") {
+    std::string uri = msg.value("uri", "");
+    if (!uri.length()) return 0;
+
+    wxString destination_file = androidGetCacheDir();
+    destination_file += wxFileName::GetPathSeparator();
+    destination_file += msg.value("filename", "");
+
+    // content://com.android.externalstorage.documents/document/primary%3ADocuments%2Ftest4.gpx
+    AndroidSecureCopyFile(wxString(uri), destination_file);
+    if (::wxFileExists(destination_file)) {
+      wxArrayString file_array;
+      file_array.Add(destination_file);
+      ImportFileArray(file_array, g_android_import_islayer,
+                      g_android_import_ispersistent, "");
+      // TODO
+      // androiddeletefile(destination_file);
+      return 0;
+    }
+  }
+
+  return -1;
+}
+
+bool ValidateSAFPermissions(int seq) {
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "ENSURE_TREE_ACCESS", "treeId", "Documents"));
+  return (result.IsSameAs("NOP"));
+}
+
+bool InvokeJNIPreferences(wxString &initial_settings) {
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "DO_ANDROID_SETTINGS", "initial_settings", initial_settings));
+  return true;
 }
 
 wxString BuildAndroidSettingsString(void) {
@@ -3862,17 +4222,33 @@ bool DoAndroidPreferences(void) {
 }
 
 wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
+  // Here is a small test script:
+  /*
+    wxString userURL(_T("https://o-charts.org/shop/index.php"));
+    userURL +=_T("?fc=module&module=occharts&controller=apioesu");
+
+    wxString loginParms;
+    loginParms += _T("taskId=");
+    loginParms += "login2";
+    loginParms += "&username=dsr";
+    loginParms += "&password=none";
+
+    wxString result;
+    OCPN_postDataHttp(userURL, loginParms, result, 30);
+  */
+
   //  Start a timer to poll for results
   if (g_androidUtilHandler) {
     g_androidUtilHandler->m_eventTimer.Stop();
-    g_androidUtilHandler->m_done = false;
+    g_androidUtilHandler->m_poll_done = false;
 
     androidShowBusyIcon();
 
     wxString stimeout;
     stimeout.Printf(_T("%d"), timeoutMsec);
-    wxString result =
-        callActivityMethod_s3s("doHttpPostAsync", url, parms, stimeout);
+    wxString result = AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "HTTP_POST_ASYNC", "url", url, "parms", parms,
+                    "stimeout", stimeout));
 
     if (result == _T("OK")) {
       qDebug() << "doHttpPostAsync ResultOK, starting spin loop";
@@ -3880,7 +4256,7 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
       g_androidUtilHandler->m_eventTimer.Start(500, wxTIMER_CONTINUOUS);
 
       //  Spin, waiting for result
-      while (!g_androidUtilHandler->m_done) {
+      while (!g_androidUtilHandler->m_poll_done) {
         wxMilliSleep(50);
         wxSafeYield(NULL, true);
       }
@@ -3904,9 +4280,10 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
 
 int validateAndroidWriteLocation(const wxString &destination) {
   // validate the destination, as it might be on SDCard
-  wxString val_result =
-      callActivityMethod_s2s2i("validateWriteLocation", destination, _T(""),
-                               OCPN_ACTION_DOWNLOAD_VALID, 0);
+  wxString val_result = AndroidBridge::GetInstance().Call(MakeCommand(
+      0, "VALIDATE_WRITE_LOCATION", "destination", destination, "spare", "",
+      "action", OCPN_ACTION_DOWNLOAD_VALID, "parm", 0));
+
   if (val_result.IsSameAs(_T("Pending")))
     return 0;  //  SAF Dialog is going to run
   else
@@ -3922,22 +4299,23 @@ int startAndroidFileDownload(const wxString &url, const wxString &destination,
     s_download_evHandler = evh;
     s_download_destination = destination;
 
-    wxString result = callActivityMethod_s2s("downloadFile", url, destination);
+    wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+        0, "DOWNLOAD_FILE", "in_url", url, "out_file", destination));
 
     androidShowBusyIcon();
 
     if (result.IsSameAs(_T("NOK"))) return 1;  // general error
 
     //      wxLogMessage(_T("downloads2s result: ") + result);
-    long dl_ID;
+    long dl_ID = 0;
     wxStringTokenizer tk(result, _T(";"));
     if (tk.HasMoreTokens()) {
       wxString token = tk.GetNextToken();
       if (token.IsSameAs(_T("OK"))) {
         token = tk.GetNextToken();
         token.ToLong(&dl_ID);
-        *dl_id = dl_ID;
-        //              qDebug() << dl_ID;
+        if (dl_id) *dl_id = dl_ID;
+
         return 0;
       }
     }
@@ -3949,13 +4327,14 @@ int startAndroidFileDownload(const wxString &url, const wxString &destination,
 int queryAndroidFileDownload(long dl_ID, wxString *result) {
   //    qDebug() << dl_ID;
 
-  wxString stat = callActivityMethod_is("getDownloadStatus", (int)dl_ID);
+  wxString stat = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "GET_DOWNLOAD_STATUS", "parameter", (int)dl_ID));
   if (result) *result = stat;
 
   //    wxLogMessage( _T("queryAndroidFileDownload: ") + stat);
 
   if (stat.IsSameAs(_T("NOK")))
-    return 1;  // general error
+    return 1;  // general errorM
   else
     return 0;
 }
@@ -3971,9 +4350,11 @@ void finishAndroidFileDownload(void) {
 }
 
 void cancelAndroidFileDownload(long dl_ID) {
-  wxString stat = callActivityMethod_is("cancelDownload", (int)dl_ID);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "CANCEL_DOWNLOAD", "parameter", (int)dl_ID));
 }
 
+/*
 bool AndroidUnzip(wxString &zipFile, wxString &destDir, int nStrip,
                   bool bRemoveZip) {
   wxString ns;
@@ -3995,13 +4376,17 @@ bool AndroidUnzip(wxString &zipFile, wxString &destDir, int nStrip,
 
     qDebug() << "unzip poll";
 
-    wxString result = callActivityMethod_ss("getUnzipStatus", _T(""));
+    // wxString result = callActivityMethod_ss("getUnzipStatus", _T(""));
+    wxString result = AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "GET_UNZIP_STATUS", "sparameter", ""));
+
     if (wxNOT_FOUND != result.Find(_T("DONE"))) bDone = true;
   }
   qDebug() << "unzip done";
 
   return true;
 }
+*/
 
 wxString getFontQtStylesheet(wxFont *font) {
   // wxString classes = _T("QLabel, QPushButton, QTreeWidget, QTreeWidgetItem,
@@ -4039,8 +4424,8 @@ wxString getFontQtStylesheet(wxFont *font) {
   qstyle += fontSize;
 
   //  Oddity here....
-  //  If this line is active, this particular style is applied to ListCtrl() in
-  //  PlugIns, But not TreeCtrl.....
+  //  If this line is active, this particular style is applied to ListCtrl()
+  //  in PlugIns, But not TreeCtrl.....
   //  ????
   // qstyle += _T("QTreeWidget::item{ border-color:red; border-style:outset;
   // border-width:2px; color:black; }");
@@ -4048,33 +4433,16 @@ wxString getFontQtStylesheet(wxFont *font) {
   return qstyle;
 }
 
-bool androidPlaySound(const wxString soundfile, o_sound::Sound *sound) {
-  DEBUG_LOG << "androidPlaySound";
-  std::ostringstream oss;
-  oss << sound;
-  wxString wxSound(oss.str());
-  wxString result =
-      callActivityMethod_s2s("playSound", soundfile, wxSound.Mid(2));
-  return true;
-}
-
-extern "C" {
-JNIEXPORT jint JNICALL
-Java_org_opencpn_OCPNNativeLib_onSoundFinished(JNIEnv *env, jobject obj) {
-  qDebug() << "onSoundFinished";
-
-  if (s_soundCallBack) {
-    wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-    evt.SetId(ID_CMD_SOUND_FINISHED);
-    if (g_androidUtilHandler) g_androidUtilHandler->AddPendingEvent(evt);
-  }
-
-  return 98;
-}
+void androidPlaySound(const wxString soundfile,
+                      o_sound_private::AndroidSound *sound) {
+  s_soundPlaying = sound;
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "PLAY_SOUND", "filename", soundfile));
 }
 
 wxString androidGetSupplementalLicense(void) {
-  wxString result = callActivityMethod_vs("getGMAPILicense");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_MAPI_LICENSE"));
 
   result += AndroidSuppLicense;
 
@@ -4087,8 +4455,8 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
       17)  // skip unless running Android 4.2.2, especially Samsung...
     return result;
 
-  wxString ir =
-      callActivityMethod_s2s("getAllFilesWithFilespec", dir, filespec);
+  wxString ir = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "GET_FILE_LIST", "directory", dir, "filespec", filespec));
 
   wxStringTokenizer tk(ir, _T(";"));
   while (tk.HasMoreTokens()) {
@@ -4099,7 +4467,8 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
 }
 
 void androidEnableOptionsMenu(bool bEnable) {
-  callActivityMethod_is("enableOptionsMenu", bEnable ? 1 : 0);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "ENABLE_OPTIONS_MENU", "parameter", (int)bEnable));
 }
 
 //    Android specific style sheet management
@@ -4438,7 +4807,7 @@ void prepareAndroidStyleSheets() {
 
   int slider_handle_width = g_Platform->GetDisplayDPmm() * 6;
 
-  char sb[400];
+  char sb[1000];
   snprintf(
       sb, sizeof(sb),
       "QSlider::groove { border: 1px solid #999999;  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #E6E6E6, stop:1 #EEEEEE); } \
@@ -4521,8 +4890,8 @@ void setChoiceStyleSheet(wxChoice *win, int refDim) {
            fontDim);
   styleString.append(sb);
 
-  // This one is necessary to set min height of drop list items, otherwise they
-  // are squished.
+  // This one is necessary to set min height of drop list items, otherwise
+  // they are squished.
   snprintf(sb, sizeof(sb),
            "QComboBox QAbstractItemView::item {  min-height: %dpx; border: "
            "10px outset darkgray; border-radius: %dpx;  }",
@@ -4597,8 +4966,8 @@ wxBitmap loadAndroidSVG(const wxString filename, unsigned int width,
     }
   }
 
-  wxString val = callActivityMethod_s2s2i("buildSVGIcon", filename,
-                                          fn.GetFullPath(), width, height);
+  wxString val = jni_buildSVGIcon(filename, fn.GetFullPath(), width, height);
+
   if (val == _T("OK")) {
     //        qDebug() << "OK";
 
@@ -4636,14 +5005,13 @@ wxBitmap loadAndroidSVG(const char *svg, unsigned int width,
   return wxBitmap(image);
 }
 
-void androidTestCPP() { callActivityMethod_vs("callFromCpp"); }
-
 unsigned int androidColorPicker(unsigned int initialColor) {
   if (g_androidUtilHandler) {
     g_androidUtilHandler->m_eventTimer.Stop();
-    g_androidUtilHandler->m_done = false;
+    g_androidUtilHandler->m_poll_done = false;
 
-    wxString val = callActivityMethod_is("doColorPickerDialog", initialColor);
+    wxString val = AndroidBridge::GetInstance().Call(
+        MakeCommand(0, "DO_COLOR_PICKER", "parameter", (int)initialColor));
 
     if (val == _T("OK")) {
       // qDebug() << "ResultOK, starting spin loop";
@@ -4651,34 +5019,27 @@ unsigned int androidColorPicker(unsigned int initialColor) {
       g_androidUtilHandler->m_eventTimer.Start(1000, wxTIMER_CONTINUOUS);
 
       //  Spin, waiting for result
-      while (!g_androidUtilHandler->m_done) {
+      while (!g_androidUtilHandler->m_poll_done) {
         wxMilliSleep(50);
         wxSafeYield(NULL, true);
       }
 
-      // qDebug() << "out of spin loop";
       g_androidUtilHandler->m_action = ACTION_NONE;
       g_androidUtilHandler->m_eventTimer.Stop();
 
       wxString tresult = g_androidUtilHandler->GetStringResult();
 
       if (tresult.StartsWith(_T("cancel:"))) {
-        // qDebug() << "Cancel1";
         return initialColor;
       } else if (tresult.StartsWith(_T("color:"))) {
         wxString color = tresult.AfterFirst(':');
         long a;
         color.ToLong(&a);
         unsigned int b = a;
-
-        // char cc[30];
-        // sprintf(cc, "%0X", b);
-        // qDebug() << "OK " << cc;
-
         return b;
       }
     } else {
-      qDebug() << "Result NOT OK";
+      qDebug() << "androidColorPicker Result NOT OK";
     }
   }
   return 0;
@@ -4686,21 +5047,26 @@ unsigned int androidColorPicker(unsigned int initialColor) {
 
 bool AndroidSecureCopyFile(wxString in, wxString out) {
   bool bret = true;
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
 
-  wxString result = callActivityMethod_s2s("SecureFileCopy", in, out);
-
-  if (wxNOT_FOUND == result.Find(_T("OK"))) bret = false;
-
-  return bret;
+  return result.Contains("OK");
 }
 
 void AndroidRemoveSystemFile(wxString file) {
-  callActivityMethod_ss("RemoveSystemFile", file);
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "REMOVE_SYSTEM_FILE", "sparameter", file));
 }
 
-int doAndroidPersistState() {
-  qDebug() << "doAndroidPersistState() starting...";
-  wxLogMessage(_T("doAndroidPersistState() starting..."));
+void doAndroidPersistShutdownState() {
+  qDebug() << "doAndroidPersistShutdownState() starting...";
+  wxLogMessage(_T("doAndroidPersistShutdownState() starting..."));
+
+  // Stop tracking
+  gFrame->TrackOff();
+
+  //  Give any requesting plugins a PreShutdownHook call
+  SendPreShutdownHookToPlugins();
 
   // We save perspective before closing to restore position next time
   // Pane is not closed so the child is not notified (OnPaneClose)
@@ -4726,8 +5092,8 @@ int doAndroidPersistState() {
    2.  Current speed is less than 0.5 kts.
    3.  Opencpn has been up at least 30 minutes
    4.  And, of course, opencpn is going down now.
-   5.  And if there is no anchor watch set on "anchor..." icon mark           //
-   pjotrc 2010.02.15
+   5.  And if there is no anchor watch set on "anchor..." icon mark // pjotrc
+   2010.02.15
    */
   if (g_bAutoAnchorMark) {
     bool watching_anchor = false;  // pjotrc 2010.02.15
@@ -4744,8 +5110,9 @@ int doAndroidPersistState() {
     if (!watching_anchor && (g_bCruising) && (gSog < 0.5) &&
         (uptime.IsLongerThan(wxTimeSpan(0, 30, 0, 0))))  // pjotrc 2010.02.15
     {
-      //    First, delete any single anchorage waypoint closer than 0.25 NM from
-      //    this point This will prevent clutter and database congestion....
+      //    First, delete any single anchorage waypoint closer than 0.25 NM
+      //    from this point This will prevent clutter and database
+      //    congestion....
       for (RoutePoint *pr : *pWayPointMan->GetWaypointList()) {
         if (pr->GetName().StartsWith("Anchorage")) {
           double a = gLat - pr->m_lat;
@@ -4805,29 +5172,18 @@ int doAndroidPersistState() {
   pConfig = NULL;
   InitBaseConfig(0);
 
-  //    Unload the PlugIns
-  //      Note that we are waiting until after the canvas is destroyed,
-  //      since some PlugIns may have created children of canvas.
-  //      Such a PlugIn must stay intact for the canvas dtor to call
-  //      DestoryChildren()
+  // Close the navobj database
+  NavObj_dB::GetInstance().Close();
 
-  if (ChartData) ChartData->PurgeCachePlugins();
+  wxLogMessage(_T("doAndroidPersistShutdownState() finished."));
+  qDebug() << "doAndroidPersistShutdownState() finished.";
 
-  PluginLoader::GetInstance()->UnLoadAllPlugIns();
-  if (g_pi_manager) {
-    delete g_pi_manager;
-    g_pi_manager = NULL;
-  }
-
-  wxLogMessage(_T("doAndroidPersistState() finished cleanly."));
-  qDebug() << "doAndroidPersistState() finished cleanly.";
-
-  wxLogMessage(_T("Closing logfile, Terminating App."));
+  wxLogMessage(_T("Closing logfile."));
 
   wxLog::FlushActive();
   g_Platform->CloseLogFile();
 
-  return 0;
+  return;
 }
 
 extern "C" {
@@ -4857,7 +5213,7 @@ void DoImportGPX() {
       wxString msg(_("Import GPX file:"));
       msg += "        \n";
       msg += fn.GetFullName();
-      if (androidShowSimpleYesNoDialog(_T("OpenCPN"), msg)) {
+      if (androidShowSimpleYesNoDialog("OpenCPN", msg.ToStdString())) {
         NavObjectCollection1 *pSet = new NavObjectCollection1;
         if (pSet->load_file(fn.GetFullPath().fn_str()).status !=
             pugi::xml_parse_status::status_ok) {
@@ -5128,7 +5484,8 @@ void MigrateAssistantDialog::CreateControls(void) {
 
 void MigrateAssistantDialog::OnMigrateCancelClick(wxCommandEvent &event) {
   m_statusTimer.Stop();
-  callActivityMethod_vs("cancelMigration");
+  wxString result =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "CANCEL_MIGRATION"));
 
   EndModal(wxID_CANCEL);
 }
@@ -5159,12 +5516,12 @@ Example: /storage/emulated/0/Charts\n\n"));
       g_androidUtilHandler->m_eventTimer.Stop();
       g_androidUtilHandler->m_migratePermissionSetDone = false;
 
-      wxString activityResult;
-      activityResult = callActivityMethod_vs("migrateSetup");
+      wxString activityResult =
+          AndroidBridge::GetInstance().Call(MakeCommand(0, "MIGRATE_SETUP"));
 
       if (activityResult == _T("OK")) {
         // qDebug() << "Migrate Result1 OK, enabling timer wait";
-        g_androidUtilHandler->m_action = ACTION_SAF_PERMISSION_END;
+        g_androidUtilHandler->m_action = ACTION_MIGRATE_SAF_PERMISSION_END;
         g_androidUtilHandler->m_eventTimer.Start(1000, wxTIMER_CONTINUOUS);
       }
     }
@@ -5185,8 +5542,9 @@ void MigrateAssistantDialog::OnMigrate1Click(wxCommandEvent &event) {
            << m_migrateDestinationFolder.mb_str();
 
   wxString activityResult;
-  activityResult = callActivityMethod_s2s(
-      "migrateFolder", m_migrateSourceFolder, m_migrateDestinationFolder);
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "MIGRATE_FOLDER", "source", m_migrateSourceFolder,
+                  "destination", m_migrateDestinationFolder));
 
   m_Status = _("Migration started...");
   setStatus(m_Status);
@@ -5252,7 +5610,9 @@ void MigrateAssistantDialog::onTimerEvent(wxTimerEvent &event) {
   // Get and show the current status from Java upstream
   qDebug() << "Migration: onTimerEvent";
 
-  m_Status = callActivityMethod_vs("getMigrateStatus");
+  wxString m_Status =
+      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_MIGRATE_STATUS"));
+
   setStatus(m_Status);
 
   if (m_Status.StartsWith("Counting")) m_ipGauge->Pulse();
@@ -5438,7 +5798,8 @@ void MigrateAssistantDialog::FinishMigration() {
   pConfig->Flush();
 
   // Restart
-  callActivityMethod_vs("restartOCPNAfterMigrate");
+  wxString result = AndroidBridge::GetInstance().Call(
+      MakeCommand(0, "RESTART_AFTER_MIGRATE"));
 }
 
 BEGIN_EVENT_TABLE(InProgressIndicator, wxGauge)

@@ -32,13 +32,23 @@
 #include "wx/wx.h"
 #endif  // precompiled headers
 
+#include <atomic>
+
 #include <QString>
 #include <string>
 
 #include "o_sound/o_sound.h"
 #include "android_jvm.h"
+#include "AndroidBridge.h"
 #include "model/datetime.h"
 #include "model/base_platform.h"
+#include "model/comm_driver.h"
+
+class AndroidNMEAEvent;
+class AndroidSound;
+
+// wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
+wxDECLARE_EVENT(wxEVT_ANDROID_NMEA_RAW, AndroidNMEAEvent);
 
 class ArrayOfCDI;
 
@@ -64,7 +74,14 @@ class ArrayOfCDI;
 #define GPS_PROVIDER_AVAILABLE 2
 #define GPS_SHOWPREFERENCES 3
 
+struct AndroidRequestState {
+  std::atomic_bool done;
+  std::atomic_bool status;
+  std::string result;
+};
+
 extern bool androidUtilInit(void);
+extern void notifyQtReady();
 
 extern wxString androidGetDeviceInfo();
 extern void CheckMigrateCharts();
@@ -154,8 +171,6 @@ void resizeAndroidPersistents();
 bool AndroidSecureCopyFile(wxString in, wxString out);
 void AndroidRemoveSystemFile(wxString file);
 
-bool androidPlaySound(const wxString soundfile, o_sound::Sound *sound);
-
 bool androidGetFullscreen();
 bool androidSetFullscreen(bool bFull);
 void androidDisableFullScreen();
@@ -170,7 +185,7 @@ int androidApplySettingsString(wxString settings, ArrayOfCDI *pACDI);
 
 bool androidShowDisclaimer(wxString title, wxString msg);
 bool androidShowSimpleOKDialog(std::string title, std::string msg);
-bool androidShowSimpleYesNoDialog(wxString title, wxString msg);
+bool androidShowSimpleYesNoDialog(std::string title, std::string msg);
 bool androidInstallPlaystoreHelp();
 
 void androidLaunchBrowser(wxString URL);
@@ -221,6 +236,68 @@ wxArrayString GetConfigChartDirectories();
 wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
                                      wxDateTime time);
 void PrepareImportAndroid(bool isLayer, bool isPersistent);
+
+//  Android GPX file import
+int androidImportGPX(const wxString &initDir, const wxString &title,
+                     const wxString &suggestion, const wxString &wildcard);
+
+int androidImportGPXSystem(const wxString &initDir, const wxString &title,
+                           const wxString &suggestion,
+                           const wxString &wildcard);
+int androidImportGPXSystem_callback(int seq, const std::string msg);
+
+int androidImportGPXPrivate(const wxString &initDir, const wxString &title,
+                            const wxString &suggestion,
+                            const wxString &wildcard);
+int androidImportGPXPrivate_callback(int seq, const std::string msg);
+
+// Android GPX export
+int androidExportGPX(const wxString &initDir, const wxString &title,
+                     wxString &fileGPX);
+int androidExportGPXSystem(const wxString &initDir, const wxString &title,
+                           wxString &fileGPX);
+int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
+                            wxString &fileGPX);
+int androidExportGPXSystem_callback(int seq, const std::string msg_text);
+
+void androidSetGuiScaleFactor(double scale);
+void ProcessSailTimer(double WindAngleMagnetic, double WindSpeedKnots);
+void setDownloadStatus(int status, std::string url);
+void androidPlaySound(const wxString soundfile, AndroidSound *sound);
+
+// SAF utilities
+bool ValidateSAFPermissions(int seq);
+
+class androidUtilHandler : public wxEvtHandler {
+public:
+  androidUtilHandler(DriverListener &listener);
+  ~androidUtilHandler();
+
+  void onTimerEvent(wxTimerEvent &event);
+  void onStressTimer(wxTimerEvent &event);
+  void OnResizeTimer(wxTimerEvent &event);
+  void OnScheduledEvent(wxCommandEvent &event);
+
+  void handle_N0183_MSG(AndroidNMEAEvent &event);
+  void OnJsonNativeEvent(wxThreadEvent &event);
+
+  wxString GetStringResult() { return m_stringResult; }
+  void LoadAuxClasses();
+
+  wxTimer m_eventTimer;
+  int m_action;
+  std::atomic<bool> m_poll_done;
+  wxString m_stringResult;
+  wxTimer m_stressTimer;
+  wxTimer m_resizeTimer;
+  int timer_sequence;
+  int m_bskipConfirm;
+  bool m_migratePermissionSetDone;
+
+  DriverListener &m_listener;
+
+  DECLARE_EVENT_TABLE()
+};
 
 class InProgressIndicator : public wxGauge {
   DECLARE_EVENT_TABLE()
@@ -302,16 +379,36 @@ private:
 
 class AndroidFileDialog {
 public:
-  static std::string Show(const std::string &startDir, bool dir_mode,
-                          bool allowCreate);
+  //<<<<<<< HEAD
+  //  static std::string Show(const std::string &startDir, bool dir_mode,
+  //                          bool allowCreate);
+  //  static void CallbackFromJava(const std::string &path);
+
+  // private:
+  //   static void DismissImeBeforeFileDialog(QAndroidJniObject activity);
+  //   static void showDialogJNI(const std::string &startDir, bool dir_mode,
+  //                             bool allowCreate);
+  //=======
+  static std::string Show(const std::string &startDir, bool allowCreate);
   static void CallbackFromJava(const std::string &path);
 
 private:
-  static void DismissImeBeforeFileDialog(QAndroidJniObject activity);
-  static void showDialogJNI(const std::string &startDir, bool dir_mode,
-                            bool allowCreate);
+  static void showDialogJNI(const std::string &startDir, bool allowCreate);
+  //>>>>>>> aqt515
 
   static std::atomic<bool> g_done;
   static std::string g_result;
 };
+
+//-----------------------------------------------------------------------------
+// Functions  called by AndroidBridge Java->c++ dispatcher
+
+extern void androidOnStart();
+extern void androidOnStop();
+extern void androidOnPause();
+extern void androidOnResume();
+extern void androidOnDestroy();
+
+//-----------------------------------------------------------------------------
+
 #endif  // guard

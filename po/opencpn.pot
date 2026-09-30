@@ -6,9 +6,15 @@
 #, fuzzy
 msgid ""
 msgstr ""
+<<<<<<< HEAD
 "Project-Id-Version: opencpn 5.14.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-22 15:26-0400\n"
+=======
+"Project-Id-Version: opencpn 5.13.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-03-15 14:22-0400\n"
+>>>>>>> aqt515
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,8 +23,13 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+<<<<<<< HEAD
 #: model/include/model/track.h:154 gui/src/ocpn_frame.cpp:3170
 #: gui/src/ocpn_frame.cpp:6275 gui/src/ocpn_frame.cpp:6392
+=======
+#: model/include/model/track.h:154 gui/src/ocpn_frame.cpp:3141
+#: gui/src/ocpn_frame.cpp:6244 gui/src/ocpn_frame.cpp:6361
+>>>>>>> aqt515
 msgid "(Unnamed Track)"
 msgstr ""
 
@@ -296,7 +307,11 @@ msgstr ""
 msgid "Hydrofoil"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/ais_decoder.cpp:3167
+=======
+#: model/src/ais_decoder.cpp:3149
+>>>>>>> aqt515
 #, c-format
 msgid "%02X"
 msgstr ""
@@ -416,7 +431,11 @@ msgstr ""
 
 #: model/src/ais_target_data.cpp:491 model/src/ais_target_data.cpp:503
 #: model/src/ais_target_data.cpp:518 gui/src/ais_target_list_dlg.cpp:564
+<<<<<<< HEAD
 #: gui/src/options.cpp:779 gui/src/options.cpp:1207
+=======
+#: gui/src/options.cpp:779 gui/src/options.cpp:1196
+>>>>>>> aqt515
 msgid "MMSI"
 msgstr ""
 
@@ -455,7 +474,11 @@ msgstr ""
 
 #: model/src/ais_target_data.cpp:565 model/src/ais_target_data.cpp:888
 #: model/src/ais_target_data.cpp:1100 model/src/ais_target_data.cpp:1358
+<<<<<<< HEAD
 #: model/src/ais_target_data.cpp:1999 gui/src/chartdbs.cpp:1658
+=======
+#: model/src/ais_target_data.cpp:1999 gui/src/chartdbs.cpp:1635
+>>>>>>> aqt515
 msgid "Unknown"
 msgstr ""
 
@@ -498,7 +521,11 @@ msgid "Report as of"
 msgstr ""
 
 #: model/src/ais_target_data.cpp:732 gui/src/route_printout.cpp:305
+<<<<<<< HEAD
 #: gui/src/route_prop_dlg_impl.cpp:769 gui/src/track_prop_dlg.cpp:370
+=======
+#: gui/src/route_prop_dlg_impl.cpp:762 gui/src/track_prop_dlg.cpp:370
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:1358
 msgid "Destination"
 msgstr ""
@@ -515,8 +542,13 @@ msgstr ""
 msgid "Left"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/ais_target_data.cpp:837 gui/src/options.cpp:4395
 #: gui/src/options.cpp:4610 gui/src/route_printout.cpp:96
+=======
+#: model/src/ais_target_data.cpp:837 gui/src/options.cpp:4406
+#: gui/src/options.cpp:4621 gui/src/route_printout.cpp:96
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:406 gui/src/track_printout.cpp:89
 #: gui/src/track_prop_dlg.cpp:314 gui/src/track_prop_dlg.cpp:1360
 msgid "Speed"
@@ -549,7 +581,11 @@ msgid "in "
 msgstr ""
 
 #: model/src/ais_target_data.cpp:868 model/src/ais_target_data.cpp:1171
+<<<<<<< HEAD
 #: gui/src/ais_target_list_dlg.cpp:644 gui/src/chcanv.cpp:7125
+=======
+#: gui/src/ais_target_list_dlg.cpp:644 gui/src/chcanv.cpp:7072
+>>>>>>> aqt515
 msgid "CPA"
 msgstr ""
 
@@ -570,7 +606,11 @@ msgid "Altitude"
 msgstr ""
 
 #: model/src/ais_target_data.cpp:909 model/src/ais_target_data.cpp:1178
+<<<<<<< HEAD
 #: gui/src/options.cpp:4409 gui/src/options.cpp:4624
+=======
+#: gui/src/options.cpp:4420 gui/src/options.cpp:4635
+>>>>>>> aqt515
 msgid "Wind speed"
 msgstr ""
 
@@ -713,7 +753,11 @@ msgid "Aid to Navigation"
 msgstr ""
 
 #: model/src/ais_target_data.cpp:1338 gui/src/canvas_options.cpp:322
+<<<<<<< HEAD
 #: gui/src/options.cpp:3349 gui/src/options.cpp:3561
+=======
+#: gui/src/options.cpp:3364 gui/src/options.cpp:3576
+>>>>>>> aqt515
 msgid "Base"
 msgstr ""
 
@@ -2145,7 +2189,11 @@ msgstr ""
 msgid "GNSS position fix priority shift:"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/comm_drv_n0183_net.cpp:322
+=======
+#: model/src/comm_drv_n0183_net.cpp:321
+>>>>>>> aqt515
 msgid "Cannot connect to remote server "
 msgstr ""
 
@@ -2157,12 +2205,20 @@ msgstr ""
 msgid "Connected to "
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/conn_params.cpp:179 gui/src/connection_edit.cpp:307
+=======
+#: model/src/conn_params.cpp:179 gui/src/connection_edit.cpp:306
+>>>>>>> aqt515
 #: gui/src/conn_params_panel.cpp:206 gui/src/conn_params_panel.cpp:714
 msgid "Serial"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/conn_params.cpp:181 gui/src/connection_edit.cpp:312
+=======
+#: model/src/conn_params.cpp:181 gui/src/connection_edit.cpp:311
+>>>>>>> aqt515
 #: gui/src/conn_params_panel.cpp:298 gui/src/conn_params_panel.cpp:751
 msgid "Network"
 msgstr ""
@@ -2179,6 +2235,7 @@ msgstr ""
 msgid "Internal"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/conn_params.cpp:208 gui/src/connection_edit.cpp:383
 msgid "TCP"
 msgstr ""
@@ -2194,6 +2251,23 @@ msgstr ""
 
 #: model/src/conn_params.cpp:214 gui/src/connection_edit.cpp:409
 #: gui/src/connection_edit.cpp:419
+=======
+#: model/src/conn_params.cpp:208 gui/src/connection_edit.cpp:382
+msgid "TCP"
+msgstr ""
+
+#: model/src/conn_params.cpp:210 gui/src/connection_edit.cpp:388
+msgid "UDP"
+msgstr ""
+
+#: model/src/conn_params.cpp:212 gui/src/connection_edit.cpp:402
+#: gui/src/connection_edit.cpp:412
+msgid "GPSD"
+msgstr ""
+
+#: model/src/conn_params.cpp:214 gui/src/connection_edit.cpp:408
+#: gui/src/connection_edit.cpp:418
+>>>>>>> aqt515
 msgid "Signal K"
 msgstr ""
 
@@ -2246,12 +2320,20 @@ msgstr ""
 msgid "LOC"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/datetime.cpp:130 gui/src/options.cpp:2132
+=======
+#: model/src/datetime.cpp:130 gui/src/options.cpp:2150
+>>>>>>> aqt515
 msgid "LMT"
 msgstr ""
 
 #: model/src/datetime.cpp:138 model/src/datetime.cpp:141
+<<<<<<< HEAD
 #: gui/src/options.cpp:2126 gui/src/options.cpp:4516 gui/src/options.cpp:4727
+=======
+#: gui/src/options.cpp:2144 gui/src/options.cpp:4527 gui/src/options.cpp:4738
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:252 gui/src/tc_win.cpp:328
 #: gui/src/track_prop_dlg.cpp:447 gui/src/track_prop_dlg.cpp:456
 #: gui/src/track_prop_dlg.cpp:831
@@ -2266,12 +2348,21 @@ msgstr ""
 msgid "NMEA0183 checksum error"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/navobj_db.cpp:48 model/src/navobj_db.cpp:528
 #: model/src/navobj_db.cpp:536
 msgid "navobj database error."
 msgstr ""
 
 #: model/src/navobj_db.cpp:654
+=======
+#: model/src/navobj_db.cpp:47 model/src/navobj_db.cpp:527
+#: model/src/navobj_db.cpp:535
+msgid "navobj database error."
+msgstr ""
+
+#: model/src/navobj_db.cpp:626
+>>>>>>> aqt515
 msgid "Importing Navobj database"
 msgstr ""
 
@@ -2322,14 +2413,24 @@ msgid "mph"
 msgstr ""
 
 #: model/src/navutil_base.cpp:312 model/src/navutil_base.cpp:338
+<<<<<<< HEAD
 #: gui/src/options.cpp:4397 gui/src/options.cpp:4411 gui/src/options.cpp:4612
 #: gui/src/options.cpp:4626
+=======
+#: gui/src/options.cpp:4408 gui/src/options.cpp:4422 gui/src/options.cpp:4623
+#: gui/src/options.cpp:4637
+>>>>>>> aqt515
 msgid "km/h"
 msgstr ""
 
 #: model/src/navutil_base.cpp:315 model/src/navutil_base.cpp:332
+<<<<<<< HEAD
 #: gui/src/options.cpp:4397 gui/src/options.cpp:4411 gui/src/options.cpp:4612
 #: gui/src/options.cpp:4626
+=======
+#: gui/src/options.cpp:4408 gui/src/options.cpp:4422 gui/src/options.cpp:4623
+#: gui/src/options.cpp:4637
+>>>>>>> aqt515
 msgid "m/s"
 msgstr ""
 
@@ -2349,8 +2450,13 @@ msgstr ""
 msgid "S"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/navutil_base.cpp:695 gui/src/route_prop_dlg_impl.cpp:375
 #: gui/src/route_prop_dlg_impl.cpp:380
+=======
+#: model/src/navutil_base.cpp:695 gui/src/route_prop_dlg_impl.cpp:376
+#: gui/src/route_prop_dlg_impl.cpp:381
+>>>>>>> aqt515
 msgid "N/A"
 msgstr ""
 
@@ -2395,12 +2501,17 @@ msgstr ""
 msgid " [Orphan]"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/plugin_loader.cpp:1574
+=======
+#: model/src/plugin_loader.cpp:1573
+>>>>>>> aqt515
 msgid ""
 "\n"
 "    Install/uninstall plugin or remove file to mute message"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/plugin_loader.cpp:1577
 msgid "   PluginLoader: Cannot load symbol create_pi: "
 msgstr ""
@@ -2414,6 +2525,21 @@ msgid "        API Version detected: "
 msgstr ""
 
 #: model/src/plugin_loader.cpp:1717
+=======
+#: model/src/plugin_loader.cpp:1576
+msgid "   PluginLoader: Cannot load symbol create_pi: "
+msgstr ""
+
+#: model/src/plugin_loader.cpp:1709
+msgid "Incompatible plugin detected: "
+msgstr ""
+
+#: model/src/plugin_loader.cpp:1710
+msgid "        API Version detected: "
+msgstr ""
+
+#: model/src/plugin_loader.cpp:1712
+>>>>>>> aqt515
 msgid "        PlugIn Version detected: "
 msgstr ""
 
@@ -2488,7 +2614,11 @@ msgstr ""
 msgid "Name is not unique in route"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/routeman.cpp:924
+=======
+#: model/src/routeman.cpp:917
+>>>>>>> aqt515
 msgid ""
 "Waypoints can be renamed to reflect the new order, the names will be '001', "
 "'002' etc.\n"
@@ -2496,7 +2626,11 @@ msgid ""
 "Do you want to rename the waypoints?"
 msgstr ""
 
+<<<<<<< HEAD
 #: model/src/routeman.cpp:930
+=======
+#: model/src/routeman.cpp:923
+>>>>>>> aqt515
 msgid ""
 "Waypoints will be renamed to reflect the natural order, the names will be "
 "'001', '002' etc.\n"
@@ -2509,8 +2643,13 @@ msgid "NMEA input device open failed: "
 msgstr ""
 
 #: gui/include/gui/about_frame.h:105 gui/include/gui/about_frame_impl.h:75
+<<<<<<< HEAD
 #: gui/include/gui/about.h:43 gui/src/ocpn_frame.cpp:3743
 #: gui/src/ocpn_frame.cpp:6921
+=======
+#: gui/include/gui/about.h:43 gui/src/ocpn_frame.cpp:3712
+#: gui/src/ocpn_frame.cpp:6890
+>>>>>>> aqt515
 msgid "About OpenCPN"
 msgstr ""
 
@@ -2518,7 +2657,11 @@ msgstr ""
 #: gui/src/routemanagerdialog.cpp:2244 gui/src/routemanagerdialog.cpp:2346
 #: gui/src/routemanagerdialog.cpp:2693 gui/src/routemanagerdialog.cpp:2724
 #: gui/src/routemanagerdialog.cpp:2862 gui/src/routemanagerdialog.cpp:3026
+<<<<<<< HEAD
 #: gui/src/toolbar.cpp:2081
+=======
+#: gui/src/toolbar.cpp:2079
+>>>>>>> aqt515
 msgid "OpenCPN Alert"
 msgstr ""
 
@@ -2529,7 +2672,11 @@ msgstr ""
 #: gui/include/gui/ais_target_query_dlg.h:52
 #: gui/include/gui/ais_target_query_dlg.h:63 gui/include/gui/s57_query_dlg.h:48
 #: gui/include/gui/s57_query_dlg.h:57 gui/src/canvas_menu.cpp:448
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:456 gui/src/chcanv.cpp:10792
+=======
+#: gui/src/canvas_menu.cpp:456 gui/src/chcanv.cpp:10684
+>>>>>>> aqt515
 msgid "Object Query"
 msgstr ""
 
@@ -2543,8 +2690,13 @@ msgid "Link Properties"
 msgstr ""
 
 #: gui/include/gui/mark_info.h:95 gui/include/gui/mark_info.h:424
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:10955 gui/src/routemanagerdialog.cpp:2659
 #: gui/src/route_prop_dlg_impl.cpp:895
+=======
+#: gui/src/chcanv.cpp:10847 gui/src/routemanagerdialog.cpp:2659
+#: gui/src/route_prop_dlg_impl.cpp:888
+>>>>>>> aqt515
 msgid "Waypoint Properties"
 msgstr ""
 
@@ -2556,9 +2708,15 @@ msgstr ""
 msgid "OpenCPN Message"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/include/gui/options.h:77 gui/src/ocpn_frame.cpp:3733
 #: gui/src/ocpn_frame.cpp:4040 gui/src/ocpn_frame.cpp:4800
 #: gui/src/ocpn_frame.cpp:6880 gui/src/options.cpp:3291
+=======
+#: gui/include/gui/options.h:77 gui/src/ocpn_frame.cpp:3702
+#: gui/src/ocpn_frame.cpp:4008 gui/src/ocpn_frame.cpp:4749
+#: gui/src/ocpn_frame.cpp:6849 gui/src/options.cpp:3306
+>>>>>>> aqt515
 msgid "Options"
 msgstr ""
 
@@ -2622,7 +2780,11 @@ msgstr ""
 
 #: gui/include/gui/route_prop_dlg.h:173
 #: gui/include/gui/route_prop_dlg_impl.h:104 gui/src/canvas_menu.cpp:1881
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:8551 gui/src/route_prop_dlg_impl.cpp:489
+=======
+#: gui/src/chcanv.cpp:8481 gui/src/route_prop_dlg_impl.cpp:485
+>>>>>>> aqt515
 msgid "Route Properties"
 msgstr ""
 
@@ -2671,6 +2833,7 @@ msgstr ""
 #: gui/src/about.cpp:135 gui/src/about.cpp:179 gui/src/about.cpp:303
 #: gui/src/about.cpp:421 gui/src/ais_target_list_dlg.cpp:321
 #: gui/src/canvas_menu.cpp:1730 gui/src/canvas_options.cpp:69
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:13120 gui/src/chcanv.cpp:13153 gui/src/ch_info_win.cpp:51
 #: gui/src/cm93.cpp:6224 gui/src/concanv.cpp:91 gui/src/concanv.cpp:490
 #: gui/src/connection_edit.cpp:234 gui/src/connection_edit.cpp:283
@@ -2686,12 +2849,33 @@ msgstr ""
 #: gui/src/options.cpp:1653 gui/src/options.cpp:4840 gui/src/options.cpp:7956
 #: gui/src/options.cpp:9009 gui/src/options.cpp:9247 gui/src/options.cpp:9485
 #: gui/src/options.cpp:9619 gui/src/o_senc.cpp:1682
+=======
+#: gui/src/chcanv.cpp:13010 gui/src/chcanv.cpp:13043 gui/src/ch_info_win.cpp:51
+#: gui/src/cm93.cpp:6224 gui/src/concanv.cpp:91 gui/src/concanv.cpp:490
+#: gui/src/connection_edit.cpp:234 gui/src/connection_edit.cpp:282
+#: gui/src/conn_params_panel.cpp:84 gui/src/conn_params_panel.cpp:130
+#: gui/src/conn_params_panel.cpp:789 gui/src/font_mgr.cpp:552
+#: gui/src/gl_chart_canvas.cpp:3770 gui/src/gl_texture_mgr.cpp:1413
+#: gui/src/gui_lib.cpp:163 gui/src/link_prop_dlg.cpp:37
+#: gui/src/mark_info.cpp:205 gui/src/mark_info.cpp:257
+#: gui/src/notification_manager_gui.cpp:286 gui/src/ocpn_frame.cpp:4442
+#: gui/src/ocpn_frame.cpp:7424 gui/src/ocpn_platform.cpp:1573
+#: gui/src/ocpn_platform.cpp:1828 gui/src/ocpn_platform.cpp:1867
+#: gui/src/options.cpp:523 gui/src/options.cpp:551 gui/src/options.cpp:1165
+#: gui/src/options.cpp:1671 gui/src/options.cpp:4851 gui/src/options.cpp:7952
+#: gui/src/options.cpp:9005 gui/src/options.cpp:9243 gui/src/options.cpp:9481
+#: gui/src/options.cpp:9615 gui/src/o_senc.cpp:1682
+>>>>>>> aqt515
 #: gui/src/peer_client_dlg.cpp:61 gui/src/priority_gui.cpp:81
 #: gui/src/rest_server_gui.cpp:104 gui/src/rest_server_gui.cpp:214
 #: gui/src/routemanagerdialog.cpp:315 gui/src/routemanagerdialog.cpp:1824
 #: gui/src/route_prop_dlg.cpp:80 gui/src/send_to_peer_dlg.cpp:194
 #: gui/src/tc_win.cpp:69 gui/src/tc_win.cpp:163 gui/src/tc_win.cpp:212
+<<<<<<< HEAD
 #: gui/src/toolbar.cpp:2174 gui/src/track_prop_dlg.cpp:92
+=======
+#: gui/src/toolbar.cpp:2172 gui/src/track_prop_dlg.cpp:92
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:329 gui/src/track_prop_dlg.cpp:668
 msgid "Dialog"
 msgstr ""
@@ -2793,12 +2977,21 @@ msgid "Would you like to visit the opencpn.org website for more information?"
 msgstr ""
 
 #: gui/src/about_frame_impl.cpp:116 gui/src/ais_info_gui.cpp:95
+<<<<<<< HEAD
 #: gui/src/ais_target_query_dlg.cpp:175 gui/src/connection_edit.cpp:2526
 #: gui/src/connection_edit.cpp:2539 gui/src/link_prop_dlg.cpp:134
 #: gui/src/mark_info.cpp:1886 gui/src/navutil.cpp:2841
 #: gui/src/ocpn_frame.cpp:657 gui/src/ocpn_frame.cpp:847
 #: gui/src/ocpn_frame.cpp:4132 gui/src/options.cpp:980 gui/src/options.cpp:2841
 #: gui/src/options.cpp:8275 gui/src/options.cpp:8312
+=======
+#: gui/src/ais_target_query_dlg.cpp:175 gui/src/connection_edit.cpp:2510
+#: gui/src/connection_edit.cpp:2523 gui/src/link_prop_dlg.cpp:134
+#: gui/src/mark_info.cpp:1886 gui/src/navutil.cpp:2850
+#: gui/src/ocpn_frame.cpp:660 gui/src/ocpn_frame.cpp:850
+#: gui/src/ocpn_frame.cpp:4100 gui/src/options.cpp:980 gui/src/options.cpp:2859
+#: gui/src/options.cpp:8271 gui/src/options.cpp:8308
+>>>>>>> aqt515
 #: gui/src/pluginmanager.cpp:290 gui/src/pluginmanager.cpp:607
 #: gui/src/pluginmanager.cpp:858 gui/src/route_gui.cpp:634
 #: gui/src/route_point_gui.cpp:929 gui/src/send_to_peer_dlg.cpp:60
@@ -3216,7 +3409,11 @@ msgid ""
 "Do you instead want to stop Persistent Tracking for this target?\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ais_info_gui.cpp:223 gui/src/options.cpp:5020
+=======
+#: gui/src/ais_info_gui.cpp:223 gui/src/options.cpp:5031
+>>>>>>> aqt515
 msgid "AIS Alert"
 msgstr ""
 
@@ -3256,7 +3453,11 @@ msgid "-"
 msgstr ""
 
 #: gui/src/ais_target_list_dlg.cpp:346 gui/src/canvas_menu.cpp:688
+<<<<<<< HEAD
 #: gui/src/ocpn_frame.cpp:3695
+=======
+#: gui/src/ocpn_frame.cpp:3666
+>>>>>>> aqt515
 msgid "AIS target list"
 msgstr ""
 
@@ -3266,7 +3467,11 @@ msgstr ""
 
 #: gui/src/ais_target_list_dlg.cpp:546 gui/src/mark_info.cpp:319
 #: gui/src/options.cpp:794 gui/src/route_prop_dlg.cpp:98
+<<<<<<< HEAD
 #: gui/src/route_prop_dlg_impl.cpp:767 gui/src/track_prop_dlg.cpp:347
+=======
+#: gui/src/route_prop_dlg_impl.cpp:760 gui/src/track_prop_dlg.cpp:347
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:694 gui/src/track_prop_dlg.cpp:1356
 msgid "Name"
 msgstr ""
@@ -3373,7 +3578,11 @@ msgstr ""
 #: gui/src/catalog_mgr.cpp:581 gui/src/catalog_mgr.cpp:602 gui/src/cm93.cpp:6309
 #: gui/src/go_to_position_dlg.cpp:152 gui/src/mui_bar.cpp:187
 #: gui/src/options.cpp:730 gui/src/options.cpp:883 gui/src/tc_win.cpp:198
+<<<<<<< HEAD
 #: gui/src/tc_win.cpp:325 gui/src/toolbar.cpp:2241
+=======
+#: gui/src/tc_win.cpp:325 gui/src/toolbar.cpp:2239
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:629 gui/src/track_prop_dlg.cpp:1022
 msgid "OK"
 msgstr ""
@@ -3411,9 +3620,14 @@ msgstr ""
 #: gui/src/canvas_menu.cpp:1032 gui/src/canvas_menu.cpp:1033
 #: gui/src/canvas_menu.cpp:1089 gui/src/canvas_menu.cpp:1107
 #: gui/src/concanv.cpp:600 gui/src/font_mgr.cpp:553 gui/src/mark_info.cpp:1111
+<<<<<<< HEAD
 #: gui/src/options.cpp:1113 gui/src/options.cpp:1126
 #: gui/src/route_prop_dlg_impl.cpp:903 gui/src/route_prop_dlg_impl.cpp:910
 #: gui/src/route_prop_dlg_impl.cpp:940
+=======
+#: gui/src/options.cpp:1117 gui/src/route_prop_dlg_impl.cpp:896
+#: gui/src/route_prop_dlg_impl.cpp:903 gui/src/route_prop_dlg_impl.cpp:933
+>>>>>>> aqt515
 msgid "Menu"
 msgstr ""
 
@@ -3471,7 +3685,11 @@ msgstr ""
 msgid "Navigate To Here"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:496 gui/src/ocpn_frame.cpp:3592
+=======
+#: gui/src/canvas_menu.cpp:496 gui/src/ocpn_frame.cpp:3563
+>>>>>>> aqt515
 msgid "Course Up Mode"
 msgstr ""
 
@@ -3480,8 +3698,13 @@ msgid "Heading Up Mode"
 msgstr ""
 
 #: gui/src/canvas_menu.cpp:500 gui/src/canvas_menu.cpp:507
+<<<<<<< HEAD
 #: gui/src/ocpn_frame.cpp:3307 gui/src/ocpn_frame.cpp:3591
 #: gui/src/ocpn_frame.cpp:5943
+=======
+#: gui/src/ocpn_frame.cpp:3278 gui/src/ocpn_frame.cpp:3562
+#: gui/src/ocpn_frame.cpp:5918
+>>>>>>> aqt515
 msgid "North Up Mode"
 msgstr ""
 
@@ -3490,7 +3713,11 @@ msgid "Chart Up Mode"
 msgstr ""
 
 #: gui/src/canvas_menu.cpp:516 gui/src/canvas_menu.cpp:523
+<<<<<<< HEAD
 #: gui/src/ocpn_frame.cpp:3671
+=======
+#: gui/src/ocpn_frame.cpp:3642
+>>>>>>> aqt515
 msgid "Toggle Full Screen"
 msgstr ""
 
@@ -3515,7 +3742,11 @@ msgstr ""
 msgid "CM93 Offset Dialog..."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:584 gui/src/options.cpp:3836 gui/src/options.cpp:3900
+=======
+#: gui/src/canvas_menu.cpp:584 gui/src/options.cpp:3847 gui/src/options.cpp:3911
+>>>>>>> aqt515
 msgid "Chart Groups"
 msgstr ""
 
@@ -3572,7 +3803,11 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:692 gui/src/chcanv.cpp:7121
+=======
+#: gui/src/canvas_menu.cpp:692 gui/src/chcanv.cpp:7068
+>>>>>>> aqt515
 msgid "CPA alarm "
 msgstr ""
 
@@ -3611,7 +3846,11 @@ msgstr ""
 msgid "Activate"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:732 gui/src/chcanv.cpp:4073 gui/src/chcanv.cpp:11863
+=======
+#: gui/src/canvas_menu.cpp:732 gui/src/chcanv.cpp:4046 gui/src/chcanv.cpp:11753
+>>>>>>> aqt515
 #: gui/src/concanv.cpp:130 gui/src/concanv.cpp:145 gui/src/concanv.cpp:182
 #: gui/src/concanv.cpp:529 gui/src/concanv.cpp:544 gui/src/concanv.cpp:582
 msgid "Route"
@@ -3636,9 +3875,15 @@ msgstr ""
 
 #: gui/src/canvas_menu.cpp:757 gui/src/canvas_menu.cpp:810
 #: gui/src/canvas_menu.cpp:871 gui/src/canvas_menu.cpp:924
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:2386 gui/src/mark_info.cpp:392
 #: gui/src/mark_info.cpp:1081 gui/src/mark_info.cpp:1116
 #: gui/src/options.cpp:1119 gui/src/route_gui.cpp:642
+=======
+#: gui/src/connection_edit.cpp:2370 gui/src/mark_info.cpp:392
+#: gui/src/mark_info.cpp:1081 gui/src/mark_info.cpp:1116
+#: gui/src/options.cpp:1113 gui/src/route_gui.cpp:642
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:481 gui/src/track_prop_dlg.cpp:927
 msgid "Delete"
 msgstr ""
@@ -3667,7 +3912,11 @@ msgstr ""
 msgid "Layer Track"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:807 gui/src/chcanv.cpp:4249
+=======
+#: gui/src/canvas_menu.cpp:807 gui/src/chcanv.cpp:4222
+>>>>>>> aqt515
 msgid "Track"
 msgstr ""
 
@@ -3728,12 +3977,20 @@ msgstr ""
 msgid "Rename Waypoints?"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:1682 gui/src/route_prop_dlg_impl.cpp:1020
+=======
+#: gui/src/canvas_menu.cpp:1682 gui/src/route_prop_dlg_impl.cpp:1013
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:1326
 msgid "_A"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_menu.cpp:1684 gui/src/route_prop_dlg_impl.cpp:1021
+=======
+#: gui/src/canvas_menu.cpp:1684 gui/src/route_prop_dlg_impl.cpp:1014
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:1327
 msgid "_B"
 msgstr ""
@@ -3762,18 +4019,31 @@ msgstr ""
 msgid "Chart Panel Options"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_options.cpp:132 gui/src/options.cpp:3997
 #: gui/src/options.cpp:4188
+=======
+#: gui/src/canvas_options.cpp:132 gui/src/options.cpp:4008
+#: gui/src/options.cpp:4199
+>>>>>>> aqt515
 msgid "Navigation Mode"
 msgstr ""
 
 #: gui/src/canvas_options.cpp:139 gui/src/compass.cpp:246
+<<<<<<< HEAD
 #: gui/src/options.cpp:4005 gui/src/options.cpp:4196
+=======
+#: gui/src/options.cpp:4016 gui/src/options.cpp:4207
+>>>>>>> aqt515
 msgid "North Up"
 msgstr ""
 
 #: gui/src/canvas_options.cpp:147 gui/src/compass.cpp:248
+<<<<<<< HEAD
 #: gui/src/options.cpp:4008 gui/src/options.cpp:4199
+=======
+#: gui/src/options.cpp:4019 gui/src/options.cpp:4210
+>>>>>>> aqt515
 msgid "Course Up"
 msgstr ""
 
@@ -3781,6 +4051,7 @@ msgstr ""
 msgid "Heading Up"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_options.cpp:165 gui/src/options.cpp:4015
 #: gui/src/options.cpp:4206
 msgid "Look Ahead Mode"
@@ -3807,6 +4078,34 @@ msgstr ""
 
 #: gui/src/canvas_options.cpp:202 gui/src/options.cpp:4087
 #: gui/src/options.cpp:4274
+=======
+#: gui/src/canvas_options.cpp:165 gui/src/options.cpp:4026
+#: gui/src/options.cpp:4217
+msgid "Look Ahead Mode"
+msgstr ""
+
+#: gui/src/canvas_options.cpp:176 gui/src/options.cpp:1911
+msgid "Display Options"
+msgstr ""
+
+#: gui/src/canvas_options.cpp:181 gui/src/ocpn_frame.cpp:3587
+#: gui/src/ocpn_frame.cpp:3592 gui/src/options.cpp:4041 gui/src/options.cpp:4232
+msgid "Enable Chart Quilting"
+msgstr ""
+
+#: gui/src/canvas_options.cpp:188 gui/src/options.cpp:4090
+#: gui/src/options.cpp:4277
+msgid "Show Grid"
+msgstr ""
+
+#: gui/src/canvas_options.cpp:195 gui/src/ocpn_frame.cpp:3589
+#: gui/src/ocpn_frame.cpp:3594 gui/src/options.cpp:4094 gui/src/options.cpp:4281
+msgid "Show Chart Outlines"
+msgstr ""
+
+#: gui/src/canvas_options.cpp:202 gui/src/options.cpp:4098
+#: gui/src/options.cpp:4285
+>>>>>>> aqt515
 msgid "Show Depth Units"
 msgstr ""
 
@@ -3826,7 +4125,11 @@ msgstr ""
 msgid "Show Tide stations"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_options.cpp:244 gui/src/ocpn_frame.cpp:3658
+=======
+#: gui/src/canvas_options.cpp:244 gui/src/ocpn_frame.cpp:3629
+>>>>>>> aqt515
 msgid "Show Currents"
 msgstr ""
 
@@ -3842,8 +4145,13 @@ msgstr ""
 msgid "Show depths"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_options.cpp:273 gui/src/options.cpp:3387
 #: gui/src/options.cpp:3590
+=======
+#: gui/src/canvas_options.cpp:273 gui/src/options.cpp:3402
+#: gui/src/options.cpp:3605
+>>>>>>> aqt515
 msgid "Buoy/Light Labels"
 msgstr ""
 
@@ -3851,8 +4159,13 @@ msgstr ""
 msgid "Lights"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_options.cpp:287 gui/src/options.cpp:3392
 #: gui/src/options.cpp:3595
+=======
+#: gui/src/canvas_options.cpp:287 gui/src/options.cpp:3407
+#: gui/src/options.cpp:3610
+>>>>>>> aqt515
 msgid "Light Descriptions"
 msgstr ""
 
@@ -3868,6 +4181,7 @@ msgstr ""
 msgid "Show chart data quality"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/canvas_options.cpp:320 gui/src/options.cpp:3347
 #: gui/src/options.cpp:3559
 msgid "Display Category"
@@ -3875,12 +4189,25 @@ msgstr ""
 
 #: gui/src/canvas_options.cpp:322 gui/src/options.cpp:3349
 #: gui/src/options.cpp:3561
+=======
+#: gui/src/canvas_options.cpp:320 gui/src/options.cpp:3362
+#: gui/src/options.cpp:3574
+msgid "Display Category"
+msgstr ""
+
+#: gui/src/canvas_options.cpp:322 gui/src/options.cpp:3364
+#: gui/src/options.cpp:3576
+>>>>>>> aqt515
 msgid "Standard"
 msgstr ""
 
 #: gui/src/canvas_options.cpp:322 gui/src/filter_dlg.cpp:229
 #: gui/src/filter_dlg.cpp:234 gui/src/filter_dlg.cpp:414
+<<<<<<< HEAD
 #: gui/src/options.cpp:3349 gui/src/options.cpp:3561
+=======
+#: gui/src/options.cpp:3364 gui/src/options.cpp:3576
+>>>>>>> aqt515
 msgid "All"
 msgstr ""
 
@@ -3924,7 +4251,11 @@ msgstr ""
 msgid "Latest available catalog:"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/catalog_mgr.cpp:288 gui/src/pluginmanager.cpp:2322
+=======
+#: gui/src/catalog_mgr.cpp:288 gui/src/pluginmanager.cpp:2312
+>>>>>>> aqt515
 msgid "Cannot download data from url"
 msgstr ""
 
@@ -3977,6 +4308,7 @@ msgid "Fail: "
 msgstr ""
 
 #: gui/src/catalog_mgr.cpp:600 gui/src/connection_edit.cpp:200
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:211 gui/src/connection_edit.cpp:2390
 #: gui/src/go_to_position_dlg.cpp:148 gui/src/link_prop_dlg.cpp:76
 #: gui/src/mark_info.cpp:695 gui/src/mark_info.cpp:1855 gui/src/mui_bar.cpp:183
@@ -3985,6 +4317,16 @@ msgstr ""
 #: gui/src/rest_server_gui.cpp:160 gui/src/rest_server_gui.cpp:283
 #: gui/src/route_prop_dlg.cpp:569 gui/src/send_to_gps_dlg.cpp:199
 #: gui/src/send_to_peer_dlg.cpp:285 gui/src/toolbar.cpp:2237
+=======
+#: gui/src/connection_edit.cpp:211 gui/src/connection_edit.cpp:2374
+#: gui/src/go_to_position_dlg.cpp:148 gui/src/link_prop_dlg.cpp:76
+#: gui/src/mark_info.cpp:695 gui/src/mark_info.cpp:1855 gui/src/mui_bar.cpp:183
+#: gui/src/options.cpp:727 gui/src/options.cpp:880 gui/src/options.cpp:6066
+#: gui/src/options.cpp:9542 gui/src/priority_gui.cpp:110
+#: gui/src/rest_server_gui.cpp:160 gui/src/rest_server_gui.cpp:283
+#: gui/src/route_prop_dlg.cpp:569 gui/src/send_to_gps_dlg.cpp:199
+#: gui/src/send_to_peer_dlg.cpp:285 gui/src/toolbar.cpp:2235
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:623 gui/src/track_prop_dlg.cpp:1017
 msgid "Cancel"
 msgstr ""
@@ -4034,6 +4376,7 @@ msgstr ""
 msgid "Plugin Catalog Settings"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chartdbs.cpp:1131 gui/src/chartdbs.cpp:1906
 msgid "Processing charts"
 msgstr ""
@@ -4045,10 +4388,24 @@ msgstr ""
 #: gui/src/chartdbs.cpp:1616 gui/src/chartdbs.cpp:1618 gui/src/chcanv.cpp:5900
 #: gui/src/chcanv.cpp:5903 gui/src/chcanv.cpp:5907 gui/src/chcanv.cpp:5910
 #: gui/src/chcanv.cpp:5913 gui/src/chcanv.cpp:5941
+=======
+#: gui/src/chartdbs.cpp:1176 gui/src/chartdbs.cpp:1879
+msgid "Processing charts."
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1569
+msgid " Name:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1593 gui/src/chartdbs.cpp:1595 gui/src/chcanv.cpp:5847
+#: gui/src/chcanv.cpp:5850 gui/src/chcanv.cpp:5854 gui/src/chcanv.cpp:5857
+#: gui/src/chcanv.cpp:5860 gui/src/chcanv.cpp:5888
+>>>>>>> aqt515
 #: gui/src/routemanagerdialog.cpp:745
 msgid "Scale"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chartdbs.cpp:1627
 msgid " Updated:  "
 msgstr ""
@@ -4106,10 +4463,70 @@ msgid "OpenCPN Directory Scan...."
 msgstr ""
 
 #: gui/src/chartdbs.cpp:2393
+=======
+#: gui/src/chartdbs.cpp:1604
+msgid " Updated:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1610
+msgid " Source Edition:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1617
+msgid " Depth Units:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1622
+msgid " Soundings:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1627
+msgid " Datum:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1633
+msgid " Projection:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1637
+msgid "Mercator"
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1639
+msgid "Transverse Mercator"
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1641
+msgid "Polyconic"
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1643
+msgid "Web Mercator (EPSG:3857)"
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1663
+msgid " ID:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1671
+msgid " ChartFile:  "
+msgstr ""
+
+#: gui/src/chartdbs.cpp:1977
+msgid "OpenCPN Chart Scan...."
+msgstr ""
+
+#: gui/src/chartdbs.cpp:2018
+msgid "OpenCPN Directory Scan...."
+msgstr ""
+
+#: gui/src/chartdbs.cpp:2361
+>>>>>>> aqt515
 msgid "OpenCPN Chart Add...."
 msgstr ""
 
 #: gui/src/chcanv.cpp:762 gui/src/font_mgr.cpp:554
+<<<<<<< HEAD
 #: gui/src/gl_chart_canvas.cpp:1846
 msgid "GridText"
 msgstr ""
@@ -4247,11 +4664,151 @@ msgid "For this leg the Great Circle route is "
 msgstr ""
 
 #: gui/src/chcanv.cpp:8854 gui/src/chcanv.cpp:9459
+=======
+#: gui/src/gl_chart_canvas.cpp:1862
+msgid "GridText"
+msgstr ""
+
+#: gui/src/chcanv.cpp:1380 gui/src/chcanv.cpp:1395
+msgid "Group \""
+msgstr ""
+
+#: gui/src/chcanv.cpp:1385
+msgid "\" is empty."
+msgstr ""
+
+#: gui/src/chcanv.cpp:1387 gui/src/chcanv.cpp:1402
+msgid "OpenCPN Group Notice"
+msgstr ""
+
+#: gui/src/chcanv.cpp:1400
+msgid "\" is empty, switching to \"All Active Charts\" group."
+msgstr ""
+
+#: gui/src/chcanv.cpp:4048 gui/src/chcanv.cpp:11755
+msgid "Layer Route: "
+msgstr ""
+
+#: gui/src/chcanv.cpp:4051 gui/src/chcanv.cpp:4227
+msgid "(unnamed)"
+msgstr ""
+
+#: gui/src/chcanv.cpp:4056
+msgid "Total Length: "
+msgstr ""
+
+#: gui/src/chcanv.cpp:4058
+msgid "Leg: from "
+msgstr ""
+
+#: gui/src/chcanv.cpp:4058
+msgid " to "
+msgstr ""
+
+#: gui/src/chcanv.cpp:4107
+msgid "From Ship To"
+msgstr ""
+
+#: gui/src/chcanv.cpp:4128 gui/src/concanv.cpp:382 gui/src/concanv.cpp:791
+msgid "%Dd %H:%M"
+msgstr ""
+
+#: gui/src/chcanv.cpp:4129
+msgid "%H:%M"
+msgstr ""
+
+#: gui/src/chcanv.cpp:4224
+msgid "Layer Track: "
+msgstr ""
+
+#: gui/src/chcanv.cpp:4231
+msgid "Total Track: "
+msgstr ""
+
+#: gui/src/chcanv.cpp:4256
+msgid "Segment Created: "
+msgstr ""
+
+#: gui/src/chcanv.cpp:5878 gui/src/font_mgr.cpp:539 gui/src/ocpn_frame.cpp:2098
+#: gui/src/ocpn_frame.cpp:2121 gui/src/ocpn_platform.cpp:1657
+msgid "StatusBar"
+msgstr ""
+
+#: gui/src/chcanv.cpp:7061
+msgid "ON"
+msgstr ""
+
+#: gui/src/chcanv.cpp:7064
+msgid "OFF"
+msgstr ""
+
+#: gui/src/chcanv.cpp:7071
+msgid "CPA Alarm is switched"
+msgstr ""
+
+#: gui/src/chcanv.cpp:7239
+msgid "Composite of "
+msgstr ""
+
+#: gui/src/chcanv.cpp:7244
+msgid "charts"
+msgstr ""
+
+#: gui/src/chcanv.cpp:7246
+msgid "chart"
+msgstr ""
+
+#: gui/src/chcanv.cpp:7250
+msgid "Chart scale"
+msgstr ""
+
+#: gui/src/chcanv.cpp:7257
+msgid "Zoom in for more information"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8649 gui/src/chcanv.cpp:9254
+msgid "Use nearby waypoint?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8654
+msgid "Use nearby nameless waypoint and name it M with a unique number?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8660 gui/src/chcanv.cpp:8708 gui/src/chcanv.cpp:8729
+#: gui/src/chcanv.cpp:8792 gui/src/chcanv.cpp:9254 gui/src/chcanv.cpp:9292
+#: gui/src/chcanv.cpp:9312 gui/src/chcanv.cpp:9371 gui/src/chcanv.cpp:9782
+#: gui/src/chcanv.cpp:9800 gui/src/chcanv.cpp:10053 gui/src/chcanv.cpp:10071
+msgid "OpenCPN Route Create"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8700 gui/src/chcanv.cpp:9284
+msgid "Insert first part of this route in the new route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8704 gui/src/chcanv.cpp:9288
+msgid "Insert this route in the new route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8719 gui/src/chcanv.cpp:9303
+msgid "Append last part of this route to the new route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8722 gui/src/chcanv.cpp:9306
+msgid "Append this route to the new route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:8782 gui/src/chcanv.cpp:9363
+msgid "For this leg the Great Circle route is "
+msgstr ""
+
+#: gui/src/chcanv.cpp:8784 gui/src/chcanv.cpp:9365
+>>>>>>> aqt515
 msgid ""
 " shorter than rhumbline.\n"
 "\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:8855 gui/src/chcanv.cpp:9460
 msgid "Would you like include the Great Circle routing points for this leg?"
 msgstr ""
@@ -4289,10 +4846,50 @@ msgid "which has been created manually?"
 msgstr ""
 
 #: gui/src/chcanv.cpp:10787 gui/src/chcanv.cpp:10797 gui/src/font_mgr.cpp:541
+=======
+#: gui/src/chcanv.cpp:8785 gui/src/chcanv.cpp:9366
+msgid "Would you like include the Great Circle routing points for this leg?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9748 gui/src/chcanv.cpp:10020
+msgid "Replace this RoutePoint by the nearby Waypoint?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9750 gui/src/chcanv.cpp:10022
+msgid "OpenCPN RoutePoint change"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9775 gui/src/chcanv.cpp:10046
+msgid "Last part of route to be appended to dragged route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9779 gui/src/chcanv.cpp:10050
+msgid "Full route to be appended to dragged route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9793 gui/src/chcanv.cpp:10064
+msgid "First part of route to be inserted into dragged route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9797 gui/src/chcanv.cpp:10068
+msgid "Full route to be inserted into dragged route?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9813 gui/src/chcanv.cpp:10084
+msgid "Do you really want to delete and replace this WayPoint"
+msgstr ""
+
+#: gui/src/chcanv.cpp:9815 gui/src/chcanv.cpp:10086
+msgid "which has been created manually?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:10679 gui/src/chcanv.cpp:10689 gui/src/font_mgr.cpp:541
+>>>>>>> aqt515
 #: gui/src/s57_query_dlg.cpp:102 gui/src/s57_query_dlg.cpp:290
 msgid "ObjectQuery"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:10953
 msgid "Mark Properties"
 msgstr ""
@@ -4303,12 +4900,25 @@ msgid "Layer"
 msgstr ""
 
 #: gui/src/chcanv.cpp:11045
+=======
+#: gui/src/chcanv.cpp:10845
+msgid "Mark Properties"
+msgstr ""
+
+#: gui/src/chcanv.cpp:10852 gui/src/routemanagerdialog.cpp:2662
+#: gui/src/route_prop_dlg_impl.cpp:489
+msgid "Layer"
+msgstr ""
+
+#: gui/src/chcanv.cpp:10937
+>>>>>>> aqt515
 msgid ""
 "There is an existing waypoint at the same location as the one you are "
 "pasting. Would you like to merge the pasted data with it?\n"
 "\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:11047
 msgid "Answering 'No' will create a new waypoint at the same location."
 msgstr ""
@@ -4318,12 +4928,24 @@ msgid "Merge waypoint?"
 msgstr ""
 
 #: gui/src/chcanv.cpp:11114
+=======
+#: gui/src/chcanv.cpp:10939
+msgid "Answering 'No' will create a new waypoint at the same location."
+msgstr ""
+
+#: gui/src/chcanv.cpp:10940
+msgid "Merge waypoint?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:11006
+>>>>>>> aqt515
 msgid ""
 "There are existing waypoints at the same location as some of the ones you are "
 "pasting. Would you like to just merge the pasted data into them?\n"
 "\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:11117
 msgid "Answering 'No' will create all new waypoints for this route."
 msgstr ""
@@ -4333,10 +4955,22 @@ msgid "Merge waypoints?"
 msgstr ""
 
 #: gui/src/chcanv.cpp:11647 gui/src/font_mgr.cpp:272 gui/src/font_mgr.cpp:542
+=======
+#: gui/src/chcanv.cpp:11009
+msgid "Answering 'No' will create all new waypoints for this route."
+msgstr ""
+
+#: gui/src/chcanv.cpp:11010
+msgid "Merge waypoints?"
+msgstr ""
+
+#: gui/src/chcanv.cpp:11537 gui/src/font_mgr.cpp:272 gui/src/font_mgr.cpp:542
+>>>>>>> aqt515
 #: gui/src/rollover_win.cpp:137 gui/src/rollover_win.cpp:304
 msgid "RouteLegInfoRollover"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:12471 gui/src/mbtiles/mbtiles.cpp:1016
 msgid "MBTile requires OpenGL to be enabled"
 msgstr ""
@@ -4360,10 +4994,36 @@ msgid "OverZoom"
 msgstr ""
 
 #: gui/src/chcanv.cpp:13496 gui/src/chcanv.cpp:13497 gui/src/font_mgr.cpp:276
+=======
+#: gui/src/chcanv.cpp:12361 gui/src/mbtiles/mbtiles.cpp:991
+msgid "MBTile requires OpenGL to be enabled"
+msgstr ""
+
+#: gui/src/chcanv.cpp:13028 gui/src/options.cpp:4439 gui/src/options.cpp:4458
+#: gui/src/options.cpp:4653 gui/src/options.cpp:4671
+msgid "Feet"
+msgstr ""
+
+#: gui/src/chcanv.cpp:13030 gui/src/options.cpp:1719 gui/src/options.cpp:4440
+#: gui/src/options.cpp:4457 gui/src/options.cpp:4654 gui/src/options.cpp:4670
+msgid "Meters"
+msgstr ""
+
+#: gui/src/chcanv.cpp:13032 gui/src/options.cpp:4441 gui/src/options.cpp:4655
+msgid "Fathoms"
+msgstr ""
+
+#: gui/src/chcanv.cpp:13035
+msgid "OverZoom"
+msgstr ""
+
+#: gui/src/chcanv.cpp:13385 gui/src/chcanv.cpp:13386 gui/src/font_mgr.cpp:276
+>>>>>>> aqt515
 #: gui/src/font_mgr.cpp:543
 msgid "ExtendedTideIcon"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/chcanv.cpp:13799 gui/src/chcanv.cpp:13800 gui/src/font_mgr.cpp:544
 msgid "CurrentValue"
 msgstr ""
@@ -4389,6 +5049,33 @@ msgid "Show This Chart"
 msgstr ""
 
 #: gui/src/chcanv.cpp:14912
+=======
+#: gui/src/chcanv.cpp:13673 gui/src/chcanv.cpp:13674 gui/src/font_mgr.cpp:544
+msgid "CurrentValue"
+msgstr ""
+
+#: gui/src/chcanv.cpp:13913 gui/src/ocpn_frame.cpp:1034
+msgid "AIS Target Query"
+msgstr ""
+
+#: gui/src/chcanv.cpp:14156
+msgid "Show all AIS Targets"
+msgstr ""
+
+#: gui/src/chcanv.cpp:14157 gui/src/ocpn_frame.cpp:3649
+msgid "Attenuate less critical AIS targets"
+msgstr ""
+
+#: gui/src/chcanv.cpp:14158
+msgid "Hide AIS Targets"
+msgstr ""
+
+#: gui/src/chcanv.cpp:14780
+msgid "Show This Chart"
+msgstr ""
+
+#: gui/src/chcanv.cpp:14785
+>>>>>>> aqt515
 msgid "Hide This Chart"
 msgstr ""
 
@@ -4424,9 +5111,15 @@ msgstr ""
 msgid "User Y Offset"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/cm93.cpp:6283 gui/src/cm93.cpp:6297 gui/src/options.cpp:3494
 #: gui/src/options.cpp:3504 gui/src/options.cpp:3514 gui/src/options.cpp:3709
 #: gui/src/options.cpp:3718 gui/src/options.cpp:3727 gui/src/options.cpp:6781
+=======
+#: gui/src/cm93.cpp:6283 gui/src/cm93.cpp:6297 gui/src/options.cpp:3509
+#: gui/src/options.cpp:3519 gui/src/options.cpp:3529 gui/src/options.cpp:3724
+#: gui/src/options.cpp:3733 gui/src/options.cpp:3742 gui/src/options.cpp:6784
+>>>>>>> aqt515
 msgid "meters"
 msgstr ""
 
@@ -4504,7 +5197,11 @@ msgstr ""
 msgid "Title"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/config_mgr.cpp:239 gui/src/connection_edit.cpp:575
+=======
+#: gui/src/config_mgr.cpp:239 gui/src/connection_edit.cpp:574
+>>>>>>> aqt515
 #: gui/src/mark_info.cpp:353 gui/src/mark_info.cpp:433 gui/src/options.cpp:703
 #: gui/src/route_printout.cpp:108 gui/src/route_prop_dlg.cpp:414
 #: gui/src/route_prop_dlg.cpp:439 gui/src/track_prop_dlg.cpp:894
@@ -4519,11 +5216,16 @@ msgstr ""
 msgid "Apply this template to return to a known safe configuration"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:295 gui/src/connection_edit.cpp:813
+=======
+#: gui/src/connection_edit.cpp:294 gui/src/connection_edit.cpp:812
+>>>>>>> aqt515
 #: gui/src/connections_dlg.cpp:1179 gui/src/connections_dlg.cpp:1203
 msgid "Edit Selected Connection"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:329 gui/src/conn_params_panel.cpp:428
 msgid "Built-in GPS"
 msgstr ""
@@ -4633,10 +5335,122 @@ msgid "921600"
 msgstr ""
 
 #: gui/src/connection_edit.cpp:549 gui/src/connections_dlg.cpp:403
+=======
+#: gui/src/connection_edit.cpp:328 gui/src/conn_params_panel.cpp:428
+msgid "Built-in GPS"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:336
+msgid "Built-in Bluetooth SPP"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:340 gui/src/connection_edit.cpp:912
+msgid "BT Scan"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:346
+msgid "Bluetooth Data Sources"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:370
+msgid "Network Protocol"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:423
+msgid "Data Protocol"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:429 gui/src/connection_edit.cpp:553
+msgid "NMEA 0183"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:429 gui/src/connection_edit.cpp:553
+msgid "NMEA 2000"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:444
+msgid "Address"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:461
+msgid "DataPort"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:479
+msgid "socketCAN Source"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:508 gui/src/connections_dlg.cpp:403
+msgid "Data port"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:523 gui/src/conn_params_panel.cpp:199
+msgid "Baudrate"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:531
+msgid "150"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:531
+msgid "300"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:531
+msgid "600"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:531
+msgid "1200"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:531
+msgid "2400"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:532
+msgid "4800"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:532
+msgid "9600"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:532
+msgid "19200"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:532
+msgid "38400"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:532
+msgid "57600"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:533
+msgid "115200"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:533
+msgid "230400"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:533
+msgid "460800"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:533
+msgid "921600"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:548 gui/src/connections_dlg.cpp:403
+>>>>>>> aqt515
 #: gui/src/conn_params_panel.cpp:187 gui/src/conn_params_panel.cpp:279
 msgid "Protocol"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:589
 msgid "User Comment"
 msgstr ""
@@ -4754,25 +5568,157 @@ msgid "There is a disabled UDP Input connection that uses the same Dataport."
 msgstr ""
 
 #: gui/src/connection_edit.cpp:1738
+=======
+#: gui/src/connection_edit.cpp:588
+msgid "User Comment"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:609
+msgid "Receive Input on this Port"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:616
+msgid "Output on this port"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:617
+msgid "as autopilot or NMEA repeater"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:627
+msgid "Advanced: "
+msgstr ""
+
+#: gui/src/connection_edit.cpp:635
+msgid "Auth Token"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:650
+msgid "Use Garmin (GRMN) mode for input"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:660
+msgid " UDP Multicast"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:668
+msgid "APB bearing precision"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:674
+msgid "x"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:674
+msgid "x.x"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:674
+msgid "x.xx"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:675
+msgid "x.xxx"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:675
+msgid "x.xxxx"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:689
+msgid "Automatic server discovery"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:693
+msgid "If checked, signal K server will be discovered automatically"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:698
+msgid "Discover now..."
+msgstr ""
+
+#: gui/src/connection_edit.cpp:709
+msgid "Input filtering"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:716 gui/src/connection_edit.cpp:2418
+msgid "Accept only sentences"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:720 gui/src/connection_edit.cpp:2419
+msgid "Ignore sentences"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:742
+msgid "Output filtering"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:748 gui/src/connection_edit.cpp:2416
+msgid "Transmit sentences"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:752 gui/src/connection_edit.cpp:2416
+msgid "Drop sentences"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:858
+msgid "Stop Scan"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:1593
+msgid "Signal K server available."
+msgstr ""
+
+#: gui/src/connection_edit.cpp:1595
+msgid "Signal K server not found."
+msgstr ""
+
+#: gui/src/connection_edit.cpp:1711
+msgid "There is an enabled UDP input connection that uses the same data port."
+msgstr ""
+
+#: gui/src/connection_edit.cpp:1714
+msgid "Please apply a filter on both connections to avoid a feedback loop."
+msgstr ""
+
+#: gui/src/connection_edit.cpp:1719
+msgid "There is a disabled UDP Input connection that uses the same Dataport."
+msgstr ""
+
+#: gui/src/connection_edit.cpp:1722
+>>>>>>> aqt515
 msgid ""
 "If you enable that input please apply a filter on both connections to avoid "
 "a  feedback loop."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:1742
 msgid "Or consider using a different data port for one of them"
 msgstr ""
 
 #: gui/src/connection_edit.cpp:1744 gui/src/options.cpp:8221
+=======
+#: gui/src/connection_edit.cpp:1726
+msgid "Or consider using a different data port for one of them"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:1728 gui/src/options.cpp:8217
+>>>>>>> aqt515
 #: gui/src/routeman_gui.cpp:63
 msgid "OpenCPN Warning"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:1747 gui/src/options.cpp:7166
+=======
+#: gui/src/connection_edit.cpp:1731 gui/src/options.cpp:7169
+>>>>>>> aqt515
 #: gui/src/routemanagerdialog.cpp:1929
 msgid "OpenCPN info"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:2370
 msgid "Sentence Filter"
 msgstr ""
@@ -4788,21 +5734,50 @@ msgid "Clear All"
 msgstr ""
 
 #: gui/src/connection_edit.cpp:2385 gui/src/options.cpp:3880
+=======
+#: gui/src/connection_edit.cpp:2354
+msgid "Sentence Filter"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:2367 gui/src/options.cpp:3548
+#: gui/src/options.cpp:3761
+msgid "Select All"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:2368 gui/src/options.cpp:3550
+#: gui/src/options.cpp:3763 gui/src/priority_gui.cpp:103
+msgid "Clear All"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:2369 gui/src/options.cpp:3891
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:496 gui/src/track_prop_dlg.cpp:945
 msgid "Add"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:2500
+=======
+#: gui/src/connection_edit.cpp:2484
+>>>>>>> aqt515
 msgid ""
 "Enter the NMEA sentence (2, 3 or 5 characters)\n"
 "  or a valid REGEX expression (6 characters or longer)"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:2502
 msgid "Enter the NMEA sentence"
 msgstr ""
 
 #: gui/src/connection_edit.cpp:2521
+=======
+#: gui/src/connection_edit.cpp:2486
+msgid "Enter the NMEA sentence"
+msgstr ""
+
+#: gui/src/connection_edit.cpp:2505
+>>>>>>> aqt515
 msgid ""
 "An NMEA sentence is generally 3 characters long (like RMC, GGA etc.)\n"
 "           It can also have a two letter prefix identifying the source, or "
@@ -4815,7 +5790,11 @@ msgid ""
 "\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connection_edit.cpp:2538
+=======
+#: gui/src/connection_edit.cpp:2522
+>>>>>>> aqt515
 msgid "REGEX syntax error: \n"
 msgstr ""
 
@@ -4870,7 +5849,11 @@ msgstr ""
 msgid "Delete connection"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connections_dlg.cpp:680 gui/src/pluginmanager.cpp:2222
+=======
+#: gui/src/connections_dlg.cpp:680 gui/src/pluginmanager.cpp:2212
+>>>>>>> aqt515
 msgid "Disabled"
 msgstr ""
 
@@ -4898,7 +5881,11 @@ msgstr ""
 msgid "Delete connection?"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/connections_dlg.cpp:817 gui/src/options.cpp:3975
+=======
+#: gui/src/connections_dlg.cpp:817 gui/src/options.cpp:3986
+>>>>>>> aqt515
 msgid "General"
 msgstr ""
 
@@ -5049,7 +6036,11 @@ msgid "Pause"
 msgstr ""
 
 #: gui/src/data_monitor.cpp:501 gui/src/options.cpp:1050
+<<<<<<< HEAD
 #: gui/src/options.cpp:1920 gui/src/options.cpp:2032
+=======
+#: gui/src/options.cpp:1938 gui/src/options.cpp:2050
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:296 gui/src/route_prop_dlg.cpp:316
 #: gui/src/track_prop_dlg.cpp:508 gui/src/track_prop_dlg.cpp:527
 #: gui/src/track_prop_dlg.cpp:757 gui/src/track_prop_dlg.cpp:770
@@ -5140,16 +6131,25 @@ msgstr ""
 msgid "Open quick filter"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/data_monitor.cpp:809
 msgid "Open menu"
 msgstr ""
 
 #: gui/src/data_monitor.cpp:835 gui/src/routemanagerdialog.cpp:375
+=======
+#: gui/src/data_monitor.cpp:808
+msgid "Open menu"
+msgstr ""
+
+#: gui/src/data_monitor.cpp:834 gui/src/routemanagerdialog.cpp:375
+>>>>>>> aqt515
 #: gui/src/routemanagerdialog.cpp:552 gui/src/routemanagerdialog.cpp:695
 #: gui/src/routemanagerdialog.cpp:891
 msgid "Filter"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/data_monitor.cpp:928
 msgid "Log file (*.log)|*.log"
 msgstr ""
@@ -5160,6 +6160,17 @@ msgstr ""
 
 #: gui/src/data_monitor.cpp:950 gui/src/ocpn_frame.cpp:3701
 #: gui/src/ocpn_frame.cpp:3706
+=======
+#: gui/src/data_monitor.cpp:927
+msgid "Log file (*.log)|*.log"
+msgstr ""
+
+#: gui/src/data_monitor.cpp:929
+msgid "Spreadsheet csv file(*.csv)|*.csv"
+msgstr ""
+
+#: gui/src/data_monitor.cpp:949 gui/src/ocpn_frame.cpp:3671
+>>>>>>> aqt515
 msgid "Data Monitor"
 msgstr ""
 
@@ -5188,7 +6199,11 @@ msgid " successfully installed"
 msgstr ""
 
 #: gui/src/download_mgr.cpp:185 gui/src/pluginmanager.cpp:1096
+<<<<<<< HEAD
 #: gui/src/pluginmanager.cpp:2446
+=======
+#: gui/src/pluginmanager.cpp:2436
+>>>>>>> aqt515
 msgid "Installation complete"
 msgstr ""
 
@@ -5321,7 +6336,11 @@ msgstr ""
 msgid "ToolTips"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/gl_chart_canvas.cpp:4513
+=======
+#: gui/src/gl_chart_canvas.cpp:4558
+>>>>>>> aqt515
 msgid "Waiting for raster chart compression thread exit."
 msgstr ""
 
@@ -5329,7 +6348,11 @@ msgstr ""
 msgid "OpenCPN Compressed Cache Update"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/gl_texture_mgr.cpp:1471 gui/src/ocpn_frame.cpp:7492
+=======
+#: gui/src/gl_texture_mgr.cpp:1471 gui/src/ocpn_frame.cpp:7461
+>>>>>>> aqt515
 #, c-format
 msgid "Distance from Ownship:  %4.0f NMi"
 msgstr ""
@@ -5565,7 +6588,11 @@ msgstr ""
 msgid "Show waypoint name"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/mark_info.cpp:336 gui/src/options.cpp:2217 gui/src/options.cpp:2280
+=======
+#: gui/src/mark_info.cpp:336 gui/src/options.cpp:2235 gui/src/options.cpp:2298
+>>>>>>> aqt515
 msgid "Combo!"
 msgstr ""
 
@@ -5580,7 +6607,11 @@ msgid "Links"
 msgstr ""
 
 #: gui/src/mark_info.cpp:397 gui/src/mark_info.cpp:1082
+<<<<<<< HEAD
 #: gui/src/mark_info.cpp:1124 gui/src/options.cpp:1111
+=======
+#: gui/src/mark_info.cpp:1124 gui/src/options.cpp:1110
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:471 gui/src/route_prop_dlg.cpp:501
 #: gui/src/track_prop_dlg.cpp:919 gui/src/track_prop_dlg.cpp:949
 msgid "Edit"
@@ -5621,21 +6652,34 @@ msgstr ""
 msgid "Number"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/mark_info.cpp:507 gui/src/options.cpp:4376 gui/src/options.cpp:4593
+=======
+#: gui/src/mark_info.cpp:507 gui/src/options.cpp:4387 gui/src/options.cpp:4604
+>>>>>>> aqt515
 #: gui/src/route_printout.cpp:93 gui/src/route_prop_dlg.cpp:142
 #: gui/src/route_prop_dlg.cpp:377 gui/src/track_printout.cpp:83
 #: gui/src/track_prop_dlg.cpp:306
 msgid "Distance"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/mark_info.cpp:511 gui/src/options.cpp:2042
+=======
+#: gui/src/mark_info.cpp:511 gui/src/options.cpp:2060
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:268 gui/src/track_prop_dlg.cpp:484
 #: gui/src/track_prop_dlg.cpp:735
 msgid "Color"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/mark_info.cpp:514 gui/src/options.cpp:1975 gui/src/options.cpp:2182
 #: gui/src/options.cpp:2626
+=======
+#: gui/src/mark_info.cpp:514 gui/src/options.cpp:1993 gui/src/options.cpp:2200
+#: gui/src/options.cpp:2644
+>>>>>>> aqt515
 msgid "None"
 msgstr ""
 
@@ -5786,6 +6830,7 @@ msgstr ""
 msgid "Options Menu"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/mui_bar.cpp:847 gui/src/ocpn_frame.cpp:3596
 #: gui/src/ocpn_frame.cpp:3599
 msgid "Zoom In"
@@ -5797,19 +6842,41 @@ msgid "Zoom Out"
 msgstr ""
 
 #: gui/src/navutil.cpp:1411 gui/src/navutil.cpp:2792
+=======
+#: gui/src/mui_bar.cpp:847 gui/src/ocpn_frame.cpp:3567
+#: gui/src/ocpn_frame.cpp:3570
+msgid "Zoom In"
+msgstr ""
+
+#: gui/src/mui_bar.cpp:858 gui/src/ocpn_frame.cpp:3568
+#: gui/src/ocpn_frame.cpp:3571
+msgid "Zoom Out"
+msgstr ""
+
+#: gui/src/navutil.cpp:1396 gui/src/navutil.cpp:2801
+>>>>>>> aqt515
 #, c-format
 msgid "Error loading GPX file %s, %s at character %d"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/navutil.cpp:1413 gui/src/navutil.cpp:2794
 msgid "Import GPX File"
 msgstr ""
 
 #: gui/src/navutil.cpp:1419 gui/src/navutil.cpp:2803 gui/src/options.cpp:835
+=======
+#: gui/src/navutil.cpp:1398 gui/src/navutil.cpp:2803
+msgid "Import GPX File"
+msgstr ""
+
+#: gui/src/navutil.cpp:1404 gui/src/navutil.cpp:2812 gui/src/options.cpp:835
+>>>>>>> aqt515
 #: gui/src/options.cpp:1061
 msgid "Persistent"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/navutil.cpp:2462 gui/src/navutil.cpp:2619
 msgid "Export GPX file"
 msgstr ""
@@ -5831,6 +6898,30 @@ msgid "Temporary"
 msgstr ""
 
 #: gui/src/navutil.cpp:2838
+=======
+#: gui/src/navutil.cpp:2439 gui/src/navutil.cpp:2517 gui/src/navutil.cpp:2554
+#: gui/src/navutil.cpp:2590 gui/src/navutil.cpp:2625 gui/src/navutil.cpp:2676
+msgid "Export GPX file"
+msgstr ""
+
+#: gui/src/navutil.cpp:2448 gui/src/navutil.cpp:2472
+msgid "Overwrite existing file?"
+msgstr ""
+
+#: gui/src/navutil.cpp:2465
+msgid "Backup"
+msgstr ""
+
+#: gui/src/navutil.cpp:2700 gui/src/navutil.cpp:2732
+msgid "Import GPX file"
+msgstr ""
+
+#: gui/src/navutil.cpp:2812
+msgid "Temporary"
+msgstr ""
+
+#: gui/src/navutil.cpp:2847
+>>>>>>> aqt515
 msgid "duplicate waypoints detected during import and ignored."
 msgstr ""
 
@@ -5846,7 +6937,11 @@ msgstr ""
 msgid "Acknowledge All"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ocpn_app.cpp:407
+=======
+#: gui/src/ocpn_app.cpp:365
+>>>>>>> aqt515
 msgid ""
 "\n"
 "OpenCPN is distributed in the hope that it will be useful, but WITHOUT ANY "
@@ -5863,6 +6958,7 @@ msgid ""
 "Please click \"Agree\" and proceed, or \"Cancel\" to quit.\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ocpn_app.cpp:421
 msgid "OpenCPN for Android"
 msgstr ""
@@ -5880,11 +6976,31 @@ msgid "Cannot load route or waypoint file: "
 msgstr ""
 
 #: gui/src/ocpn_app.cpp:815
+=======
+#: gui/src/ocpn_app.cpp:379
+msgid "OpenCPN for Android"
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:389
+msgid "Welcome to OpenCPN"
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:390
+msgid "Agree"
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:515
+msgid "Cannot load route or waypoint file: "
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:773
+>>>>>>> aqt515
 msgid ""
 "Sorry, an existing instance of OpenCPN may be too busy to respond.\n"
 "Please retry."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ocpn_app.cpp:1073 gui/src/ocpn_app.cpp:1080
 msgid "Failed to initialize the user interface. "
 msgstr ""
@@ -5906,15 +7022,46 @@ msgid " for details."
 msgstr ""
 
 #: gui/src/ocpn_app.cpp:1317
+=======
+#: gui/src/ocpn_app.cpp:1030 gui/src/ocpn_app.cpp:1037
+msgid "Failed to initialize the user interface. "
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:1031
+msgid "OpenCPN cannot start. "
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:1032
+msgid "The necessary configuration files were not found. "
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:1033
+msgid "See the log file at "
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:1034
+msgid " for details."
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:1272
+>>>>>>> aqt515
 #, c-format
 msgid "OpenCPN Initialized in %ld ms."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ocpn_app.cpp:1496
 msgid " -- [Portable(-p) executing from "
 msgstr ""
 
 #: gui/src/ocpn_app.cpp:1738
+=======
+#: gui/src/ocpn_app.cpp:1451
+msgid " -- [Portable(-p) executing from "
+msgstr ""
+
+#: gui/src/ocpn_app.cpp:1693
+>>>>>>> aqt515
 msgid "Retrieving initial Chart Directory set from Windows Registry"
 msgstr ""
 
@@ -6036,7 +7183,11 @@ msgstr ""
 msgid "Click to confirm the font selection."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ocpn_frame.cpp:652
+=======
+#: gui/src/ocpn_frame.cpp:655
+>>>>>>> aqt515
 msgid ""
 "This AIS target has Persistent tracking selected by MMSI properties\n"
 "A Persistent track recording will therefore be restarted for this target.\n"
@@ -6044,6 +7195,7 @@ msgid ""
 "Do you instead want to stop Persistent tracking for this target?"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ocpn_frame.cpp:844
 msgid "OpenCPN needs to update the chart database from config file entries...."
 msgstr ""
@@ -6276,10 +7428,245 @@ msgid "Rotated Mode"
 msgstr ""
 
 #: gui/src/ocpn_frame.cpp:6318 gui/src/ocpn_frame.cpp:6375
+=======
+#: gui/src/ocpn_frame.cpp:847
+msgid "OpenCPN needs to update the chart database from config file entries...."
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:859
+msgid "Rebuilding chart database from configuration file entries..."
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:863
+msgid "Elapsed time : "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:864
+msgid "Estimated time : "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:865
+msgid "Remaining time : "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:867 gui/src/ocpn_frame.cpp:4435
+#: gui/src/ocpn_frame.cpp:4445 gui/src/options.cpp:7945 gui/src/options.cpp:7956
+msgid "OpenCPN Chart Update"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:1653
+msgid "Anchorage created "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:2641 gui/src/ocpn_frame.cpp:2766
+msgid "Show Toolbar"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:2642 gui/src/ocpn_frame.cpp:2768
+#: gui/src/ocpn_frame.cpp:6842
+msgid "Hide Toolbar"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3037 gui/src/ocpn_frame.cpp:3098
+msgid "MAN OVERBOARD"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3038 gui/src/ocpn_frame.cpp:6507
+msgid " on "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3058
+msgid "1.0 NM along COG"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3070
+msgid "Temporary MOB Route"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3071
+msgid "Assumed 1 Mile Point"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3099 gui/src/ocpn_frame.cpp:6565
+#: gui/src/ocpn_frame.cpp:6606
+msgid " Time: "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3101
+msgid "  Position: "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3118 gui/src/ocpn_frame.cpp:6921
+msgid "Disable Tracking"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3191 gui/src/ocpn_frame.cpp:3560
+#: gui/src/ocpn_frame.cpp:6867
+msgid "Enable Tracking"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3559
+msgid "Auto Follow"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3564
+msgid "Head Up Mode"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3575
+msgid "Larger Scale Chart"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3577
+msgid "Smaller Scale Chart"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3580
+msgid "Exit OpenCPN"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3582
+msgid "&Navigate"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3597 gui/src/options.cpp:5639
+msgid "Show Chart Bar"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3602 gui/src/ocpn_frame.cpp:3615
+msgid "Show ENC text"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3604 gui/src/ocpn_frame.cpp:3617
+msgid "Show ENC Lights"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3606 gui/src/ocpn_frame.cpp:3619
+msgid "Show ENC Soundings"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3608 gui/src/ocpn_frame.cpp:3621
+msgid "Show ENC Anchoring Info"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3610 gui/src/ocpn_frame.cpp:3623
+msgid "Show ENC Data Quality"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3612 gui/src/ocpn_frame.cpp:3625
+msgid "Show Navobjects"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3628
+msgid "Show Tides"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3633 gui/src/ocpn_frame.cpp:3636
+#: gui/src/ocpn_frame.cpp:6872
+msgid "Change Color Scheme"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3644
+msgid "&View"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3647
+msgid "Show AIS Targets"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3652
+msgid "Hide Moored AIS Targets"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3653
+msgid "Show AIS Target Tracks"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3654
+msgid "Show CPA Alert Dialogs"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3655
+msgid "Sound CPA Alarms"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3659 gui/src/ocpn_frame.cpp:3662
+msgid "Show CPA Warnings"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3667
+msgid "&AIS"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3674 gui/src/ocpn_frame.cpp:3677
+msgid "Measure Distance"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3681
+msgid "Route && Mark Manager..."
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3682 gui/src/ocpn_frame.cpp:6855
+msgid "Create Route"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3685
+msgid "Drop Mark at Boat"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3687
+msgid "Drop Mark at Cursor"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3692 gui/src/ocpn_frame.cpp:3699
+#: gui/src/ocpn_frame.cpp:6899
+msgid "Drop MOB Marker"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3696 gui/src/pluginmanager.cpp:2994
+#: gui/src/pluginmanager.cpp:3015
+msgid "Preferences"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3704
+msgid "&Tools"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3708
+msgid "&Window"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3713
+msgid "OpenCPN Help"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:3714
+msgid "&Help"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:4099
+msgid "Please restart OpenCPN to activate language or style changes."
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:4900
+msgid "GNSS Position fix lost"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:5136
+msgid " Ship "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:5912
+msgid "Rotated Mode"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6287 gui/src/ocpn_frame.cpp:6344
+>>>>>>> aqt515
 #: gui/src/routemanagerdialog.cpp:1286
 msgid "(Unnamed Route)"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/ocpn_frame.cpp:6537 gui/src/ocpn_frame.cpp:6595
 msgid "AIS MAN OVERBOARD"
 msgstr ""
@@ -6325,6 +7712,53 @@ msgid "OpenCPN ENC Prepare"
 msgstr ""
 
 #: gui/src/ocpn_frame.cpp:7523
+=======
+#: gui/src/ocpn_frame.cpp:6506 gui/src/ocpn_frame.cpp:6564
+msgid "AIS MAN OVERBOARD"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6526 gui/src/options.cpp:1904
+msgid "Own ship"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6538
+msgid "Temporary AISMOB Route"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6539
+msgid "Present own ship"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6567 gui/src/ocpn_frame.cpp:6608
+msgid "  Ownship Position: "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6571 gui/src/ocpn_frame.cpp:6612
+msgid "  MOB Position: "
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6605
+msgid "AIS MAN OVERBOARD UPDATE"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6861 gui/src/routemanagerdialog.cpp:312
+msgid "Route & Mark Manager"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6885
+msgid "Print Chart"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:6899
+msgid " (Ctrl-Space)"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:7427
+msgid "OpenCPN ENC Prepare"
+msgstr ""
+
+#: gui/src/ocpn_frame.cpp:7492
+>>>>>>> aqt515
 msgid "ENC Completed."
 msgstr ""
 
@@ -6495,6 +7929,7 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:1092 gui/src/options.cpp:1148
 msgid "Edit MMSI Properties"
 msgstr ""
@@ -6548,6 +7983,61 @@ msgid "Kilometers"
 msgstr ""
 
 #: gui/src/options.cpp:1728
+=======
+#: gui/src/options.cpp:1092 gui/src/options.cpp:1139
+msgid "Edit MMSI Properties"
+msgstr ""
+
+#: gui/src/options.cpp:1108 gui/src/options.cpp:5145 gui/src/options.cpp:5152
+msgid "MMSI Properties"
+msgstr ""
+
+#: gui/src/options.cpp:1204
+msgid "Track Mode"
+msgstr ""
+
+#: gui/src/options.cpp:1213
+msgid "Ignore"
+msgstr ""
+
+#: gui/src/options.cpp:1222
+msgid "MOB"
+msgstr ""
+
+#: gui/src/options.cpp:1230
+msgid "VDM->VDO"
+msgstr ""
+
+#: gui/src/options.cpp:1239
+msgid "Ship name"
+msgstr ""
+
+#: gui/src/options.cpp:1248
+msgid "Follower"
+msgstr ""
+
+#: gui/src/options.cpp:1253
+msgid "New..."
+msgstr ""
+
+#: gui/src/options.cpp:1276
+msgid "Add MMSI Properties"
+msgstr ""
+
+#: gui/src/options.cpp:1716 gui/src/options.cpp:2018 gui/src/options.cpp:2198
+msgid "Nautical miles"
+msgstr ""
+
+#: gui/src/options.cpp:1717
+msgid "Statute miles"
+msgstr ""
+
+#: gui/src/options.cpp:1718 gui/src/options.cpp:2018 gui/src/options.cpp:2198
+msgid "Kilometers"
+msgstr ""
+
+#: gui/src/options.cpp:1746
+>>>>>>> aqt515
 msgid ""
 "The device selected is not accessible; opencpn will likely not be able\n"
 "to use this device as-is. You might want to exit OpenCPN, reboot and\n"
@@ -6561,7 +8051,11 @@ msgid ""
 "For more info, see the file LINUX_DEVICES.md in the distribution docs.\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:1739
+=======
+#: gui/src/options.cpp:1757
+>>>>>>> aqt515
 msgid ""
 "\n"
 "The device selected is not accessible; opencpn will likely not be able\n"
@@ -6576,6 +8070,7 @@ msgid ""
 "For more info, see the file LINUX_DEVICES.md in the distribution docs.\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:1868
 msgid "NMEA"
 msgstr ""
@@ -6645,115 +8140,271 @@ msgid "Show direction to Active Waypoint"
 msgstr ""
 
 #: gui/src/options.cpp:2028 gui/src/route_prop_dlg.cpp:291
+=======
+#: gui/src/options.cpp:1886
+msgid "NMEA"
+msgstr ""
+
+#: gui/src/options.cpp:1921
+msgid "COG Predictor Length (min)"
+msgstr ""
+
+#: gui/src/options.cpp:1928
+msgid "Heading Predictor Length (NMi)"
+msgstr ""
+
+#: gui/src/options.cpp:1935
+msgid "Ship Icon Type"
+msgstr ""
+
+#: gui/src/options.cpp:1938
+msgid "Real Scale Bitmap"
+msgstr ""
+
+#: gui/src/options.cpp:1939
+msgid "Real Scale Vector"
+msgstr ""
+
+#: gui/src/options.cpp:1954
+msgid "Length Over All (m)"
+msgstr ""
+
+#: gui/src/options.cpp:1960
+msgid "Width Over All (m)"
+msgstr ""
+
+#: gui/src/options.cpp:1966
+msgid "GPS Offset from Bow (m)"
+msgstr ""
+
+#: gui/src/options.cpp:1972
+msgid "GPS Offset from Midship (m)"
+msgstr ""
+
+#: gui/src/options.cpp:1978
+msgid "Minimum Screen Size (mm)"
+msgstr ""
+
+#: gui/src/options.cpp:1990
+msgid "Show range rings"
+msgstr ""
+
+#: gui/src/options.cpp:2006 gui/src/options.cpp:2368
+msgid "Distance between rings"
+msgstr ""
+
+#: gui/src/options.cpp:2015 gui/src/options.cpp:2379
+msgid "Distance Unit"
+msgstr ""
+
+#: gui/src/options.cpp:2019
+msgid "Minutes (time)"
+msgstr ""
+
+#: gui/src/options.cpp:2026
+msgid "Range Ring Color"
+msgstr ""
+
+#: gui/src/options.cpp:2041
+msgid "Show direction to Active Waypoint"
+msgstr ""
+
+#: gui/src/options.cpp:2046 gui/src/route_prop_dlg.cpp:291
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:503 gui/src/track_prop_dlg.cpp:752
 msgid "Style"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2032 gui/src/route_prop_dlg.cpp:296
+=======
+#: gui/src/options.cpp:2050 gui/src/route_prop_dlg.cpp:296
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:508 gui/src/track_prop_dlg.cpp:757
 msgid "Solid"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2032 gui/src/route_prop_dlg.cpp:296
+=======
+#: gui/src/options.cpp:2050 gui/src/route_prop_dlg.cpp:296
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:508 gui/src/track_prop_dlg.cpp:757
 msgid "Dot"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2033 gui/src/route_prop_dlg.cpp:297
+=======
+#: gui/src/options.cpp:2051 gui/src/route_prop_dlg.cpp:297
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:509 gui/src/track_prop_dlg.cpp:758
 msgid "Long dash"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2033 gui/src/route_prop_dlg.cpp:297
+=======
+#: gui/src/options.cpp:2051 gui/src/route_prop_dlg.cpp:297
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:509 gui/src/track_prop_dlg.cpp:758
 msgid "Short dash"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2047 gui/src/route_prop_dlg.cpp:274
+=======
+#: gui/src/options.cpp:2065 gui/src/route_prop_dlg.cpp:274
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:490 gui/src/track_prop_dlg.cpp:741
 msgid "Default color"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2047 gui/src/route_prop_dlg.cpp:274
+=======
+#: gui/src/options.cpp:2065 gui/src/route_prop_dlg.cpp:274
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:490 gui/src/track_prop_dlg.cpp:741
 msgid "Black"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2047 gui/src/route_prop_dlg.cpp:274
+=======
+#: gui/src/options.cpp:2065 gui/src/route_prop_dlg.cpp:274
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:490 gui/src/track_prop_dlg.cpp:741
 msgid "Dark Red"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2047 gui/src/route_prop_dlg.cpp:274
+=======
+#: gui/src/options.cpp:2065 gui/src/route_prop_dlg.cpp:274
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:490 gui/src/track_prop_dlg.cpp:741
 msgid "Dark Green"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2048 gui/src/route_prop_dlg.cpp:275
+=======
+#: gui/src/options.cpp:2066 gui/src/route_prop_dlg.cpp:275
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:491 gui/src/track_prop_dlg.cpp:742
 msgid "Dark Yellow"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2048 gui/src/route_prop_dlg.cpp:275
+=======
+#: gui/src/options.cpp:2066 gui/src/route_prop_dlg.cpp:275
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:491 gui/src/track_prop_dlg.cpp:742
 msgid "Dark Blue"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2048 gui/src/route_prop_dlg.cpp:275
+=======
+#: gui/src/options.cpp:2066 gui/src/route_prop_dlg.cpp:275
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:491 gui/src/track_prop_dlg.cpp:742
 msgid "Dark Magenta"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2048 gui/src/route_prop_dlg.cpp:275
+=======
+#: gui/src/options.cpp:2066 gui/src/route_prop_dlg.cpp:275
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:491 gui/src/track_prop_dlg.cpp:742
 msgid "Dark Cyan"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2049 gui/src/route_prop_dlg.cpp:276
+=======
+#: gui/src/options.cpp:2067 gui/src/route_prop_dlg.cpp:276
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:492 gui/src/track_prop_dlg.cpp:743
 msgid "Light Gray"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2049 gui/src/route_prop_dlg.cpp:276
+=======
+#: gui/src/options.cpp:2067 gui/src/route_prop_dlg.cpp:276
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:492 gui/src/track_prop_dlg.cpp:743
 msgid "Dark Gray"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2049 gui/src/route_prop_dlg.cpp:276
+=======
+#: gui/src/options.cpp:2067 gui/src/route_prop_dlg.cpp:276
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:492 gui/src/track_prop_dlg.cpp:743
 msgid "Red"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2049 gui/src/route_prop_dlg.cpp:276
+=======
+#: gui/src/options.cpp:2067 gui/src/route_prop_dlg.cpp:276
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:492 gui/src/track_prop_dlg.cpp:743
 msgid "Green"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2050 gui/src/route_prop_dlg.cpp:277
+=======
+#: gui/src/options.cpp:2068 gui/src/route_prop_dlg.cpp:277
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:493 gui/src/track_prop_dlg.cpp:744
 msgid "Yellow"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2050 gui/src/route_prop_dlg.cpp:277
+=======
+#: gui/src/options.cpp:2068 gui/src/route_prop_dlg.cpp:277
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:493 gui/src/track_prop_dlg.cpp:744
 msgid "Blue"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2050 gui/src/route_prop_dlg.cpp:277
+=======
+#: gui/src/options.cpp:2068 gui/src/route_prop_dlg.cpp:277
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:493 gui/src/track_prop_dlg.cpp:744
 msgid "Magenta"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2050 gui/src/route_prop_dlg.cpp:277
+=======
+#: gui/src/options.cpp:2068 gui/src/route_prop_dlg.cpp:277
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:493 gui/src/track_prop_dlg.cpp:744
 msgid "Cyan"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2051 gui/src/route_prop_dlg.cpp:278
+=======
+#: gui/src/options.cpp:2069 gui/src/route_prop_dlg.cpp:278
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:494 gui/src/track_prop_dlg.cpp:745
 msgid "White"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2061
 msgid "Ship's identifier"
 msgstr ""
@@ -6968,10 +8619,227 @@ msgid "Problem applying selected configuration."
 msgstr ""
 
 #: gui/src/options.cpp:2912 gui/src/route_prop_dlg.cpp:535
+=======
+#: gui/src/options.cpp:2079
+msgid "Ship's identifier"
+msgstr ""
+
+#: gui/src/options.cpp:2092
+msgid "Own ship's MMSI. (If available) Nine digits"
+msgstr ""
+
+#: gui/src/options.cpp:2107 gui/src/routemanagerdialog.cpp:541
+msgid "Tracks"
+msgstr ""
+
+#: gui/src/options.cpp:2113
+msgid "Automatic Daily Tracks at midnight"
+msgstr ""
+
+#: gui/src/options.cpp:2121
+msgid "Automatic Daily Tracks at"
+msgstr ""
+
+#: gui/src/options.cpp:2138
+msgid "Computer"
+msgstr ""
+
+#: gui/src/options.cpp:2163
+msgid "Highlight Tracks"
+msgstr ""
+
+#: gui/src/options.cpp:2167
+msgid "Highlight Color"
+msgstr ""
+
+#: gui/src/options.cpp:2181
+msgid "Tracking Precision"
+msgstr ""
+
+#: gui/src/options.cpp:2184
+msgid "Low"
+msgstr ""
+
+#: gui/src/options.cpp:2184
+msgid "Medium"
+msgstr ""
+
+#: gui/src/options.cpp:2184
+msgid "High"
+msgstr ""
+
+#: gui/src/options.cpp:2193
+msgid "Routes/Points"
+msgstr ""
+
+#: gui/src/options.cpp:2205
+msgid "New Routes"
+msgstr ""
+
+#: gui/src/options.cpp:2210
+msgid "Active Route"
+msgstr ""
+
+#: gui/src/options.cpp:2216
+msgid "Persist active route, automatically activate on start up"
+msgstr ""
+
+#: gui/src/options.cpp:2230
+msgid "Waypoint default icon"
+msgstr ""
+
+#: gui/src/options.cpp:2256
+msgid "Waypoint Arrival Circle Radius (NMi)"
+msgstr ""
+
+#: gui/src/options.cpp:2265
+msgid "Advance route waypoint on arrival only"
+msgstr ""
+
+#: gui/src/options.cpp:2278
+msgid "New Marks"
+msgstr ""
+
+#: gui/src/options.cpp:2293
+msgid "Mark default icon"
+msgstr ""
+
+#: gui/src/options.cpp:2319
+msgid "Show marks only at a chartscale greater than 1 :"
+msgstr ""
+
+#: gui/src/options.cpp:2331
+msgid "Show marks only at a chartscale smaller than 1 :"
+msgstr ""
+
+#: gui/src/options.cpp:2340
+msgid "Override the settings for chartscale based visibility and show always"
+msgstr ""
+
+#: gui/src/options.cpp:2353
+msgid "Mark range rings"
+msgstr ""
+
+#: gui/src/options.cpp:2390
+msgid "Waypoint Range Ring Colors"
+msgstr ""
+
+#: gui/src/options.cpp:2411
+msgid "Control Options"
+msgstr ""
+
+#: gui/src/options.cpp:2420
+msgid "Lock marks and waypoints (Unless object property dialog visible)"
+msgstr ""
+
+#: gui/src/options.cpp:2426
+msgid "Confirm deletion of tracks and routes"
+msgstr ""
+
+#: gui/src/options.cpp:2484
+msgid "Chart Files"
+msgstr ""
+
+#: gui/src/options.cpp:2489
+msgid "Directories"
+msgstr ""
+
+#: gui/src/options.cpp:2512
+msgid "Add Directory..."
+msgstr ""
+
+#: gui/src/options.cpp:2513 gui/src/options.cpp:3829
+#: gui/src/route_prop_dlg_impl.cpp:894
+msgid "Remove Selected"
+msgstr ""
+
+#: gui/src/options.cpp:2514
+msgid "Compress Selected"
+msgstr ""
+
+#: gui/src/options.cpp:2517
+msgid "Add.."
+msgstr ""
+
+#: gui/src/options.cpp:2518
+msgid "Remove"
+msgstr ""
+
+#: gui/src/options.cpp:2519
+msgid "Compress"
+msgstr ""
+
+#: gui/src/options.cpp:2544
+msgid "Migrate Charts.."
+msgstr ""
+
+#: gui/src/options.cpp:2552
+msgid "Update Control"
+msgstr ""
+
+#: gui/src/options.cpp:2561
+msgid "Scan Charts and Update Database"
+msgstr ""
+
+#: gui/src/options.cpp:2565
+msgid "Force Full Database Rebuild"
+msgstr ""
+
+#: gui/src/options.cpp:2570
+msgid "Rebuild Chart Database"
+msgstr ""
+
+#: gui/src/options.cpp:2574
+msgid "Prepare all ENC Charts"
+msgstr ""
+
+#: gui/src/options.cpp:2641
+msgid " [Modified]"
+msgstr ""
+
+#: gui/src/options.cpp:2649
+msgid "Templates"
+msgstr ""
+
+#: gui/src/options.cpp:2661
+msgid "Template Status"
+msgstr ""
+
+#: gui/src/options.cpp:2671
+msgid "Last Applied Template Title:"
+msgstr ""
+
+#: gui/src/options.cpp:2684
+msgid "Saved Templates"
+msgstr ""
+
+#: gui/src/options.cpp:2711
+msgid "Create Config..."
+msgstr ""
+
+#: gui/src/options.cpp:2723
+msgid "Delete Selected Config..."
+msgstr ""
+
+#: gui/src/options.cpp:2731
+msgid "Apply Selected Config"
+msgstr ""
+
+#: gui/src/options.cpp:2804
+msgid "Create Config"
+msgstr ""
+
+#: gui/src/options.cpp:2858
+msgid "Problem applying selected configuration."
+msgstr ""
+
+#: gui/src/options.cpp:2930 gui/src/route_prop_dlg.cpp:535
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:965
 msgid "Advanced"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:2932
 msgid "De-skew Raster Charts"
 msgstr ""
@@ -7041,11 +8909,83 @@ msgid "Show Skewed Raster Charts as North-Up"
 msgstr ""
 
 #: gui/src/options.cpp:3167
+=======
+#: gui/src/options.cpp:2950
+msgid "De-skew Raster Charts"
+msgstr ""
+
+#: gui/src/options.cpp:2962 gui/src/options.cpp:3294
+msgid "Use Accelerated Graphics (OpenGL)"
+msgstr ""
+
+#: gui/src/options.cpp:2967
+msgid "OpenGL Options"
+msgstr ""
+
+#: gui/src/options.cpp:2982 gui/src/options.cpp:3154
+msgid "Chart Rotation Averaging Time"
+msgstr ""
+
+#: gui/src/options.cpp:2998 gui/src/options.cpp:3166 gui/src/options.cpp:5659
+msgid "seconds"
+msgstr ""
+
+#: gui/src/options.cpp:3006 gui/src/options.cpp:3175
+msgid "Chart Zoom/Scale Weighting"
+msgstr ""
+
+#: gui/src/options.cpp:3015 gui/src/options.cpp:3200
+msgid "Raster"
+msgstr ""
+
+#: gui/src/options.cpp:3029 gui/src/options.cpp:3213
+msgid "Vector"
+msgstr ""
+
+#: gui/src/options.cpp:3043 gui/src/options.cpp:3230
+msgid "CM93 Detail level"
+msgstr ""
+
+#: gui/src/options.cpp:3062 gui/src/options.cpp:3253
+msgid "Physical Screen Width"
+msgstr ""
+
+#: gui/src/options.cpp:3067 gui/src/options.cpp:3258
+msgid "Auto"
+msgstr ""
+
+#: gui/src/options.cpp:3071 gui/src/options.cpp:3262
+msgid "Manual:"
+msgstr ""
+
+#: gui/src/options.cpp:3082 gui/src/options.cpp:3270
+msgid "mm"
+msgstr ""
+
+#: gui/src/options.cpp:3087 gui/src/options.cpp:3317
+msgid "Chart Bar"
+msgstr ""
+
+#: gui/src/options.cpp:3093 gui/src/options.cpp:3323
+msgid "Show extended chart bar information."
+msgstr ""
+
+#: gui/src/options.cpp:3124 gui/src/options.cpp:4035 gui/src/options.cpp:4226
+msgid "Chart Display"
+msgstr ""
+
+#: gui/src/options.cpp:3130
+msgid "Show Skewed Raster Charts as North-Up"
+msgstr ""
+
+#: gui/src/options.cpp:3183
+>>>>>>> aqt515
 msgid ""
 "With a lower value, the same zoom level shows a less detailed chart.\n"
 "With a higher value, the same zoom level shows a more detailed chart."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:3273
 msgid "Graphics"
 msgstr ""
@@ -7293,11 +9233,261 @@ msgid "Date and Time"
 msgstr ""
 
 #: gui/src/options.cpp:4512 gui/src/options.cpp:4723
+=======
+#: gui/src/options.cpp:3288
+msgid "Graphics"
+msgstr ""
+
+#: gui/src/options.cpp:3342
+msgid "Vector Chart Display"
+msgstr ""
+
+#: gui/src/options.cpp:3365 gui/src/options.cpp:3577
+msgid "Mariner's Standard"
+msgstr ""
+
+#: gui/src/options.cpp:3384 gui/src/options.cpp:3592
+msgid "Depth Soundings"
+msgstr ""
+
+#: gui/src/options.cpp:3390 gui/src/options.cpp:3597
+msgid "Chart Information Objects"
+msgstr ""
+
+#: gui/src/options.cpp:3395
+msgid "Buoys/Lights"
+msgstr ""
+
+#: gui/src/options.cpp:3412 gui/src/options.cpp:3615
+msgid "Extended Light Sectors"
+msgstr ""
+
+#: gui/src/options.cpp:3417
+msgid "Chart Texts"
+msgstr ""
+
+#: gui/src/options.cpp:3424 gui/src/options.cpp:3623
+msgid "National text on chart"
+msgstr ""
+
+#: gui/src/options.cpp:3429 gui/src/options.cpp:3628
+msgid "Important Text Only"
+msgstr ""
+
+#: gui/src/options.cpp:3434 gui/src/options.cpp:3633
+msgid "De-Cluttered Text"
+msgstr ""
+
+#: gui/src/options.cpp:3438
+msgid "Chart Detail"
+msgstr ""
+
+#: gui/src/options.cpp:3441 gui/src/options.cpp:3638
+msgid "Reduced Detail at Small Scale"
+msgstr ""
+
+#: gui/src/options.cpp:3448 gui/src/options.cpp:3645
+msgid "Additional detail reduction at Small Scale"
+msgstr ""
+
+#: gui/src/options.cpp:3462 gui/src/options.cpp:3661
+msgid "Graphics Style"
+msgstr ""
+
+#: gui/src/options.cpp:3465 gui/src/options.cpp:3664
+msgid "Paper Chart"
+msgstr ""
+
+#: gui/src/options.cpp:3466 gui/src/options.cpp:3665
+msgid "Simplified"
+msgstr ""
+
+#: gui/src/options.cpp:3472 gui/src/options.cpp:3676
+msgid "Boundaries"
+msgstr ""
+
+#: gui/src/options.cpp:3475 gui/src/options.cpp:3679
+msgid "Plain"
+msgstr ""
+
+#: gui/src/options.cpp:3476 gui/src/options.cpp:3680
+msgid "Symbolized"
+msgstr ""
+
+#: gui/src/options.cpp:3482 gui/src/options.cpp:3691
+msgid "Colors"
+msgstr ""
+
+#: gui/src/options.cpp:3485 gui/src/options.cpp:3695
+msgid "2 Color"
+msgstr ""
+
+#: gui/src/options.cpp:3486 gui/src/options.cpp:3696
+msgid "4 Color"
+msgstr ""
+
+#: gui/src/options.cpp:3502 gui/src/options.cpp:3718
+msgid "Shallow Depth"
+msgstr ""
+
+#: gui/src/options.cpp:3512 gui/src/options.cpp:3727
+msgid "Safety Depth"
+msgstr ""
+
+#: gui/src/options.cpp:3522 gui/src/options.cpp:3736
+msgid "Deep Depth"
+msgstr ""
+
+#: gui/src/options.cpp:3537 gui/src/options.cpp:3754
+msgid "User Standard Objects"
+msgstr ""
+
+#: gui/src/options.cpp:3556 gui/src/options.cpp:3769
+msgid "Reset to STANDARD"
+msgstr ""
+
+#: gui/src/options.cpp:3782
+msgid "Tides && Currents"
+msgstr ""
+
+#: gui/src/options.cpp:3787
+msgid "Active Datasets"
+msgstr ""
+
+#: gui/src/options.cpp:3827
+msgid "Add Dataset..."
+msgstr ""
+
+#: gui/src/options.cpp:3871
+msgid "All Available Charts"
+msgstr ""
+
+#: gui/src/options.cpp:3893
+msgid "Remove Chart"
+msgstr ""
+
+#: gui/src/options.cpp:3930
+msgid "All Charts"
+msgstr ""
+
+#: gui/src/options.cpp:3949
+msgid "New Group..."
+msgstr ""
+
+#: gui/src/options.cpp:3951
+msgid "Delete Group"
+msgstr ""
+
+#: gui/src/options.cpp:4046 gui/src/options.cpp:4237
+msgid "Preserve scale when switching charts"
+msgstr ""
+
+#: gui/src/options.cpp:4055 gui/src/options.cpp:4246
+msgid "Controls"
+msgstr ""
+
+#: gui/src/options.cpp:4061 gui/src/options.cpp:4252
+msgid "Smooth Panning / Zooming"
+msgstr ""
+
+#: gui/src/options.cpp:4065 gui/src/options.cpp:4255
+msgid "Zoom to Cursor"
+msgstr ""
+
+#: gui/src/options.cpp:4072
+msgid "Enable Ten Hz screen update"
+msgstr ""
+
+#: gui/src/options.cpp:4084 gui/src/options.cpp:4271
+msgid "Display Features"
+msgstr ""
+
+#: gui/src/options.cpp:4114
+msgid "Status Bar Option"
+msgstr ""
+
+#: gui/src/options.cpp:4121 gui/src/options.cpp:4308
+msgid "Live ETA at Cursor"
+msgstr ""
+
+#: gui/src/options.cpp:4131 gui/src/options.cpp:4317 gui/src/options.cpp:7404
+msgid "Default Boat Speed "
+msgstr ""
+
+#: gui/src/options.cpp:4147 gui/src/options.cpp:4332
+msgid "Canvas Layout"
+msgstr ""
+
+#: gui/src/options.cpp:4301
+msgid "Status Bar"
+msgstr ""
+
+#: gui/src/options.cpp:4368
+msgid "Units"
+msgstr ""
+
+#: gui/src/options.cpp:4408 gui/src/options.cpp:4422 gui/src/options.cpp:4623
+#: gui/src/options.cpp:4637
+msgid "Knots"
+msgstr ""
+
+#: gui/src/options.cpp:4408 gui/src/options.cpp:4422 gui/src/options.cpp:4623
+#: gui/src/options.cpp:4637
+msgid "Mph"
+msgstr ""
+
+#: gui/src/options.cpp:4436 gui/src/options.cpp:4650
+msgid "Depth"
+msgstr ""
+
+#: gui/src/options.cpp:4454 gui/src/options.cpp:4667
+msgid "Height"
+msgstr ""
+
+#: gui/src/options.cpp:4472 gui/src/options.cpp:4683
+msgid "Temperature"
+msgstr ""
+
+#: gui/src/options.cpp:4475 gui/src/options.cpp:4686
+msgid "Celsius"
+msgstr ""
+
+#: gui/src/options.cpp:4476 gui/src/options.cpp:4687
+msgid "Fahrenheit"
+msgstr ""
+
+#: gui/src/options.cpp:4477 gui/src/options.cpp:4688
+msgid "Kelvin"
+msgstr ""
+
+#: gui/src/options.cpp:4493 gui/src/options.cpp:4704
+msgid "Lat/Long"
+msgstr ""
+
+#: gui/src/options.cpp:4495 gui/src/options.cpp:4706
+msgid "Degrees, Decimal Minutes"
+msgstr ""
+
+#: gui/src/options.cpp:4496 gui/src/options.cpp:4707
+msgid "Decimal Degrees"
+msgstr ""
+
+#: gui/src/options.cpp:4497 gui/src/options.cpp:4708
+msgid "Degrees, Minutes, Seconds"
+msgstr ""
+
+#: gui/src/options.cpp:4514 gui/src/options.cpp:4725
+msgid "Date and Time"
+msgstr ""
+
+#: gui/src/options.cpp:4523 gui/src/options.cpp:4734
+>>>>>>> aqt515
 #: gui/src/route_prop_dlg.cpp:252 gui/src/track_prop_dlg.cpp:447
 #: gui/src/track_prop_dlg.cpp:462 gui/src/track_prop_dlg.cpp:837
 msgid "Local Time"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:4526 gui/src/options.cpp:4737
 msgid "Bearings"
 msgstr ""
@@ -7331,11 +9521,47 @@ msgid "WMM Plugin calculated magnetic variation"
 msgstr ""
 
 #: gui/src/options.cpp:4778
+=======
+#: gui/src/options.cpp:4537 gui/src/options.cpp:4748
+msgid "Bearings"
+msgstr ""
+
+#: gui/src/options.cpp:4542
+msgid "Show true"
+msgstr ""
+
+#: gui/src/options.cpp:4547
+msgid "Show magnetic"
+msgstr ""
+
+#: gui/src/options.cpp:4562
+msgid "Assumed magnetic variation"
+msgstr ""
+
+#: gui/src/options.cpp:4577 gui/src/options.cpp:4781
+msgid "deg (-W, +E)"
+msgstr ""
+
+#: gui/src/options.cpp:4756
+msgid "Show true bearings and headings"
+msgstr ""
+
+#: gui/src/options.cpp:4759
+msgid "Show magnetic bearings and headings."
+msgstr ""
+
+#: gui/src/options.cpp:4771 gui/src/options.cpp:6312
+msgid "WMM Plugin calculated magnetic variation"
+msgstr ""
+
+#: gui/src/options.cpp:4789
+>>>>>>> aqt515
 msgid ""
 " To set the magnetic variation manually,\n"
 " you must disable the WMM plugin."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:4896
 msgid "Test"
 msgstr ""
@@ -7430,27 +9656,136 @@ msgid "No (T)CPA Alerts if target range is greater than (NMi)"
 msgstr ""
 
 #: gui/src/options.cpp:5177
+=======
+#: gui/src/options.cpp:4907
+msgid "Test"
+msgstr ""
+
+#: gui/src/options.cpp:4915
+msgid "Audio file name:"
+msgstr ""
+
+#: gui/src/options.cpp:4941 gui/src/options.cpp:4952 gui/src/options.cpp:8794
+#: gui/src/options.cpp:8805
+msgid "Select Sound File"
+msgstr ""
+
+#: gui/src/options.cpp:5017
+msgid "Sounds"
+msgstr ""
+
+#: gui/src/options.cpp:5025
+msgid "Anchor Alarm"
+msgstr ""
+
+#: gui/src/options.cpp:5025
+msgid "Play Sound on Anchor Alarm."
+msgstr ""
+
+#: gui/src/options.cpp:5026
+msgid "Select Anchor Alarm Sound"
+msgstr ""
+
+#: gui/src/options.cpp:5032
+msgid "Play Sound on AIS Alert."
+msgstr ""
+
+#: gui/src/options.cpp:5032
+msgid "Select AIS Alert Sound"
+msgstr ""
+
+#: gui/src/options.cpp:5043
+msgid "SART Alert"
+msgstr ""
+
+#: gui/src/options.cpp:5044
+msgid "Play Sound on AIS SART Alert."
+msgstr ""
+
+#: gui/src/options.cpp:5044
+msgid "Select AIS SART Alert Sound"
+msgstr ""
+
+#: gui/src/options.cpp:5055
+msgid "DSC Alert"
+msgstr ""
+
+#: gui/src/options.cpp:5056
+msgid "Play Sound on DSC notification."
+msgstr ""
+
+#: gui/src/options.cpp:5056
+msgid "Select DSC notification Sound"
+msgstr ""
+
+#: gui/src/options.cpp:5067
+msgid "Sound Device Configuration"
+msgstr ""
+
+#: gui/src/options.cpp:5082
+msgid "Unknown device :"
+msgstr ""
+
+#: gui/src/options.cpp:5087
+msgid "Input device :"
+msgstr ""
+
+#: gui/src/options.cpp:5114
+msgid "Sound Device"
+msgstr ""
+
+#: gui/src/options.cpp:5129
+msgid "Audio Play command:"
+msgstr ""
+
+#: gui/src/options.cpp:5168
+msgid "AIS Targets"
+msgstr ""
+
+#: gui/src/options.cpp:5175
+msgid "CPA Calculation"
+msgstr ""
+
+#: gui/src/options.cpp:5186
+msgid "No (T)CPA Alerts if target range is greater than (NMi)"
+msgstr ""
+
+#: gui/src/options.cpp:5188
+>>>>>>> aqt515
 msgid ""
 "Disable CPA (Closest Point of Approach) and TCPA (Time to CPA) alerts for "
 "targets beyond this distance from your vessel"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5183
+=======
+#: gui/src/options.cpp:5194
+>>>>>>> aqt515
 msgid ""
 "Maximum distance in nautical miles at which Closest Point of Approach alerts "
 "will be triggered"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5188
 msgid "Warn if CPA less than (NMi)"
 msgstr ""
 
 #: gui/src/options.cpp:5190
+=======
+#: gui/src/options.cpp:5199
+msgid "Warn if CPA less than (NMi)"
+msgstr ""
+
+#: gui/src/options.cpp:5201
+>>>>>>> aqt515
 msgid ""
 "Enable warning alerts when targets have a Closest Point of Approach less than "
 "this distance"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5197
 msgid "Distance threshold in nautical miles for CPA warning alerts"
 msgstr ""
@@ -7460,11 +9795,23 @@ msgid "...and TCPA is less than (min)"
 msgstr ""
 
 #: gui/src/options.cpp:5207
+=======
+#: gui/src/options.cpp:5208
+msgid "Distance threshold in nautical miles for CPA warning alerts"
+msgstr ""
+
+#: gui/src/options.cpp:5216
+msgid "...and TCPA is less than (min)"
+msgstr ""
+
+#: gui/src/options.cpp:5218
+>>>>>>> aqt515
 msgid ""
 "Additional time constraint - alerts only occur if the Time to Closest Point "
 "of Approach is less than this value"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5213
 msgid "Time threshold in minutes for TCPA constraints"
 msgstr ""
@@ -7478,11 +9825,27 @@ msgid "Mark targets as lost after (min)"
 msgstr ""
 
 #: gui/src/options.cpp:5229
+=======
+#: gui/src/options.cpp:5224
+msgid "Time threshold in minutes for TCPA constraints"
+msgstr ""
+
+#: gui/src/options.cpp:5229
+msgid "Lost Targets"
+msgstr ""
+
+#: gui/src/options.cpp:5238
+msgid "Mark targets as lost after (min)"
+msgstr ""
+
+#: gui/src/options.cpp:5240
+>>>>>>> aqt515
 msgid ""
 "Targets will be considered lost when no update is received for this time "
 "period"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5235
 msgid "Time in minutes after which targets with no updates are marked as lost"
 msgstr ""
@@ -7492,11 +9855,23 @@ msgid "Remove lost targets after (min)"
 msgstr ""
 
 #: gui/src/options.cpp:5243
+=======
+#: gui/src/options.cpp:5246
+msgid "Time in minutes after which targets with no updates are marked as lost"
+msgstr ""
+
+#: gui/src/options.cpp:5252
+msgid "Remove lost targets after (min)"
+msgstr ""
+
+#: gui/src/options.cpp:5254
+>>>>>>> aqt515
 msgid ""
 "Lost targets will be completely removed from display after this additional "
 "time period"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5249
 msgid "Time in minutes after which lost targets are removed from the display"
 msgstr ""
@@ -7510,11 +9885,27 @@ msgid "Show target COG predictor arrow, length (min)"
 msgstr ""
 
 #: gui/src/options.cpp:5267
+=======
+#: gui/src/options.cpp:5260
+msgid "Time in minutes after which lost targets are removed from the display"
+msgstr ""
+
+#: gui/src/options.cpp:5267 gui/src/options.cpp:6074
+msgid "Display"
+msgstr ""
+
+#: gui/src/options.cpp:5276
+msgid "Show target COG predictor arrow, length (min)"
+msgstr ""
+
+#: gui/src/options.cpp:5278
+>>>>>>> aqt515
 msgid ""
 "Display a predictor arrow for each AIS target, showing its projected course "
 "over ground for the specified number of minutes."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5273
 msgid "Set the length in minutes for the COG predictor arrow for AIS targets."
 msgstr ""
@@ -7528,41 +9919,81 @@ msgid "Show target tracks, length (min)"
 msgstr ""
 
 #: gui/src/options.cpp:5291
+=======
+#: gui/src/options.cpp:5284
+msgid "Set the length in minutes for the COG predictor arrow for AIS targets."
+msgstr ""
+
+#: gui/src/options.cpp:5290
+msgid "Sync AIS arrow length with own ship's COG predictor"
+msgstr ""
+
+#: gui/src/options.cpp:5300
+msgid "Show target tracks, length (min)"
+msgstr ""
+
+#: gui/src/options.cpp:5302
+>>>>>>> aqt515
 msgid ""
 "Display the recent track (history) of each AIS target for the specified "
 "number of minutes."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5300
 msgid "Suppress anchored/moored targets, speed max (kn)"
 msgstr ""
 
 #: gui/src/options.cpp:5302
+=======
+#: gui/src/options.cpp:5311
+msgid "Suppress anchored/moored targets, speed max (kn)"
+msgstr ""
+
+#: gui/src/options.cpp:5313
+>>>>>>> aqt515
 msgid ""
 "Hide AIS targets that are moving slower than this speed, typically indicating "
 "they are anchored or moored."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5311
 msgid "Draw AIS realtime prediction, target speed min (kn)"
 msgstr ""
 
 #: gui/src/options.cpp:5313
+=======
+#: gui/src/options.cpp:5322
+msgid "Draw AIS realtime prediction, target speed min (kn)"
+msgstr ""
+
+#: gui/src/options.cpp:5324
+>>>>>>> aqt515
 msgid ""
 "Show a real-time prediction vector for AIS targets moving faster than this "
 "speed."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5324
 msgid "Allow attenuation of less critical targets if more than ... targets"
 msgstr ""
 
 #: gui/src/options.cpp:5326
+=======
+#: gui/src/options.cpp:5335
+msgid "Allow attenuation of less critical targets if more than ... targets"
+msgstr ""
+
+#: gui/src/options.cpp:5337
+>>>>>>> aqt515
 msgid ""
 "Reduce the display prominence of less critical AIS targets when the number of "
 "targets exceeds the specified value."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5335
 msgid "Show area notices (from AIS binary messages)"
 msgstr ""
@@ -7576,30 +10007,62 @@ msgid "Show AIS targets real size"
 msgstr ""
 
 #: gui/src/options.cpp:5346
+=======
+#: gui/src/options.cpp:5346
+msgid "Show area notices (from AIS binary messages)"
+msgstr ""
+
+#: gui/src/options.cpp:5348
+msgid "Display area notices received via AIS binary messages on the chart."
+msgstr ""
+
+#: gui/src/options.cpp:5355
+msgid "Show AIS targets real size"
+msgstr ""
+
+#: gui/src/options.cpp:5357
+>>>>>>> aqt515
 msgid ""
 "Display AIS targets using their actual reported size and shape on the chart."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5354
 msgid "Show names with AIS targets at scale greater than 1:"
 msgstr ""
 
 #: gui/src/options.cpp:5356
+=======
+#: gui/src/options.cpp:5365
+msgid "Show names with AIS targets at scale greater than 1:"
+msgstr ""
+
+#: gui/src/options.cpp:5367
+>>>>>>> aqt515
 msgid ""
 "Display the name of AIS targets when the chart scale is greater than the "
 "specified value."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5365
 msgid "Use WPL position messages. Action when received:"
 msgstr ""
 
 #: gui/src/options.cpp:5367
+=======
+#: gui/src/options.cpp:5376
+msgid "Use WPL position messages. Action when received:"
+msgstr ""
+
+#: gui/src/options.cpp:5378
+>>>>>>> aqt515
 msgid ""
 "Enable processing of WPL (Waypoint Location) position messages from AIS and "
 "select the action to take when received."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5371
 msgid "APRS position report"
 msgstr ""
@@ -7609,11 +10072,23 @@ msgid "Create mark"
 msgstr ""
 
 #: gui/src/options.cpp:5375
+=======
+#: gui/src/options.cpp:5382
+msgid "APRS position report"
+msgstr ""
+
+#: gui/src/options.cpp:5382
+msgid "Create mark"
+msgstr ""
+
+#: gui/src/options.cpp:5386
+>>>>>>> aqt515
 msgid ""
 "Select the action to perform when a WPL message is received: create an "
 "Automatic Packet Reporting System (APRS) report or a mark on the chart."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5381
 msgid "Rollover"
 msgstr ""
@@ -7623,11 +10098,23 @@ msgid "Enable route/AIS info block"
 msgstr ""
 
 #: gui/src/options.cpp:5389
+=======
+#: gui/src/options.cpp:5392
+msgid "Rollover"
+msgstr ""
+
+#: gui/src/options.cpp:5398
+msgid "Enable route/AIS info block"
+msgstr ""
+
+#: gui/src/options.cpp:5400
+>>>>>>> aqt515
 msgid ""
 "Show a popup info block with details about routes and AIS targets when "
 "hovering over them."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5398
 msgid "\"Ship Name\" MMSI (Call Sign)"
 msgstr ""
@@ -7649,21 +10136,53 @@ msgid "SOG COG"
 msgstr ""
 
 #: gui/src/options.cpp:5412
+=======
+#: gui/src/options.cpp:5409
+msgid "\"Ship Name\" MMSI (Call Sign)"
+msgstr ""
+
+#: gui/src/options.cpp:5411
+msgid "Display the ship name and MMSI (call sign) in the rollover info block."
+msgstr ""
+
+#: gui/src/options.cpp:5416
+msgid "[Class] Type (Status)"
+msgstr ""
+
+#: gui/src/options.cpp:5418
+msgid "Show the AIS class, type, and status in the rollover info block."
+msgstr ""
+
+#: gui/src/options.cpp:5421
+msgid "SOG COG"
+msgstr ""
+
+#: gui/src/options.cpp:5423
+>>>>>>> aqt515
 msgid ""
 "Show speed over ground (SOG) and course over ground (COG) in the rollover "
 "info block."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5416
 msgid "CPA TCPA"
 msgstr ""
 
 #: gui/src/options.cpp:5418
+=======
+#: gui/src/options.cpp:5427
+msgid "CPA TCPA"
+msgstr ""
+
+#: gui/src/options.cpp:5429
+>>>>>>> aqt515
 msgid ""
 "Show Closest Point of Approach (CPA) and time to CPA (TCPA) in the rollover "
 "info block."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:5424
 msgid "CPA/TCPA Alerts"
 msgstr ""
@@ -7849,35 +10368,235 @@ msgid "Add a directory containing chart files"
 msgstr ""
 
 #: gui/src/options.cpp:7152
+=======
+#: gui/src/options.cpp:5435
+msgid "CPA/TCPA Alerts"
+msgstr ""
+
+#: gui/src/options.cpp:5444
+msgid "Show CPA/TCPA Alert Dialog"
+msgstr ""
+
+#: gui/src/options.cpp:5463
+msgid "Play Sound on CPA/TCPA Alerts and DSC/SART emergencies."
+msgstr ""
+
+#: gui/src/options.cpp:5472
+msgid "Test AIS Alert Sound"
+msgstr ""
+
+#: gui/src/options.cpp:5484
+msgid "Suppress Alerts for anchored/moored targets"
+msgstr ""
+
+#: gui/src/options.cpp:5491
+msgid "Enable Target Alert Acknowledge timeout (min)"
+msgstr ""
+
+#: gui/src/options.cpp:5515
+msgid "General Options"
+msgstr ""
+
+#: gui/src/options.cpp:5524
+msgid "Language"
+msgstr ""
+
+#: gui/src/options.cpp:5547
+msgid "Fonts"
+msgstr ""
+
+#: gui/src/options.cpp:5579
+msgid "Choose Font..."
+msgstr ""
+
+#: gui/src/options.cpp:5584
+msgid "Choose Font Color..."
+msgstr ""
+
+#: gui/src/options.cpp:5589
+msgid "Reset to Default"
+msgstr ""
+
+#: gui/src/options.cpp:5593
+msgid "Sample"
+msgstr ""
+
+#: gui/src/options.cpp:5601
+msgid "Toolbar and Window Style"
+msgstr ""
+
+#: gui/src/options.cpp:5619
+msgid "Interface Options"
+msgstr ""
+
+#: gui/src/options.cpp:5625
+msgid "Show Status Bar"
+msgstr ""
+
+#: gui/src/options.cpp:5630
+msgid "Show Menu Bar"
+msgstr ""
+
+#: gui/src/options.cpp:5644
+msgid "Show Compass/GPS Status Window"
+msgstr ""
+
+#: gui/src/options.cpp:5652
+msgid "Enable Toolbar auto-hide"
+msgstr ""
+
+#: gui/src/options.cpp:5663
+msgid "Enable Debug in root context menu"
+msgstr ""
+
+#: gui/src/options.cpp:5672
+msgid "Play Ships Bells"
+msgstr ""
+
+#: gui/src/options.cpp:5677
+msgid "Enable Touchscreen interface"
+msgstr ""
+
+#: gui/src/options.cpp:5681
+msgid "Enable Scaled Graphics interface"
+msgstr ""
+
+#: gui/src/options.cpp:5694
+msgid "Show Zoom buttons"
+msgstr ""
+
+#: gui/src/options.cpp:5701
+msgid "Use Inland ECDIS"
+msgstr ""
+
+#: gui/src/options.cpp:5705 gui/src/options.cpp:8188
+msgid "Inland ECDIS Manual"
+msgstr ""
+
+#: gui/src/options.cpp:5727
+msgid "User Interface scale factor"
+msgstr ""
+
+#: gui/src/options.cpp:5741
+msgid "Chart Object scale factor"
+msgstr ""
+
+#: gui/src/options.cpp:5755
+msgid "Ship scale factor"
+msgstr ""
+
+#: gui/src/options.cpp:5769
+msgid "ENC Sounding factor"
+msgstr ""
+
+#: gui/src/options.cpp:5783
+msgid "ENC Text Scale"
+msgstr ""
+
+#: gui/src/options.cpp:5793
+msgid "Mouse wheel zoom sensitivity"
+msgstr ""
+
+#: gui/src/options.cpp:6061
+msgid "Ok"
+msgstr ""
+
+#: gui/src/options.cpp:6070
+msgid "Apply"
+msgstr ""
+
+#: gui/src/options.cpp:6080
+msgid "Charts"
+msgstr ""
+
+#: gui/src/options.cpp:6103
+msgid "Connections"
+msgstr ""
+
+#: gui/src/options.cpp:6105
+msgid "Connect"
+msgstr ""
+
+#: gui/src/options.cpp:6112
+msgid "Ships"
+msgstr ""
+
+#: gui/src/options.cpp:6119
+msgid "User Interface"
+msgstr ""
+
+#: gui/src/options.cpp:6121
+msgid "User"
+msgstr ""
+
+#: gui/src/options.cpp:6127 gui/src/options.cpp:6128
+msgid "Plugins"
+msgstr ""
+
+#: gui/src/options.cpp:6317
+msgid "User set magnetic variation"
+msgstr ""
+
+#: gui/src/options.cpp:6784
+msgid "feet"
+msgstr ""
+
+#: gui/src/options.cpp:6784
+msgid "fathoms"
+msgstr ""
+
+#: gui/src/options.cpp:7026
+msgid "Add a directory containing chart files"
+msgstr ""
+
+#: gui/src/options.cpp:7155
+>>>>>>> aqt515
 msgid ""
 "\n"
 " - your ship's length must be > 0"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:7154
+=======
+#: gui/src/options.cpp:7157
+>>>>>>> aqt515
 msgid ""
 "\n"
 " - your ship's beam must be > 0"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:7157
+=======
+#: gui/src/options.cpp:7160
+>>>>>>> aqt515
 msgid ""
 "\n"
 " - your GPS offset from midship must be within your ship's beam"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:7161
+=======
+#: gui/src/options.cpp:7164
+>>>>>>> aqt515
 msgid ""
 "\n"
 " - your GPS offset from bow must be within your ship's length"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:7163
+=======
+#: gui/src/options.cpp:7166
+>>>>>>> aqt515
 msgid ""
 "\n"
 " - your minimum ship icon size must be between 1 and 100 mm"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:7165
 msgid "The settings for own ship real size are not correct:"
 msgstr ""
@@ -7891,6 +10610,21 @@ msgid "Would you like to visit the iECDIS Manual website for more information?"
 msgstr ""
 
 #: gui/src/options.cpp:8217
+=======
+#: gui/src/options.cpp:7168
+msgid "The settings for own ship real size are not correct:"
+msgstr ""
+
+#: gui/src/options.cpp:8182
+msgid "The Inland ECDIS Manual is not available locally."
+msgstr ""
+
+#: gui/src/options.cpp:8185
+msgid "Would you like to visit the iECDIS Manual website for more information?"
+msgstr ""
+
+#: gui/src/options.cpp:8213
+>>>>>>> aqt515
 msgid ""
 "Compression will alter chart files on disk.\n"
 "This may make them incompatible with other programs or older versions of "
@@ -7900,6 +10634,7 @@ msgid ""
 "They can be decompressed again using unxz or 7 zip programs."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:8238 gui/src/options.cpp:8282
 msgid "OpenCPN Compress Charts"
 msgstr ""
@@ -7909,6 +10644,17 @@ msgid "No charts found to compress."
 msgstr ""
 
 #: gui/src/options.cpp:8307
+=======
+#: gui/src/options.cpp:8234 gui/src/options.cpp:8278
+msgid "OpenCPN Compress Charts"
+msgstr ""
+
+#: gui/src/options.cpp:8271
+msgid "No charts found to compress."
+msgstr ""
+
+#: gui/src/options.cpp:8303
+>>>>>>> aqt515
 #, c-format
 msgid ""
 "compressed %ld charts\n"
@@ -7916,6 +10662,7 @@ msgid ""
 "saved %.1fMB (%.1f%%)"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/options.cpp:9250
 msgid "Enter Group Name"
 msgstr ""
@@ -7981,6 +10728,73 @@ msgid "Texture Cache"
 msgstr ""
 
 #: gui/src/options.cpp:9531
+=======
+#: gui/src/options.cpp:9246
+msgid "Enter Group Name"
+msgstr ""
+
+#: gui/src/options.cpp:9246
+msgid "New Chart Group"
+msgstr ""
+
+#: gui/src/options.cpp:9419 gui/src/options.cpp:9433
+msgid "Select Tide/Current Data"
+msgstr ""
+
+#: gui/src/options.cpp:9489
+msgid "Texture Compression"
+msgstr ""
+
+#: gui/src/options.cpp:9490
+msgid "Texture Compression with Caching"
+msgstr ""
+
+#: gui/src/options.cpp:9492
+msgid "Texture Compression Caching"
+msgstr ""
+
+#: gui/src/options.cpp:9494
+msgid "Texture Memory Size (MB)"
+msgstr ""
+
+#: gui/src/options.cpp:9498 gui/src/options.cpp:9662
+msgid "Size: "
+msgstr ""
+
+#: gui/src/options.cpp:9500
+msgid "Rebuild Texture Cache"
+msgstr ""
+
+#: gui/src/options.cpp:9502
+msgid "Clear Texture Cache"
+msgstr ""
+
+#: gui/src/options.cpp:9506
+msgid "Polygon Smoothing"
+msgstr ""
+
+#: gui/src/options.cpp:9507
+msgid "Line Smoothing"
+msgstr ""
+
+#: gui/src/options.cpp:9509
+msgid "Software OpenGL (restart OpenCPN)"
+msgstr ""
+
+#: gui/src/options.cpp:9511
+msgid "Use Accelerated Panning"
+msgstr ""
+
+#: gui/src/options.cpp:9513
+msgid "Texture Settings"
+msgstr ""
+
+#: gui/src/options.cpp:9520
+msgid "Texture Cache"
+msgstr ""
+
+#: gui/src/options.cpp:9527
+>>>>>>> aqt515
 msgid "Miscellaneous"
 msgstr ""
 
@@ -7992,7 +10806,11 @@ msgid ""
 "Check the logfile for details."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/o_senc.cpp:1173 gui/src/o_senc.cpp:1181 gui/src/s57chart.cpp:3881
+=======
+#: gui/src/o_senc.cpp:1173 gui/src/o_senc.cpp:1181 gui/src/s57chart.cpp:3874
+>>>>>>> aqt515
 msgid "OpenCPN Create SENC Warning"
 msgstr ""
 
@@ -8067,13 +10885,18 @@ msgstr ""
 msgid " successfully installed from cache"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/pluginmanager.cpp:2168
+=======
+#: gui/src/pluginmanager.cpp:2158
+>>>>>>> aqt515
 msgid ""
 "These settings might destabilize OpenCPN and are by default disabled. To "
 "despite the dangers enable them manually add a CatalogExpert=1 line in the "
 "[PlugIns] section in the configuration file."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/pluginmanager.cpp:2184
 msgid "Plugin Catalog"
 msgstr ""
@@ -8199,6 +11022,133 @@ msgid "Update"
 msgstr ""
 
 #: gui/src/pluginmanager.cpp:3461 gui/src/update_mgr.cpp:214
+=======
+#: gui/src/pluginmanager.cpp:2174
+msgid "Plugin Catalog"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2191 gui/src/pluginmanager.cpp:2464
+msgid "Update Plugin Catalog"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2197 gui/src/pluginmanager.cpp:2269
+msgid "Import plugin..."
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2204 gui/src/pluginmanager.cpp:2261
+msgid "Settings..."
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2237
+msgid "Update Plugin Catalog: master"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2313 gui/src/pluginmanager.cpp:2325
+#: gui/src/pluginmanager.cpp:2334 gui/src/pluginmanager.cpp:2343
+#: gui/src/pluginmanager.cpp:2373
+msgid "OpenCPN Catalog update"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2324 gui/src/pluginmanager.cpp:2333
+msgid "Unable to copy catalog file"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2342
+msgid "Unable to copy catalog file to cache"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2372
+msgid "Catalog update successful"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2394
+msgid "Select tarball file"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2406
+msgid "Error extracting metadata from tarball (missing metadata.xml?)"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2407 gui/src/pluginmanager.cpp:2412
+#: gui/src/pluginmanager.cpp:2420
+msgid "OpenCPN Plugin Import Error"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2411
+msgid "Incompatible import plugin detected."
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2419
+msgid "Error extracting import plugin tarball."
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2434
+msgid "Plugin"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2435
+msgid " successfully imported"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2442
+msgid "Active Catalog"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2442
+msgid "Last Catalog"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2456
+msgid "Last change: "
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2457
+msgid "Please Update Plugin Catalog."
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2812 gui/src/pluginmanager.cpp:3005
+#: gui/src/pluginmanager.cpp:3030
+msgid "Uninstall"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2819
+msgid "Uninstall plugin "
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2820
+msgid "Un-Installation"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:2920 gui/src/pluginmanager.cpp:2973
+msgid "Enabled"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:3200
+msgid "Upgrade to Version "
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:3207
+msgid "Install..."
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:3213
+msgid "Update to "
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:3220 gui/src/update_mgr.cpp:201
+msgid "Reinstall"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:3226 gui/src/update_mgr.cpp:203
+msgid "Downgrade"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:3233 gui/src/update_mgr.cpp:199
+msgid "Update"
+msgstr ""
+
+#: gui/src/pluginmanager.cpp:3451 gui/src/update_mgr.cpp:214
+>>>>>>> aqt515
 msgid "Website"
 msgstr ""
 
@@ -8216,11 +11166,19 @@ msgstr ""
 msgid "Priority List"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/priority_gui.cpp:92 gui/src/route_prop_dlg_impl.cpp:897
 msgid "Move Up"
 msgstr ""
 
 #: gui/src/priority_gui.cpp:93 gui/src/route_prop_dlg_impl.cpp:899
+=======
+#: gui/src/priority_gui.cpp:92 gui/src/route_prop_dlg_impl.cpp:890
+msgid "Move Up"
+msgstr ""
+
+#: gui/src/priority_gui.cpp:93 gui/src/route_prop_dlg_impl.cpp:892
+>>>>>>> aqt515
 msgid "Move Down"
 msgstr ""
 
@@ -8750,7 +11708,11 @@ msgstr ""
 msgid "wxFB Website"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/route_prop_dlg.cpp:507 gui/src/route_prop_dlg_impl.cpp:1340
+=======
+#: gui/src/route_prop_dlg.cpp:507 gui/src/route_prop_dlg_impl.cpp:1333
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:954 gui/src/track_prop_dlg.cpp:1641
 msgid "Links are opened in the default browser."
 msgstr ""
@@ -8802,20 +11764,33 @@ msgstr ""
 msgid "Nighttime"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/route_prop_dlg_impl.cpp:429
 msgid "Arrived"
 msgstr ""
 
 #: gui/src/route_prop_dlg_impl.cpp:768 gui/src/track_prop_dlg.cpp:356
+=======
+#: gui/src/route_prop_dlg_impl.cpp:430
+msgid "Arrived"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:761 gui/src/track_prop_dlg.cpp:356
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:1357
 msgid "Depart From"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/route_prop_dlg_impl.cpp:770 gui/src/track_prop_dlg.cpp:394
+=======
+#: gui/src/route_prop_dlg_impl.cpp:763 gui/src/track_prop_dlg.cpp:394
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:789 gui/src/track_prop_dlg.cpp:1359
 msgid "Total distance"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/route_prop_dlg_impl.cpp:771
 msgid "Speed (Kts)"
 msgstr ""
@@ -8825,10 +11800,22 @@ msgid "Departure Time"
 msgstr ""
 
 #: gui/src/route_prop_dlg_impl.cpp:775 gui/src/track_prop_dlg.cpp:807
+=======
+#: gui/src/route_prop_dlg_impl.cpp:764
+msgid "Speed (Kts)"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:766 gui/src/track_prop_dlg.cpp:1362
+msgid "Departure Time"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:768 gui/src/track_prop_dlg.cpp:807
+>>>>>>> aqt515
 #: gui/src/track_prop_dlg.cpp:1364
 msgid "Time enroute"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/route_prop_dlg_impl.cpp:820
 msgid "Are you sure you want to move Up this waypoint?"
 msgstr ""
@@ -8878,12 +11865,64 @@ msgid "Links are opened for editing."
 msgstr ""
 
 #: gui/src/s57chart.cpp:3879
+=======
+#: gui/src/route_prop_dlg_impl.cpp:813
+msgid "Are you sure you want to move Up this waypoint?"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:814
+msgid "Are you sure you want to move Down this waypoint?"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:816
+msgid "OpenCPN Move Waypoint"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:853
+msgid "Are you sure you want to remove this waypoint?"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:854
+msgid "OpenCPN Remove Waypoint"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:930 gui/src/track_prop_dlg.cpp:1417
+msgid "&Copy all as text"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:1073 gui/src/track_prop_dlg.cpp:1300
+msgid "_plus"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:1154
+msgid "Invalid date/time!"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:1158
+msgid "Unknown station!"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:1173
+msgid "Unavailable: "
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:1187
+msgid "Local"
+msgstr ""
+
+#: gui/src/route_prop_dlg_impl.cpp:1331 gui/src/track_prop_dlg.cpp:1638
+msgid "Links are opened for editing."
+msgstr ""
+
+#: gui/src/s57chart.cpp:3872
+>>>>>>> aqt515
 msgid ""
 "S57 Cell Update chain incomplete.\n"
 "ENC features may be incomplete or inaccurate.\n"
 "Check the logfile for details."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/s57chart.cpp:5803
 msgid "this file is not available"
 msgstr ""
@@ -8935,6 +11974,50 @@ msgid "Safe mode start"
 msgstr ""
 
 #: gui/src/safe_mode_gui.cpp:75
+=======
+#: gui/src/s57chart.cpp:5796
+msgid "this file is not available"
+msgstr ""
+
+#: gui/src/s57chart.cpp:5825
+msgid "Period ends: "
+msgstr ""
+
+#: gui/src/s57chart.cpp:5827
+msgid "Period starts: "
+msgstr ""
+
+#: gui/src/s57chart.cpp:5829
+msgid "Date ending: "
+msgstr ""
+
+#: gui/src/s57chart.cpp:5831
+msgid "Date starting: "
+msgstr ""
+
+#: gui/src/s57chart.cpp:5939
+msgid "<font size=-2>(Sector angles are True Bearings from Seaward)</font><br>"
+msgstr ""
+
+#: gui/src/safe_mode_gui.cpp:43
+msgid ""
+"<p>The last opencpn run seems to have failed. Do you want to run\n"
+"in safe mode without plugins and other possibly problematic\n"
+"features?\n"
+"</p><br/></br><p>You may consider visiting the <a href=\"https://github.com/"
+"OpenCPN/OpenCPN/wiki/OpenCPN-5.10-known-issues\">list of known issues</a>.</p>"
+msgstr ""
+
+#: gui/src/safe_mode_gui.cpp:62
+msgid "Safe Restart"
+msgstr ""
+
+#: gui/src/safe_mode_gui.cpp:63
+msgid "Safe mode start"
+msgstr ""
+
+#: gui/src/safe_mode_gui.cpp:65
+>>>>>>> aqt515
 msgid "Normal start"
 msgstr ""
 
@@ -9008,11 +12091,19 @@ msgstr ""
 msgid "It seems you have no tide/current harmonic data installed."
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/tcmgr.cpp:1028 gui/src/tc_win.cpp:639
 msgid "LW"
 msgstr ""
 
 #: gui/src/tcmgr.cpp:1030 gui/src/tc_win.cpp:639
+=======
+#: gui/src/tcmgr.cpp:1028 gui/src/tc_win.cpp:631
+msgid "LW"
+msgstr ""
+
+#: gui/src/tcmgr.cpp:1030 gui/src/tc_win.cpp:631
+>>>>>>> aqt515
 msgid "HW"
 msgstr ""
 
@@ -9050,6 +12141,7 @@ msgstr ""
 msgid "Data Source :"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/tc_win.cpp:847
 msgid "Today"
 msgstr ""
@@ -9071,12 +12163,39 @@ msgid "Yes, hide it."
 msgstr ""
 
 #: gui/src/toolbar.cpp:2104
+=======
+#: gui/src/tc_win.cpp:831
+msgid "Today"
+msgstr ""
+
+#: gui/src/tc_win.cpp:833 gui/src/tc_win.cpp:838
+msgid "Tomorrow"
+msgstr ""
+
+#: gui/src/toolbar.cpp:2087
+msgid "No, I don't want to hide it."
+msgstr ""
+
+#: gui/src/toolbar.cpp:2091
+msgid "No, and permanently remove the option to hide it."
+msgstr ""
+
+#: gui/src/toolbar.cpp:2095
+msgid "Yes, hide it."
+msgstr ""
+
+#: gui/src/toolbar.cpp:2102
+>>>>>>> aqt515
 msgid ""
 "The Man Over Board button could be an important safety feature.\n"
 "Are you sure you want to hide it?"
 msgstr ""
 
+<<<<<<< HEAD
 #: gui/src/toolbar.cpp:2191
+=======
+#: gui/src/toolbar.cpp:2189
+>>>>>>> aqt515
 msgid "Choose Toolbar Icons"
 msgstr ""
 

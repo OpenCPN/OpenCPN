@@ -25,6 +25,7 @@
 #include <string>
 #include <wx/string.h>
 #include <QString>
+#include <QDebug>
 
 #include "android_jvm.h"
 
@@ -63,6 +64,14 @@ wxString callActivityMethod_vs(const char *method) {
   JNIEnv *jenv;
 
   wxString return_string;
+  QAndroidJniObject activity = QtAndroid::androidActivity();
+
+  if (!activity.isValid()) {
+    qWarning("Failed to get Android activity");
+    return "NOK";
+  }
+
+#if 0
   QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
       "org/qtproject/qt5/android/QtNative", "activity",
       "()Landroid/app/Activity;");
@@ -72,6 +81,7 @@ wxString callActivityMethod_vs(const char *method) {
     // qDebug() << "Activity is not valid";
     return return_string;
   }
+#endif
 
   //  Call the desired method
   QAndroidJniObject data =
@@ -89,7 +99,11 @@ wxString callActivityMethod_vs(const char *method) {
       const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
       return_string = wxString(ret_string, wxConvUTF8);
     }
+  } else {
+    qDebug() << "*************CAM fail: " << method;
+    return return_string;
   }
+
 
   return return_string;
 }
@@ -105,7 +119,6 @@ wxString callActivityMethod_is(const char *method, int parm) {
       "()Landroid/app/Activity;");
 
   if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
     return return_string;
   }
 
@@ -118,10 +131,14 @@ wxString callActivityMethod_is(const char *method, int parm) {
 
   //  Need a Java environment to decode the resulting string
   if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
-    // qDebug() << "GetEnv failed.";
   } else {
-    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
-    return_string = wxString(ret_string, wxConvUTF8);
+    if (!s) {
+      qDebug() << "*************CAM fail: " << method;
+      return return_string;
+    } else {
+      const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
+      return_string = wxString(ret_string, wxConvUTF8);
+    }
   }
 
   return return_string;
@@ -134,14 +151,11 @@ wxString callActivityMethod_iis(const char *method, int parm1, int parm2) {
   JNIEnv *jenv;
 
   wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return _T("NOK");
+  QAndroidJniObject activity = QtAndroid::androidActivity();
 
   if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return return_string;
+    qWarning("Failed to get Android activity");
+    return "NOK";
   }
 
   //  Call the desired method
@@ -167,16 +181,13 @@ wxString callActivityMethod_ss(const char *method, wxString parm) {
   if (CheckPendingJNIException()) return "NOK";
   JNIEnv *jenv;
 
-  wxString return_string;
-  QAndroidJniObject activity = QAndroidJniObject::callStaticObjectMethod(
-      "org/qtproject/qt5/android/QtNative", "activity",
-      "()Landroid/app/Activity;");
-  if (CheckPendingJNIException()) return "NOK";
-
+  QAndroidJniObject activity = QtAndroid::androidActivity();
   if (!activity.isValid()) {
-    // qDebug() << "Activity is not valid";
-    return return_string;
+    qWarning("Failed to get Android activity");
+    return "NOK";
   }
+
+  wxString return_string;
 
   //  Need a Java environment to decode the resulting string
   if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
@@ -469,6 +480,10 @@ wxString callActivityMethod_ssi(const char *method, wxString parm1, int parm2) {
   if (CheckPendingJNIException()) return _T("NOK");
 
   jstring s = data.object<jstring>();
+  if (!s) {
+    qDebug() << "*************CAM fail: " << method;
+    return return_string;
+  }
 
   if ((jenv)->GetStringLength(s)) {
     const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
@@ -522,3 +537,64 @@ wxString callActivityMethod_ssl(const char *method, wxString parm1, long parm2) 
 }
 
 void androidTerminate() { callActivityMethod_vs("terminateApp"); }
+
+
+
+//  Methods that will eventually move to a new class AndroidBridge
+
+#include <QtAndroidExtras/QAndroidJniObject>
+#include <QtAndroidExtras/QtAndroid>
+
+wxString jni_buildSVGIcon(const wxString& inFile,
+                         const wxString& outFile,
+                         int width,
+                         int height)
+{
+  JNIEnv *jenv;
+  if (java_vm->GetEnv((void **)&jenv, JNI_VERSION_1_6) != JNI_OK) {
+    qDebug() << "GetEnv failed.";
+    return _T("jenv Error");
+  }
+
+  if (!QtAndroid::androidContext().isValid()) {
+    qWarning() << "No Android context!";
+    return "NOK";
+  }
+
+  QAndroidJniObject context = QtAndroid::androidContext();
+
+  wxCharBuffer p1b = inFile.ToUTF8();
+  QString p1 = QString::fromStdString(inFile.ToStdString());
+
+  wxCharBuffer p2b = outFile.ToUTF8();
+  QString p2 = QString::fromStdString(outFile.ToStdString());
+
+  QAndroidJniObject jIn = QAndroidJniObject::fromString(p1);
+  QAndroidJniObject jOut = QAndroidJniObject::fromString(p2);
+
+  QAndroidJniObject result = QAndroidJniObject::callStaticObjectMethod(
+      "org/opencpn/AndroidGraphicsUtil",
+      "buildSVGIcon",
+      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String;",
+      context.object<jobject>(),
+      jIn.object<jstring>(),
+      jOut.object<jstring>(),
+      width,
+      height
+  );
+
+  if (!result.isValid())
+    return "NOK";
+
+  if (CheckPendingJNIException()) return _T("NOK");
+
+  wxString return_string;
+  jstring s = result.object<jstring>();
+
+  if ((jenv)->GetStringLength(s)) {
+    const char *ret_string = (jenv)->GetStringUTFChars(s, NULL);
+    return_string = wxString(ret_string, wxConvUTF8);
+  }
+
+  return return_string;
+}

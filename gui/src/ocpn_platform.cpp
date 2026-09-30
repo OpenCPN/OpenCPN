@@ -510,6 +510,9 @@ void OCPNPlatform::Initialize_2() {
 
   if (!g_TCData_Dir.Length()) g_TCData_Dir = GetPrivateDataDir();
 
+  double scale = exp(g_GUIScaleFactor * (log(2.0) / 5.0));
+  androidSetGuiScaleFactor(scale);
+
 #endif
 
   //  Set a global toolbar scale factor
@@ -1654,8 +1657,10 @@ int OCPNPlatform::GetStatusBarFieldCount() {
   int count = 1;
 
   //  Make a horizontal measurement...
+  //  Using the default font size.
+  //  This will fail if user sets a larger font for StatusBar
   wxScreenDC dc;
-  wxFont *templateFont = FontMgr::Get().GetFont(_("StatusBar"), 0);
+  wxFont *templateFont = FontMgr::Get().GetFont(_("StatusBar"), 26);
   dc.SetFont(*templateFont);
 
   int width;
@@ -1663,10 +1668,11 @@ int OCPNPlatform::GetStatusBarFieldCount() {
   double font_size_pix = (double)width / 6.0;
 
   wxSize dispSize = getDisplaySize();
+  int metric = wxMin(dispSize.x, dispSize.y);
 
-  double nChars = dispSize.x / font_size_pix;
+  double nChars = metric / font_size_pix;
 
-  if (nChars < 40)
+  if (nChars < 32)
     count = 1;
   else
     count = 2;

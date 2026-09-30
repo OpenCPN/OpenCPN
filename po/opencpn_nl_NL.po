@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: opencpn\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-22 15:26-0400\n"
-"PO-Revision-Date: 2026-09-24 18:08\n"
+"PO-Revision-Date: 2026-09-29 18:32\n"
 "Last-Translator: \n"
 "Language-Team: Dutch\n"
 "Language: nl_NL\n"
@@ -24,7 +24,7 @@ msgstr "(naamloze track)"
 
 #: model/include/model/track.h:162 model/include/model/track.h:167
 msgid "(Unknown Date)"
-msgstr "(Onbekende Datum)"
+msgstr "Onbekende Datum"
 
 #: model/src/ais_decoder.cpp:148
 msgid "Vessel, type unknown"
@@ -200,7 +200,7 @@ msgstr "duwboot met vier vrachtduwbakken, waarvan minstens één tanker of gasdu
 
 #: model/src/ais_decoder.cpp:195
 msgid "Pushtow, five barges at least one tanker or gas barge"
-msgstr "duwboot met vijf vrachtduwbakken, waarvan minstens één tanker of gasduwbak"
+msgstr "duwboot met vijf duwbakken, waarvan minstens één tanker of gasduwbak"
 
 #: model/src/ais_decoder.cpp:197
 msgid "Pushtow, six barges at least one tanker or gas barge"
@@ -437,7 +437,7 @@ msgstr "Vlag"
 
 #: model/src/ais_target_data.cpp:534
 msgid "Handheld"
-msgstr "Handheld"
+msgstr "Draagbaar"
 
 #: model/src/ais_target_data.cpp:546 model/src/ais_target_data.cpp:1120
 #: gui/src/ais_target_list_dlg.cpp:140 gui/src/ais_target_list_dlg.cpp:155
@@ -1988,7 +1988,7 @@ msgstr "ARPA radarobject"
 
 #: model/src/ais_target_data.cpp:2037 model/src/ais_target_data.cpp:2103
 msgid "Buoy or similar"
-msgstr "Boei of iets dergelijks"
+msgstr "Boei of vergelijkbaar"
 
 #: model/src/ais_target_data.cpp:2045
 msgid "F/V"
@@ -2141,11 +2141,11 @@ msgstr "LtSch/Plfm"
 
 #: model/src/comm_bridge.cpp:1426
 msgid "GNSS position fix priority shift:"
-msgstr ""
+msgstr "GNSS fix voorkeurs verandering"
 
 #: model/src/comm_drv_n0183_net.cpp:322
 msgid "Cannot connect to remote server "
-msgstr ""
+msgstr "Kan geen verbinding maken met server"
 
 #: model/src/comm_n0183_output.cpp:225
 msgid "Connecting to "
@@ -2242,7 +2242,7 @@ msgstr ", Uit: geen"
 
 #: model/src/datetime.cpp:117
 msgid "LOC"
-msgstr ""
+msgstr "LOC"
 
 #: model/src/datetime.cpp:130 gui/src/options.cpp:2132
 msgid "LMT"
@@ -2258,20 +2258,20 @@ msgstr "UTC"
 
 #: model/src/multiplexer.cpp:235
 msgid "Unparsable NMEA0183 message"
-msgstr ""
+msgstr "Niet herkend NMEA0183 bericht"
 
 #: model/src/multiplexer.cpp:237
 msgid "NMEA0183 checksum error"
-msgstr ""
+msgstr "NMEA0183 checksum fout"
 
 #: model/src/navobj_db.cpp:48 model/src/navobj_db.cpp:528
 #: model/src/navobj_db.cpp:536
 msgid "navobj database error."
-msgstr ""
+msgstr "navobj database fout."
 
 #: model/src/navobj_db.cpp:654
 msgid "Importing Navobj database"
-msgstr ""
+msgstr "Ophalen Navobj database"
 
 #: model/src/navutil_base.cpp:251
 msgid "C"
@@ -2491,7 +2491,7 @@ msgstr "Het ontvangen routepunt bestaat al op dit systeem.\n"
 
 #: model/src/route.cpp:137
 msgid "Name is not unique in route"
-msgstr ""
+msgstr "Naam is niet uniek in route"
 
 #: model/src/routeman.cpp:924
 msgid "Waypoints can be renamed to reflect the new order, the names will be '001', '002' etc.\n\n"
@@ -2507,7 +2507,7 @@ msgstr "De routepunten worden hernoemd om de natuurlijke volgorde weer te geven,
 
 #: model/src/std_serial_io.cpp:84
 msgid "NMEA input device open failed: "
-msgstr ""
+msgstr "NMEA invoerapparaat openen mislukt: "
 
 #: gui/include/gui/about_frame.h:105 gui/include/gui/about_frame_impl.h:75
 #: gui/include/gui/about.h:43 gui/src/ocpn_frame.cpp:3743
@@ -2575,7 +2575,7 @@ msgstr "Verzend naar GPS"
 
 #: gui/include/gui/printout_base.h:37
 msgid "OpenCPN print"
-msgstr "OpenCPN print"
+msgstr "OpenCPN afdrukken"
 
 #: gui/include/gui/printout_chart.h:32
 msgid "Chart Print"
@@ -2587,39 +2587,39 @@ msgstr "Print Route"
 
 #: gui/include/gui/route_printout.h:65
 msgid "Print Waypoint Name"
-msgstr "Print naam routepunt"
+msgstr "Afdrukken waypoint naam"
 
 #: gui/include/gui/route_printout.h:67
 msgid "Print Waypoint Position"
-msgstr "Print positie routepunt"
+msgstr "Afdrukken waypoint positie"
 
 #: gui/include/gui/route_printout.h:69
 msgid "Print Waypoint Course to Next"
-msgstr "Print koers naar volgend routepunt"
+msgstr "Afdrukken waypoint koers naar volgende"
 
 #: gui/include/gui/route_printout.h:71
 msgid "Print Waypoint Distance to Next"
-msgstr "Print afstand naar volgend routepunt"
+msgstr "Afdrukken waypoint afstand naar volgende"
 
 #: gui/include/gui/route_printout.h:73
 msgid "Waypoint Leg Speed"
-msgstr "Snelheid naar routepunt"
+msgstr "Waypoint snelheid naar"
 
 #: gui/include/gui/route_printout.h:75
 msgid "Waypoint Estimated Time Arrival"
-msgstr "Routepunt geschatte tijd van aankomst"
+msgstr "Waypoint geschatte tijd aankomt"
 
 #: gui/include/gui/route_printout.h:77
 msgid "Waypoint Estimated Time Departure"
-msgstr "Routepunt geschatte vertrektijd"
+msgstr "Waypoint Geschatte Tijd Vertrek"
 
 #: gui/include/gui/route_printout.h:79
 msgid "Waypoint Next Tide Event"
-msgstr "Routepunt volgend getij"
+msgstr "Waypoint Volgende Tide Evenement"
 
 #: gui/include/gui/route_printout.h:81
 msgid "Print Waypoint Description"
-msgstr "Print omschrijving routepunt"
+msgstr "Toon waypointbeschrijving"
 
 #: gui/include/gui/route_prop_dlg.h:173
 #: gui/include/gui/route_prop_dlg_impl.h:104 gui/src/canvas_menu.cpp:1881
@@ -2638,27 +2638,27 @@ msgstr "Verstuur naar 2ᵉ OpenCPN"
 
 #: gui/include/gui/track_printout.h:59
 msgid "Print Track"
-msgstr "Print Track"
+msgstr "Afdrukken Spoor"
 
 #: gui/include/gui/track_printout.h:61
 msgid "Print Track Position"
-msgstr "Print Track Positie"
+msgstr "Afdrukken Spoor Positie"
 
 #: gui/include/gui/track_printout.h:63
 msgid "Print Track Course"
-msgstr "Print Track Koers"
+msgstr "Afdrukken Spoor Koers"
 
 #: gui/include/gui/track_printout.h:65
 msgid "Print Track Distance"
-msgstr "Print Track Afstand"
+msgstr "Afdrukken Spoor Afstand"
 
 #: gui/include/gui/track_printout.h:67
 msgid "Print Track Time"
-msgstr "Print Track Tijd"
+msgstr "Afdrukken Spoor duur"
 
 #: gui/include/gui/track_printout.h:69
 msgid "Print Track Speed"
-msgstr "Print Track Snelheid"
+msgstr "Afdrukken Spoor Snelheid"
 
 #: gui/include/gui/track_prop_dlg.h:197 gui/src/track_prop_dlg.cpp:1234
 #: gui/src/track_prop_dlg.cpp:1248
@@ -2747,7 +2747,7 @@ msgstr "De OpenCPN-auteurs"
 msgid "OpenCPN is a Free Software project, built by sailors.\n"
 "It is freely available to download and distribute without charge."
 msgstr "OpenCPN is een gratis softwareproject, gebouwd door zeilers.\n"
-"Het is vrij beschikbaar om gratis te downloaden en te distribueren."
+"Het is vrij beschikbaar om te downloaden en te distribueren zonder kosten."
 
 #: gui/src/about_frame.cpp:120
 msgid "Want to help?"
@@ -2755,7 +2755,7 @@ msgstr "Wil je helpen?"
 
 #: gui/src/about_frame.cpp:126
 msgid "Donate"
-msgstr "Doneer"
+msgstr "Doneren"
 
 #: gui/src/about_frame.cpp:135
 msgid "or"
@@ -2763,7 +2763,7 @@ msgstr "of"
 
 #: gui/src/about_frame.cpp:141
 msgid "get involved!"
-msgstr "doe mee!"
+msgstr "help mee"
 
 #: gui/src/about_frame.cpp:156
 msgid "Logfile:"
@@ -2787,11 +2787,11 @@ msgstr "OpenCPN Website"
 
 #: gui/src/about_frame_impl.cpp:109
 msgid "OpenCPN Help documentation is not available locally."
-msgstr ""
+msgstr "OpenCPN Help-documentatie is niet aanwezig op de computer."
 
 #: gui/src/about_frame_impl.cpp:112
 msgid "Would you like to visit the opencpn.org website for more information?"
-msgstr ""
+msgstr "Wilt u de opencpn.org website bezoeken voor meer informatie?"
 
 #: gui/src/about_frame_impl.cpp:116 gui/src/ais_info_gui.cpp:95
 #: gui/src/ais_target_query_dlg.cpp:175 gui/src/connection_edit.cpp:2526
@@ -3331,11 +3331,11 @@ msgstr "MMSI kopiëren"
 
 #: gui/src/ais_target_list_dlg.cpp:770
 msgid "Find target name"
-msgstr ""
+msgstr "Zoek target naam"
 
 #: gui/src/ais_target_list_dlg.cpp:788
 msgid "Disable OpenCPN MenuBar to search for AIS targets"
-msgstr ""
+msgstr "OpenCPN Menubar uitschakelen om te zoeken naar AIS objecten"
 
 #: gui/src/ais_target_list_dlg.cpp:792
 msgid "AutoSort"
@@ -3379,7 +3379,7 @@ msgstr "OK"
 
 #: gui/src/ais_target_query_dlg.cpp:307
 msgid "Save Track"
-msgstr ""
+msgstr "Track opslaan"
 
 #: gui/src/api_121.cpp:374 gui/src/canvas_menu.cpp:1198
 msgid "Temporary GOTO Route"
@@ -3418,7 +3418,7 @@ msgstr "Menu"
 
 #: gui/src/canvas_menu.cpp:295
 msgid "Show Data Monitor"
-msgstr "Data Monitor weergeven"
+msgstr "Toon Data monitor"
 
 #: gui/src/canvas_menu.cpp:309 gui/src/canvas_menu.cpp:312
 #: gui/src/canvas_menu.cpp:329
@@ -3577,7 +3577,7 @@ msgstr "CPA alarm"
 
 #: gui/src/canvas_menu.cpp:698
 msgid "Debug"
-msgstr "Debug"
+msgstr "Fouten oplossen (Debuggen)"
 
 #: gui/src/canvas_menu.cpp:707
 msgid "Unnamed Route"
@@ -3692,11 +3692,11 @@ msgstr "Splits route bij waypoint"
 
 #: gui/src/canvas_menu.cpp:902
 msgid "Unnamed Mark"
-msgstr "Naamloos Markeringspunt"
+msgstr "Naamloos punt"
 
 #: gui/src/canvas_menu.cpp:914
 msgid "Mark"
-msgstr "Markeringspunt"
+msgstr "punt"
 
 #: gui/src/canvas_menu.cpp:919
 msgid "Navigate To This"
@@ -4035,7 +4035,7 @@ msgstr "Plugin Catalogus Instellingen"
 
 #: gui/src/chartdbs.cpp:1131 gui/src/chartdbs.cpp:1906
 msgid "Processing charts"
-msgstr ""
+msgstr "Verwerken van kaart ..."
 
 #: gui/src/chartdbs.cpp:1592
 msgid " Name:  "
@@ -4216,7 +4216,7 @@ msgstr "Nabijgelegen routepunt gebruiken?"
 
 #: gui/src/chcanv.cpp:8724
 msgid "Use nearby nameless waypoint and name it M with a unique number?"
-msgstr "Nabijgelegen naamloze routepunt gebruiken en 'M' noemen met een uniek nummer?"
+msgstr "Gebruik nabijgelegen naamloze waypoint en naam M met een uniek nummer?"
 
 #: gui/src/chcanv.cpp:8730 gui/src/chcanv.cpp:8778 gui/src/chcanv.cpp:8799
 #: gui/src/chcanv.cpp:8862 gui/src/chcanv.cpp:9348 gui/src/chcanv.cpp:9386
@@ -4292,7 +4292,7 @@ msgstr "Objectgegevens"
 
 #: gui/src/chcanv.cpp:10953
 msgid "Mark Properties"
-msgstr "Markeringspunt Eigenschappen"
+msgstr "Punt eigenschappen"
 
 #: gui/src/chcanv.cpp:10960 gui/src/routemanagerdialog.cpp:2662
 #: gui/src/route_prop_dlg_impl.cpp:493
@@ -4424,15 +4424,15 @@ msgstr "meter"
 #: gui/src/compass.cpp:257
 #, c-format
 msgid "GNSS (%d satellites)"
-msgstr ""
+msgstr "GNSS (%d satellites)"
 
 #: gui/src/compass.cpp:261
 msgid "GNSS data stale"
-msgstr ""
+msgstr "GNSS data stale"
 
 #: gui/src/compass.cpp:263
 msgid "No GNSS data"
-msgstr ""
+msgstr "Geen GNNS data"
 
 #: gui/src/concanv.cpp:87 gui/src/concanv.cpp:132 gui/src/concanv.cpp:147
 #: gui/src/concanv.cpp:184 gui/src/concanv.cpp:193 gui/src/concanv.cpp:486
@@ -4646,7 +4646,7 @@ msgstr "als autopilot of NMEA repeater"
 
 #: gui/src/connection_edit.cpp:628
 msgid "Advanced: "
-msgstr ""
+msgstr "Uitgebreid: "
 
 #: gui/src/connection_edit.cpp:636
 msgid "Auth Token"
@@ -4658,7 +4658,7 @@ msgstr "Gebruik Garmin (GRMN) modus voor invoer"
 
 #: gui/src/connection_edit.cpp:661
 msgid " UDP Multicast"
-msgstr ""
+msgstr " UDP Multicast"
 
 #: gui/src/connection_edit.cpp:669
 msgid "APB bearing precision"
@@ -4734,23 +4734,23 @@ msgstr "Signal K server niet gevonden."
 
 #: gui/src/connection_edit.cpp:1727
 msgid "There is an enabled UDP input connection that uses the same data port."
-msgstr ""
+msgstr "Er is een ingeschakelde UDP-invoerverbinding die dezelfde gegevenspoort gebruikt."
 
 #: gui/src/connection_edit.cpp:1730
 msgid "Please apply a filter on both connections to avoid a feedback loop."
-msgstr ""
+msgstr "Pas een filter toe op beide verbindingen om een feedback loop te voorkomen."
 
 #: gui/src/connection_edit.cpp:1735
 msgid "There is a disabled UDP Input connection that uses the same Dataport."
-msgstr ""
+msgstr "Er is een verbinding met UDP-ingang uitgeschakeld die dezelfde data gebruikt."
 
 #: gui/src/connection_edit.cpp:1738
 msgid "If you enable that input please apply a filter on both connections to avoid a  feedback loop."
-msgstr ""
+msgstr "Als je die invoer inschakelt, pas dan een filter toe op beide verbindingen om een feedback loop te voorkomen."
 
 #: gui/src/connection_edit.cpp:1742
 msgid "Or consider using a different data port for one of them"
-msgstr ""
+msgstr "Of overweeg om een andere gegevenspoort voor een van hen te gebruiken"
 
 #: gui/src/connection_edit.cpp:1744 gui/src/options.cpp:8221
 #: gui/src/routeman_gui.cpp:63
@@ -4809,7 +4809,7 @@ msgstr "REGEX syntaxisfout: \n"
 
 #: gui/src/connections_dlg.cpp:72
 msgid "OpenCPN help"
-msgstr ""
+msgstr "OpenCPN help"
 
 #: gui/src/connections_dlg.cpp:73
 msgid "\n"
@@ -4828,7 +4828,7 @@ msgstr ""
 
 #: gui/src/connections_dlg.cpp:92
 msgid "Warning: A driver using this interface already exists."
-msgstr ""
+msgstr "Waarschuwing: deze interface is al in gebruik."
 
 #: gui/src/connections_dlg.cpp:364
 msgid "Add new connection..."
@@ -4836,23 +4836,23 @@ msgstr "Nieuwe verbinding toevoegen..."
 
 #: gui/src/connections_dlg.cpp:403
 msgid "Status"
-msgstr ""
+msgstr "Status"
 
 #: gui/src/connections_dlg.cpp:483 gui/src/connections_dlg.cpp:754
 msgid "Enabled, click to disable"
-msgstr ""
+msgstr "Ingeschakeld, klik om uit te schakelen"
 
 #: gui/src/connections_dlg.cpp:485 gui/src/connections_dlg.cpp:756
 msgid "Disabled, click to enable"
-msgstr ""
+msgstr "Uitgeschakeld, klik om in te schakelen"
 
 #: gui/src/connections_dlg.cpp:492
 msgid "Edit connection"
-msgstr ""
+msgstr "Verbinding bewerken"
 
 #: gui/src/connections_dlg.cpp:494
 msgid "Delete connection"
-msgstr ""
+msgstr "Verbinding verwijderen"
 
 #: gui/src/connections_dlg.cpp:680 gui/src/pluginmanager.cpp:2222
 msgid "Disabled"
@@ -4864,23 +4864,23 @@ msgstr "Geen driver gegevens beschikbaar"
 
 #: gui/src/connections_dlg.cpp:696
 msgid "No data flowing through connection"
-msgstr ""
+msgstr "Geen datastroom via de verbinding"
 
 #: gui/src/connections_dlg.cpp:704
 msgid "The device is unavailable"
-msgstr ""
+msgstr "Het apparaat is niet beschikbaar"
 
 #: gui/src/connections_dlg.cpp:712
 msgid "Data is flowing"
-msgstr ""
+msgstr "Data stroomt"
 
 #: gui/src/connections_dlg.cpp:785
 msgid "Ok to delete connection on "
-msgstr ""
+msgstr "Oké om verbinding te verwijderen aan "
 
 #: gui/src/connections_dlg.cpp:786
 msgid "Delete connection?"
-msgstr ""
+msgstr "Verwijder verbinding?"
 
 #: gui/src/connections_dlg.cpp:817 gui/src/options.cpp:3975
 msgid "General"
@@ -4888,55 +4888,55 @@ msgstr "Algemeen"
 
 #: gui/src/connections_dlg.cpp:835
 msgid "Adjust Nav data priorities..."
-msgstr ""
+msgstr "Nav data prioriteiten aanpassen..."
 
 #: gui/src/connections_dlg.cpp:849
 msgid "Upload Format"
-msgstr ""
+msgstr "Upload Formaat"
 
 #: gui/src/connections_dlg.cpp:884
 msgid "Generic NMEA 0183"
-msgstr ""
+msgstr "Standaard NMEA 0183"
 
 #: gui/src/connections_dlg.cpp:884
 msgid "Garmin Host mode"
-msgstr ""
+msgstr "Garmin Host modus"
 
 #: gui/src/connections_dlg.cpp:884
 msgid "Furuno GP4X"
-msgstr ""
+msgstr "Furuno GP4X"
 
 #: gui/src/connections_dlg.cpp:902 gui/src/connections_dlg.cpp:908
 msgid "Advanced "
-msgstr ""
+msgstr "Uitgebreid "
 
 #: gui/src/connections_dlg.cpp:936
 msgid "Use magnetic bearing in output sentence APB"
-msgstr ""
+msgstr "Gebruik peilingen t.o.v. magnetische noorden in bericht ECAPB"
 
 #: gui/src/connections_dlg.cpp:949 gui/src/connections_dlg.cpp:973
 msgid "Always send RMB and RMC NMEA0183 data"
-msgstr ""
+msgstr "Stuur altijd RMB en RMC NMEA0183 gegevens"
 
 #: gui/src/connections_dlg.cpp:991
 msgid "Filter NMEA course and speed data. Filter period: "
-msgstr ""
+msgstr "Filter NMEA-koers en snelheidsgegevens. Filterperiode: "
 
 #: gui/src/connections_dlg.cpp:1025
 msgid "NMEA 0183 Talker Id: "
-msgstr ""
+msgstr "NMEA 0183 Talker Id: "
 
 #: gui/src/connections_dlg.cpp:1031
 msgid "Enter a two-letter talker ID to override the default ID in NMEA sentences generated by OpenCPN (e.g., GP, HC, EC). This affects only sentences created by OpenCPN, not those forwarded from other devices."
-msgstr ""
+msgstr "Voer een twee-letter talker ID in om het standaard ID in NMEA zinnen te overschrijven die gegenereerd zijn door OpenCPN (bijv. GP, HC, EC). Dit geldt alleen voor zinnen gemaakt door OpenCPN, niet voor zinnen die doorgestuurd worden van andere apparaten."
 
 #: gui/src/connections_dlg.cpp:1055
 msgid "Netmask: "
-msgstr ""
+msgstr "Netmask: "
 
 #: gui/src/connections_dlg.cpp:1057
 msgid "length (bits): "
-msgstr ""
+msgstr "lengte (bits): "
 
 #: gui/src/connections_dlg.cpp:1211
 msgid "Configure new connection"
@@ -4944,11 +4944,11 @@ msgstr "Nieuwe verbinding configureren"
 
 #: gui/src/connections_dlg.cpp:1259
 msgid "Driver creation warning"
-msgstr ""
+msgstr "Driver creation warning"
 
 #: gui/src/connections_dlg.cpp:1268
 msgid "Unable to create a connection as configured. Connected port or address was missing."
-msgstr ""
+msgstr "Kan geen verbinding aanmaken zoals geconfigureerd. Verbonden poort of adres ontbrak."
 
 #: gui/src/conn_params_panel.cpp:149
 msgid "Enable"
@@ -4989,43 +4989,43 @@ msgstr "Driver"
 
 #: gui/src/data_monitor.cpp:311
 msgid "Quick filter:"
-msgstr ""
+msgstr "Snel filter:"
 
 #: gui/src/data_monitor.cpp:405
 msgid "All data"
-msgstr ""
+msgstr "Alle data"
 
 #: gui/src/data_monitor.cpp:406
 msgid "All NMEA data"
-msgstr ""
+msgstr "Alle NMEA-data"
 
 #: gui/src/data_monitor.cpp:407
 msgid "Default settings"
-msgstr ""
+msgstr "Standaard instellingen"
 
 #: gui/src/data_monitor.cpp:408
 msgid "Malformed messages"
-msgstr ""
+msgstr "Misvormde berichten"
 
 #: gui/src/data_monitor.cpp:409
 msgid "NMEA input data"
-msgstr ""
+msgstr "NMEA invoer data"
 
 #: gui/src/data_monitor.cpp:410
 msgid "NMEA output data"
-msgstr ""
+msgstr "NMEA uitvoer data"
 
 #: gui/src/data_monitor.cpp:411
 msgid "Messages to plugins"
-msgstr ""
+msgstr "Berichten aan plugins"
 
 #: gui/src/data_monitor.cpp:460
 msgid "Resume"
-msgstr ""
+msgstr "Hervatten"
 
 #: gui/src/data_monitor.cpp:460
 msgid "Pause"
-msgstr ""
+msgstr "Pauzeren"
 
 #: gui/src/data_monitor.cpp:501 gui/src/options.cpp:1050
 #: gui/src/options.cpp:1920 gui/src/options.cpp:2032
@@ -5037,63 +5037,63 @@ msgstr "standaard"
 
 #: gui/src/data_monitor.cpp:508
 msgid "Log format"
-msgstr ""
+msgstr "Log formaat"
 
 #: gui/src/data_monitor.cpp:517
 msgid "Change..."
-msgstr ""
+msgstr "Wijzigen..."
 
 #: gui/src/data_monitor.cpp:520
 msgid "Overwrite existing file"
-msgstr ""
+msgstr "Bestaand bestand overschrijven"
 
 #: gui/src/data_monitor.cpp:524
 msgid "Log file"
-msgstr ""
+msgstr "Logbestand"
 
 #: gui/src/data_monitor.cpp:547
 msgid "Select logfile"
-msgstr ""
+msgstr "Selecteer een bestand"
 
 #: gui/src/data_monitor.cpp:565
 msgid "Logging setup"
-msgstr ""
+msgstr "Logboekregistratie setup"
 
 #: gui/src/data_monitor.cpp:608
 msgid "Use colors"
-msgstr ""
+msgstr "Kleuren gebruiken"
 
 #: gui/src/data_monitor.cpp:609
 msgid "Colors..."
-msgstr ""
+msgstr "Kleuren..."
 
 #: gui/src/data_monitor.cpp:610
 msgid "Clear..."
-msgstr ""
+msgstr "Wissen..."
 
 #: gui/src/data_monitor.cpp:611
 msgid "Logging..."
-msgstr ""
+msgstr "Loggen..."
 
 #: gui/src/data_monitor.cpp:613
 msgid "Create new..."
-msgstr ""
+msgstr "Aanmaken..."
 
 #: gui/src/data_monitor.cpp:614
 msgid "Edit..."
-msgstr ""
+msgstr "Bewerken ..."
 
 #: gui/src/data_monitor.cpp:615
 msgid "Delete..."
-msgstr ""
+msgstr "Verwijderen ..."
 
 #: gui/src/data_monitor.cpp:616
 msgid "Rename..."
-msgstr ""
+msgstr "Hernoemen..."
 
 #: gui/src/data_monitor.cpp:617
 msgid "Filters..."
-msgstr ""
+msgstr "Filters..."
 
 #: gui/src/data_monitor.cpp:619 gui/src/data_monitor.cpp:672
 msgid "Edit active filter"
@@ -5105,7 +5105,7 @@ msgstr "Klik om loggen te stoppen"
 
 #: gui/src/data_monitor.cpp:742
 msgid "Click to start logging"
-msgstr "Klik om loggen te starten"
+msgstr "Klik om te beginnen met loggen"
 
 #: gui/src/data_monitor.cpp:757
 msgid "Stop logging"
@@ -5113,7 +5113,7 @@ msgstr "Stop loggen"
 
 #: gui/src/data_monitor.cpp:757
 msgid "Start logging"
-msgstr ""
+msgstr "Start Loggen"
 
 #: gui/src/data_monitor.cpp:793
 msgid "Open quick filter"
@@ -5121,7 +5121,7 @@ msgstr "Open snel filter"
 
 #: gui/src/data_monitor.cpp:809
 msgid "Open menu"
-msgstr "Open menu"
+msgstr "Menu openen"
 
 #: gui/src/data_monitor.cpp:835 gui/src/routemanagerdialog.cpp:375
 #: gui/src/routemanagerdialog.cpp:552 gui/src/routemanagerdialog.cpp:695
@@ -5131,7 +5131,7 @@ msgstr "Filter"
 
 #: gui/src/data_monitor.cpp:928
 msgid "Log file (*.log)|*.log"
-msgstr "Log bestand"
+msgstr "Logboekbestand (*.log)→*.log"
 
 #: gui/src/data_monitor.cpp:930
 msgid "Spreadsheet csv file(*.csv)|*.csv"
@@ -5140,7 +5140,7 @@ msgstr "Spreadsheet csv bestand (*.csv)fting *.csv"
 #: gui/src/data_monitor.cpp:950 gui/src/ocpn_frame.cpp:3701
 #: gui/src/ocpn_frame.cpp:3706
 msgid "Data Monitor"
-msgstr ""
+msgstr "Data monitoren"
 
 #: gui/src/detail_slider.cpp:83
 msgid "CM93 Detail Level"
@@ -5185,23 +5185,23 @@ msgstr "Verwijder filter (naam):"
 
 #: gui/src/filter_dlg.cpp:122
 msgid "Remove filter"
-msgstr "Verwijder filter"
+msgstr "Filter verwijderen"
 
 #: gui/src/filter_dlg.cpp:129
 msgid "Edit filter (name):"
-msgstr "Bewerk filter (naam)"
+msgstr "Bewerk filter (naam):"
 
 #: gui/src/filter_dlg.cpp:130
 msgid "Edit filter"
-msgstr "Bewerk filter"
+msgstr "Filter bewerken"
 
 #: gui/src/filter_dlg.cpp:137
 msgid "Rename filter (name):"
-msgstr ""
+msgstr "Bewerk filter (naam):"
 
 #: gui/src/filter_dlg.cpp:137
 msgid "Rename filter"
-msgstr ""
+msgstr "Filternaam wijzigen"
 
 #: gui/src/filter_dlg.cpp:166
 msgid "Message Types"
@@ -5217,19 +5217,19 @@ msgstr "Berichten uitsluiten"
 
 #: gui/src/filter_dlg.cpp:176
 msgid "Check all"
-msgstr "Selecteer alles"
+msgstr "Selecteer alle"
 
 #: gui/src/filter_dlg.cpp:177
 msgid "Clear all"
-msgstr "Alles de-selecteren"
+msgstr "Alles wissen"
 
 #: gui/src/filter_dlg.cpp:237 gui/src/filter_dlg.cpp:416
 msgid " of "
-msgstr " van "
+msgstr " of "
 
 #: gui/src/filter_dlg.cpp:494
 msgid "Use interfaces"
-msgstr "Gebruik interfaces"
+msgstr "Gebruikersinterface"
 
 #: gui/src/filter_dlg.cpp:516
 msgid "Use message buses"
@@ -5237,15 +5237,15 @@ msgstr "Gebruik berichtenbussen"
 
 #: gui/src/filter_dlg.cpp:537
 msgid "Use directions"
-msgstr ""
+msgstr "Routebeschrijving gebruiken"
 
 #: gui/src/filter_dlg.cpp:553
 msgid "Use Accepted states"
-msgstr "Geaccepteerde instellingen gebruiken"
+msgstr "Geaccepteerde toestanden gebruiken"
 
 #: gui/src/filter_dlg.cpp:584
 msgid "Edit filter: "
-msgstr "Bewerk filter: "
+msgstr "Filter bewerken: "
 
 #: gui/src/filter_dlg.cpp:638
 msgid "Illegal name"
@@ -5265,15 +5265,15 @@ msgstr "Kan filter niet verwijderen"
 
 #: gui/src/filter_dlg.cpp:676
 msgid "No filters to rename"
-msgstr ""
+msgstr "Geen filters aangemaakt"
 
 #: gui/src/filter_dlg.cpp:685
 msgid "Renaming "
-msgstr ""
+msgstr "Hernoemen "
 
 #: gui/src/filter_dlg.cpp:686
 msgid "New name:"
-msgstr ""
+msgstr "Nieuwe naam:"
 
 #: gui/src/font_mgr.cpp:270 gui/src/font_mgr.cpp:549
 #: gui/src/routemanagerdialog.cpp:684 gui/src/route_point_gui.cpp:118
@@ -5325,15 +5325,15 @@ msgstr "Lengte"
 
 #: gui/src/hotkeys_dlg.cpp:49
 msgid "Browse manual"
-msgstr "Blader door handleiding"
+msgstr "Blader handmatige"
 
 #: gui/src/hotkeys_dlg.cpp:98 gui/src/hotkeys_dlg.cpp:122
 msgid "Zoom in"
-msgstr ""
+msgstr "Zoom in"
 
 #: gui/src/hotkeys_dlg.cpp:99 gui/src/hotkeys_dlg.cpp:123
 msgid "Zoom out"
-msgstr ""
+msgstr "Zoom uit"
 
 #: gui/src/hotkeys_dlg.cpp:100 gui/src/hotkeys_dlg.cpp:124
 msgid "Fine zoom in"
@@ -5349,15 +5349,15 @@ msgstr "Fijn zoom"
 
 #: gui/src/hotkeys_dlg.cpp:102 gui/src/hotkeys_dlg.cpp:126
 msgid "Ctrl scroll-wheel"
-msgstr "Ctrl scroll-wiel"
+msgstr "Ctrl scroll wiel"
 
 #: gui/src/hotkeys_dlg.cpp:104 gui/src/hotkeys_dlg.cpp:128
 msgid "Panning"
-msgstr "Verschuiven"
+msgstr "Schuiven"
 
 #: gui/src/hotkeys_dlg.cpp:105 gui/src/hotkeys_dlg.cpp:129
 msgid "Slow panning"
-msgstr "Langzaam verschuiven"
+msgstr "Langzaam schuiven"
 
 #: gui/src/hotkeys_dlg.cpp:106 gui/src/hotkeys_dlg.cpp:130
 msgid "Larger scale chart"
@@ -5369,15 +5369,15 @@ msgstr "Kaart, kleinere schaal"
 
 #: gui/src/hotkeys_dlg.cpp:108 gui/src/hotkeys_dlg.cpp:132
 msgid "Toggle quilting "
-msgstr "Schakel kaartsamenvoegen"
+msgstr "Schakel samenvoegen"
 
 #: gui/src/hotkeys_dlg.cpp:109 gui/src/hotkeys_dlg.cpp:133
 msgid "Toggle auto-follow"
-msgstr "Schakel automatisch volgen"
+msgstr "Schakel auto. volgen"
 
 #: gui/src/hotkeys_dlg.cpp:110 gui/src/hotkeys_dlg.cpp:134
 msgid "Toggle outlines"
-msgstr "Schakel kaartranden"
+msgstr "Schakel contouren"
 
 #: gui/src/hotkeys_dlg.cpp:111 gui/src/hotkeys_dlg.cpp:135
 msgid "Toggle range rings"
@@ -5385,43 +5385,43 @@ msgstr "Schakel afstandscirkels"
 
 #: gui/src/hotkeys_dlg.cpp:112 gui/src/hotkeys_dlg.cpp:136
 msgid "Toggle chart bar"
-msgstr "Schakel kaartbalk"
+msgstr "Schakel kaartenbalk"
 
 #: gui/src/hotkeys_dlg.cpp:113 gui/src/hotkeys_dlg.cpp:137
 msgid "Change color scheme"
-msgstr "Wijzig kleurenschema"
+msgstr "Kleurenschema wijzigen"
 
 #: gui/src/hotkeys_dlg.cpp:114 gui/src/hotkeys_dlg.cpp:138
 msgid "Toggle full screen"
-msgstr "Volledig scherm in-/uitschakelen"
+msgstr "Volledig scherm aan/uit"
 
 #: gui/src/hotkeys_dlg.cpp:116 gui/src/hotkeys_dlg.cpp:141
 msgid "Start measure mode"
-msgstr "Start afstandsmeting"
+msgstr "Start meten"
 
 #: gui/src/hotkeys_dlg.cpp:117 gui/src/hotkeys_dlg.cpp:142
 msgid "Stop measure mode"
-msgstr ""
+msgstr "Stop meten"
 
 #: gui/src/hotkeys_dlg.cpp:118 gui/src/hotkeys_dlg.cpp:143
 msgid "Drop mark"
-msgstr ""
+msgstr "Plaats markeringspunt hier"
 
 #: gui/src/hotkeys_dlg.cpp:118 gui/src/hotkeys_dlg.cpp:143
 msgid "Ctrl O, space bar"
-msgstr ""
+msgstr "Ctrl O, spatiebalk"
 
 #: gui/src/hotkeys_dlg.cpp:119 gui/src/hotkeys_dlg.cpp:144
 msgid "Open Data Monitor"
-msgstr ""
+msgstr "Open Data Monitor"
 
 #: gui/src/hotkeys_dlg.cpp:148
 msgid "Keyboard Shortcuts"
-msgstr ""
+msgstr "Toetsenbord sneltoetsen"
 
 #: gui/src/hotkeys_dlg.cpp:153
 msgid "More keys are available in the manual."
-msgstr ""
+msgstr "Er zijn meer sneltoetsen te vinden in de handleiding."
 
 #: gui/src/kml.cpp:472
 msgid "OpenCPN Route"
@@ -5586,7 +5586,7 @@ msgstr "Toon op schaal > 1:"
 
 #: gui/src/mark_info.cpp:480
 msgid "Show at scale < 1 :"
-msgstr ""
+msgstr "Toon op schaal < 1:"
 
 #: gui/src/mark_info.cpp:498 gui/src/mark_info.cpp:1817
 msgid "Range rings"
@@ -5628,7 +5628,7 @@ msgstr "Getij plaats"
 
 #: gui/src/mark_info.cpp:583
 msgid "Associate this waypoint with a tide station to quickly access tide predictions. Select from nearby stations or leave empty for no association."
-msgstr ""
+msgstr "Koppel dit waypoint aan een getijstation om snel toegang te krijgen tot getij-voorspellingen. Selecteer uit stations in de buurt of laat leeg voor geen associatie."
 
 #: gui/src/mark_info.cpp:594
 msgid "Arrival Radius"
@@ -5645,7 +5645,8 @@ msgstr "Verwachte vaart"
 #: gui/src/mark_info.cpp:620
 msgid "Enter the planned vessel speed for the leg FOLLOWING this waypoint. This speed is used when traveling FROM this waypoint TO the next waypoint in the route. The value is used to calculate estimated time of arrival at the next waypoint based on the ETD from this waypoint.\n\n"
 "If left blank, the route's default speed will be used for this leg. Individual waypoint speeds override the route-level speed setting."
-msgstr ""
+msgstr "Voer de geplande vaarsnelheid in voor het segment VANAF dit waypoint. Deze snelheid wordt gebruikt bij het reizen van VAN dit waypoint NAAR het volgende waypoint in de route. De waarde wordt gebruikt om de geschatte tijd van aankomst op het volgende waypoint te berekenen op basis van de ETD vanaf dit waypoint.\n\n"
+"Indien leeg gelaten, wordt de standaard snelheid van de route gebruikt voor dit schip. Individuele waypoint snelheden overschrijven de route-niveau instelling."
 
 #: gui/src/mark_info.cpp:636 gui/src/mark_info.cpp:1527
 #: gui/src/route_printout.cpp:102 gui/src/route_prop_dlg.cpp:422
@@ -5655,13 +5656,16 @@ msgstr "ETD"
 #: gui/src/mark_info.cpp:643
 msgid "Enable to manually set a planned departure time (ETD) for this waypoint.\n"
 "When checked, the specified date and time will be used instead of the automatically calculated ETD. This affects ETA calculations for subsequent waypoints in the route."
-msgstr ""
+msgstr "Inschakelen om handmatig een geplande vertrektijd (ETD) voor dit waypoint in te stellen.\n"
+"Wanneer aangevinkt, zal de opgegeven datum en tijd worden gebruikt in plaats van de automatisch berekende ETD. Dit heeft invloed op ETA-berekeningen voor volgende waypoints in de route."
 
 #: gui/src/mark_info.cpp:654
 msgid "Select the planned departure date (ETD) for this waypoint.\n"
 "Used together with the time control to calculate arrival times at subsequent waypoints.\n"
 "ETD information is only used for route planning and does not affect navigation."
-msgstr ""
+msgstr "Selecteer de geplande vertrekdatum (ETD) voor dit waypoint.\n"
+"Wordt gebruikt samen met de tijd voor het berekenen van aankomsttijden bij volgende waypoints.\n"
+"ETD informatie wordt alleen gebruikt voor routeplanning en heeft geen invloed op navigatie."
 
 #: gui/src/mark_info.cpp:1084 gui/src/mark_info.cpp:1133
 msgid "Add New"
@@ -5711,11 +5715,11 @@ msgstr "Straal aankomstcirkel"
 
 #: gui/src/mark_info.cpp:1836
 msgid "Show only at scales between "
-msgstr ""
+msgstr "Toon alleen bij schalen tussen "
 
 #: gui/src/mark_info.cpp:1838
 msgid " and "
-msgstr ""
+msgstr " en "
 
 #: gui/src/mark_info.cpp:1841
 msgid "Show always"
@@ -5739,11 +5743,11 @@ msgstr "Kaart schaal"
 
 #: gui/src/mui_bar.cpp:817
 msgid "Follow Ship"
-msgstr ""
+msgstr "Schip volgen"
 
 #: gui/src/mui_bar.cpp:832
 msgid "Options Menu"
-msgstr ""
+msgstr "Opties Menu"
 
 #: gui/src/mui_bar.cpp:847 gui/src/ocpn_frame.cpp:3596
 #: gui/src/ocpn_frame.cpp:3599
@@ -5758,11 +5762,11 @@ msgstr "Uitzoomen"
 #: gui/src/navutil.cpp:1411 gui/src/navutil.cpp:2792
 #, c-format
 msgid "Error loading GPX file %s, %s at character %d"
-msgstr ""
+msgstr "Fout bij laden van GPX bestand %s, %s op teken %d"
 
 #: gui/src/navutil.cpp:1413 gui/src/navutil.cpp:2794
 msgid "Import GPX File"
-msgstr ""
+msgstr "Importeer GPX-bestand"
 
 #: gui/src/navutil.cpp:1419 gui/src/navutil.cpp:2803 gui/src/options.cpp:835
 #: gui/src/options.cpp:1061
@@ -5779,7 +5783,7 @@ msgstr "Huidig bestand vervangen?"
 
 #: gui/src/navutil.cpp:2488
 msgid "Backup"
-msgstr ""
+msgstr "Backup"
 
 #: gui/src/navutil.cpp:2687 gui/src/navutil.cpp:2724
 msgid "Import GPX file"
@@ -5795,15 +5799,15 @@ msgstr "dubbele waypoints gedetecteerd tijdens het importeren en genegeerd."
 
 #: gui/src/notification_manager_gui.cpp:133
 msgid "Repeat:"
-msgstr ""
+msgstr "Herhalen:"
 
 #: gui/src/notification_manager_gui.cpp:294
 msgid "OpenCPN Notifications"
-msgstr ""
+msgstr "OpenCPN meldingen"
 
 #: gui/src/notification_manager_gui.cpp:310
 msgid "Acknowledge All"
-msgstr ""
+msgstr "Alles Bevestigen"
 
 #: gui/src/ocpn_app.cpp:407
 msgid "\n"
@@ -5812,7 +5816,12 @@ msgid "\n"
 "OpenCPN must only be used in conjunction with approved paper charts and traditional methods of navigation.\n\n"
 "DO NOT rely upon OpenCPN for safety of life or property.\n\n"
 "Please click \"Agree\" and proceed, or \"Cancel\" to quit.\n"
-msgstr ""
+msgstr "\n"
+"Distributie van OpenCPN gebeurt in de hoop dat het een nuttig hulpmiddel zal zijn, maar ZONDER ENIGE GARANTIE; zelfs zonder garantie van GESCHIKTHEID VOOR EEN BEPAALD DOEL.\n\n"
+"Zie de GNU General Public License voor meer details.\n\n"
+"Gebruik OpenCPN alleen in combinatie met goedgekeurde papieren zeekaarten en traditionele  navigatiemethoden.\n\n"
+"Vertrouw NIET op OpenCPN m. b. t. uw eigen veiligheid, de veiligheid van uw eigendommen, of die van anderen.\n\n"
+"Klik op \"OK\" voor acceptatie en om door te gaan, op \"Annuleer\" om af te breken.\n"
 
 #: gui/src/ocpn_app.cpp:421
 msgid "OpenCPN for Android"
@@ -5824,7 +5833,7 @@ msgstr "Welkom bij OpenCPN"
 
 #: gui/src/ocpn_app.cpp:432
 msgid "Agree"
-msgstr ""
+msgstr "Akkoord"
 
 #: gui/src/ocpn_app.cpp:557
 msgid "Cannot load route or waypoint file: "
@@ -5871,121 +5880,121 @@ msgstr "Haal de initiele kaartmapset op uit het Windows register"
 
 #: gui/src/ocpn_fontdlg.cpp:76
 msgid "ABCDEFGabcdefg12345"
-msgstr ""
+msgstr "ABCDEFGabcdefg12345"
 
 #: gui/src/ocpn_fontdlg.cpp:295
 msgid "Roman"
-msgstr ""
+msgstr "Roman"
 
 #: gui/src/ocpn_fontdlg.cpp:296
 msgid "Decorative"
-msgstr ""
+msgstr "Decoratief"
 
 #: gui/src/ocpn_fontdlg.cpp:297
 msgid "Modern"
-msgstr ""
+msgstr "Modern"
 
 #: gui/src/ocpn_fontdlg.cpp:298
 msgid "Script"
-msgstr ""
+msgstr "Script"
 
 #: gui/src/ocpn_fontdlg.cpp:299
 msgid "Swiss"
-msgstr ""
+msgstr "Swiss"
 
 #: gui/src/ocpn_fontdlg.cpp:300
 msgid "Teletype"
-msgstr ""
+msgstr "Teletype"
 
 #: gui/src/ocpn_fontdlg.cpp:301 gui/src/ocpn_fontdlg.cpp:304
 msgid "Normal"
-msgstr ""
+msgstr "Normaal"
 
 #: gui/src/ocpn_fontdlg.cpp:302
 msgid "Italic"
-msgstr ""
+msgstr "Cursief"
 
 #: gui/src/ocpn_fontdlg.cpp:303
 msgid "Slant"
-msgstr ""
+msgstr "Schuinte"
 
 #: gui/src/ocpn_fontdlg.cpp:306
 msgid "Bold"
-msgstr ""
+msgstr "Vet"
 
 #: gui/src/ocpn_fontdlg.cpp:342
 msgid "&Font family:"
-msgstr ""
+msgstr "&Lettertype familie:"
 
 #: gui/src/ocpn_fontdlg.cpp:349 gui/src/ocpn_fontdlg.cpp:350
 msgid "The font family."
-msgstr ""
+msgstr "Familie lettertype"
 
 #: gui/src/ocpn_fontdlg.cpp:356
 msgid "&Style:"
-msgstr ""
+msgstr "&Stijl:"
 
 #: gui/src/ocpn_fontdlg.cpp:362 gui/src/ocpn_fontdlg.cpp:363
 msgid "The font style."
-msgstr ""
+msgstr "Stijl lettertype"
 
 #: gui/src/ocpn_fontdlg.cpp:369
 msgid "&Weight:"
-msgstr ""
+msgstr "&Zwaarte:"
 
 #: gui/src/ocpn_fontdlg.cpp:375 gui/src/ocpn_fontdlg.cpp:376
 msgid "The font weight."
-msgstr ""
+msgstr "Dikte lettertype "
 
 #: gui/src/ocpn_fontdlg.cpp:384
 msgid "C&olour:"
-msgstr ""
+msgstr "&Kleur: "
 
 #: gui/src/ocpn_fontdlg.cpp:394 gui/src/ocpn_fontdlg.cpp:395
 msgid "The font colour."
-msgstr ""
+msgstr "Kleur lettertype "
 
 #: gui/src/ocpn_fontdlg.cpp:402
 msgid "&Point size:"
-msgstr ""
+msgstr "&Grootte lettertype"
 
 #: gui/src/ocpn_fontdlg.cpp:411 gui/src/ocpn_fontdlg.cpp:412
 #: gui/src/ocpn_fontdlg.cpp:417 gui/src/ocpn_fontdlg.cpp:418
 msgid "The font point size."
-msgstr ""
+msgstr "Grootte lettertype"
 
 #: gui/src/ocpn_fontdlg.cpp:428
 msgid "&Underline"
-msgstr ""
+msgstr "Onderstrepen"
 
 #: gui/src/ocpn_fontdlg.cpp:431 gui/src/ocpn_fontdlg.cpp:433
 msgid "Whether the font is underlined."
-msgstr ""
+msgstr "Als het lettertype onderstreept is."
 
 #: gui/src/ocpn_fontdlg.cpp:441
 msgid "Preview:"
-msgstr ""
+msgstr "Voorbeeld: "
 
 #: gui/src/ocpn_fontdlg.cpp:446 gui/src/ocpn_fontdlg.cpp:447
 msgid "Shows the font preview."
-msgstr ""
+msgstr "Toon voorbeeld lettertype"
 
 #: gui/src/ocpn_fontdlg.cpp:455 gui/src/ocpn_fontdlg.cpp:477
 msgid "&Cancel"
-msgstr ""
+msgstr "&Annuleer"
 
 #: gui/src/ocpn_fontdlg.cpp:458 gui/src/ocpn_fontdlg.cpp:480
 msgid "Click to cancel the font selection."
-msgstr ""
+msgstr "Klik om lettertypeselectie te annuleren."
 
 #: gui/src/ocpn_fontdlg.cpp:461 gui/src/ocpn_fontdlg.cpp:469
 msgid "&OK"
-msgstr ""
+msgstr "&OK"
 
 #: gui/src/ocpn_fontdlg.cpp:464 gui/src/ocpn_fontdlg.cpp:466
 #: gui/src/ocpn_fontdlg.cpp:472 gui/src/ocpn_fontdlg.cpp:474
 msgid "Click to confirm the font selection."
-msgstr ""
+msgstr "Klik om lettertypeselectie te bevestigen."
 
 #: gui/src/ocpn_frame.cpp:652
 msgid "This AIS target has Persistent tracking selected by MMSI properties\n"
@@ -6216,7 +6225,7 @@ msgstr "Start OpenCPN opnieuw om taal- of stijlveranderingen te activeren."
 
 #: gui/src/ocpn_frame.cpp:4953
 msgid "GNSS Position fix lost"
-msgstr ""
+msgstr "GNSS Positie fix verloren"
 
 #: gui/src/ocpn_frame.cpp:5189
 msgid " Ship "
@@ -6281,31 +6290,31 @@ msgstr "ENC voltooid"
 
 #: gui/src/options.cpp:133
 msgid "Horizontal measurements and distances. Examples: Distance between geographic positions, visibility range, radar range."
-msgstr ""
+msgstr "Horizontale metingen en afstanden. Voorbeelden: afstand tussen geografische posities, zichtbaarheidsbereik, radarbereik."
 
 #: gui/src/options.cpp:137
 msgid "Vessel and surface speed measurements"
-msgstr ""
+msgstr "Snelheid van vaartuig en stroom"
 
 #: gui/src/options.cpp:140
 msgid "Wind speed measurements and forecasts"
-msgstr ""
+msgstr "Metingen van windsnelheid en verwachting"
 
 #: gui/src/options.cpp:143
 msgid "Measurements below the water surface"
-msgstr ""
+msgstr "Metingen onder het wateroppervlak"
 
 #: gui/src/options.cpp:147
 msgid "Vertical measurements above reference datum. Examples: Tide level, wave height, air gap, mast clearance, elevation above reference datum."
-msgstr ""
+msgstr "Verticale metingen boven referentievlak Voorbeelden: getij hoogte, golfhoogte, luchtgat, doorvaart hoogte, hoogte boven referentiedatum."
 
 #: gui/src/options.cpp:151
 msgid "Temperature measurements (air, water, engine)"
-msgstr ""
+msgstr "Temperatuurmetingen (lucht, water, motor)"
 
 #: gui/src/options.cpp:154
 msgid "Coordinate display format for latitude and longitude"
-msgstr ""
+msgstr "Coördinaat weergavewijze voor breedtegraad en lengtegraad"
 
 #: gui/src/options.cpp:717
 msgid "Create a private configuration template based on current settings.\n"
@@ -6321,19 +6330,19 @@ msgstr "Uitgebreide MMSI gegevens"
 
 #: gui/src/options.cpp:781
 msgid "Maritime Mobile Service Identity - A unique 9-digit number assigned to a vessel or navigation aid. Used to identify vessels and devices in AIS transmissions and DSC calls."
-msgstr ""
+msgstr "Identiteit van de Maritieme Mobiele Service - Een uniek nummer uit 9 cijfers dat is toegewezen aan een schip of nood-apparaat. Gebruikt om vaartuigen en apparaten te identificeren in AIS uitzendingen en DSC oproepen."
 
 #: gui/src/options.cpp:789
 msgid "Enter the 9-digit MMSI number for this vessel or station"
-msgstr ""
+msgstr "Voer het 9-cijferige MMSI-nummer in voor dit schip of station"
 
 #: gui/src/options.cpp:796
 msgid "Display name for this vessel or device - can override names received in AIS messages"
-msgstr ""
+msgstr "Weergavenaam voor dit vaartuig of apparaat - kan namen ontvangen in AIS berichten overschrijven"
 
 #: gui/src/options.cpp:803
 msgid "Set the name for this vessel or device. If specified, this name takes precedence over names received via AIS messages. Note that standard AIS only supports uppercase letters (A-Z), numbers, and limited punctuation. Your manual entries are stored in the mmsitoname.csv file and preserved across sessions."
-msgstr ""
+msgstr "Stel de naam in voor dit vaartuig of apparaat. Indien opgegeven krijgt deze naam voorrang op namen ontvangen via AIS berichten. Let op dat standaard AIS alleen hoofdletters (A-Z), cijfers en beperkte leestekens ondersteunt. Je handmatige invoergegevens worden opgeslagen in het mmsitoname.csv bestand en behouden in sessies."
 
 #: gui/src/options.cpp:811
 msgid "Tracking"
@@ -6349,7 +6358,7 @@ msgstr "Standaard volgen"
 
 #: gui/src/options.cpp:821
 msgid "Use the global tracking settings for this vessel"
-msgstr "Gebruik de globale volginstellingen voor dit vaartuig"
+msgstr "Gebruik de Algemene spoor volg instellingen voor dit vaartuig"
 
 #: gui/src/options.cpp:825
 msgid "Always track"
@@ -6357,7 +6366,7 @@ msgstr "Altijd volgen"
 
 #: gui/src/options.cpp:827
 msgid "Always create a track for this vessel, regardless of global settings"
-msgstr "Altijd een track aanmaken voor dit vaartuig, ongeacht de globale instellingen"
+msgstr "Altijd een spoor aanmaken voor dit vaartuig, ongeacht de algemene instellingen"
 
 #: gui/src/options.cpp:830
 msgid " Never track"
@@ -6365,11 +6374,11 @@ msgstr " Nooit volgen"
 
 #: gui/src/options.cpp:832
 msgid "Never create a track for this vessel, regardless of global settings"
-msgstr "Maak nooit een track aan voor dit vaartuig, ongeacht de globale instellingen"
+msgstr "Maak nooit een spoor aan voor dit vaartuig, ongeacht de globale instellingen"
 
 #: gui/src/options.cpp:837
 msgid "Save this vessel's track between OpenCPN sessions. Useful for vessels you want to monitor continuously over time."
-msgstr "Sla de track van dit vaartuig op tussen OpenCPN sessies. Handig voor schepen die je continu wilt monitoren."
+msgstr "Sla het spoor van deze boot tussen OpenCPN sessies op. Handig voor schepen die je continu wilt monitoren."
 
 #: gui/src/options.cpp:844
 msgid "Ignore this MMSI"
@@ -6377,7 +6386,7 @@ msgstr "Negeer deze MMSI"
 
 #: gui/src/options.cpp:846
 msgid "When checked, AIS data for this MMSI will be ignored and the vessel will not appear on the chart. Useful for suppressing shore stations, permanently moored vessels, or duplicate AIS signals that you don't need to monitor."
-msgstr "Indien aangevinkt worden AIS gegevens voor deze MMSI genegeerd en wordt het vaartuig niet op de kaart getoond. Nuttig voor het onderdrukken van kuststations, permanent afgemeerde schepen of voor dubbele AIS-signalen die niet hoeven te worden getoond."
+msgstr "Indien aangevinkt, AIS gegevens voor deze MMSI zullen worden genegeerd en het vaartuig zal niet in de kaart verschijnen. Nuttig voor het onderdrukken van kuststations, permanent afgedankte schepen of een kopie van AIS-signalen die je niet hoeft te controleren."
 
 #: gui/src/options.cpp:853
 msgid "Handle this MMSI as SART/PLB(AIS) MOB."
@@ -6385,7 +6394,7 @@ msgstr "Behandel deze MMSI als SART/PLB(AIS) MOB"
 
 #: gui/src/options.cpp:855
 msgid "When checked, OpenCPN will display a special icon for this device, sound a distinctive alarm, and automatically create a temporary MOB route from your vessel to this device in emergency. For crew safety devices, you can assign the crew member's name using the Name field above for quick identification."
-msgstr "indien aangevinkt, toont OpenCPN een speciaal pictogram voor dit apparaat, klinkt een onderscheidend alarm en wordt automatisch een tijdelijke MOB-route van je schip naar dit apparaat gemaakt. Voor veiligheidsapparaten van de bemanning, kunt u de naam van het lid van de bemanning toewijzen met behulp van het naamveld hierboven voor snelle identificatie."
+msgstr "Wanneer aangevinkt, toont OpenCPN een speciaal pictogram voor dit apparaat, een onderscheidend alarm, en maak automatisch een tijdelijke MOB-route van je schip naar dit apparaat in noodgeval aan. Voor veiligheidsapparaten van de bemanning, kunt u de naam van het lid van de bemanning toewijzen met behulp van het naamveld hierboven voor snelle identificatie."
 
 #: gui/src/options.cpp:863
 msgid "Convert AIVDM to AIVDO for this MMSI"
@@ -6393,7 +6402,7 @@ msgstr "AIVDM omzetten naar AIVDO voor deze MMSI"
 
 #: gui/src/options.cpp:865
 msgid "When checked, converts AIS messages for this vessel from AIVDM (other vessel) to AIVDO (own vessel) format."
-msgstr "Indien aangevinkt, worden AIS-berichten voor dit schip omgezet van het formaat AIVDM (ander vaartuig) naar het formaat AIVDO (eigen vaartuig)."
+msgstr "Indien aangevinkt, converteert AIS-berichten voor dit schip van AIVDM (ander vaartuig) naar AIVDO (eigen vaartuigformaat."
 
 #: gui/src/options.cpp:870
 msgid "This MMSI is my Follower - No CPA Alert"
@@ -6401,7 +6410,7 @@ msgstr "Deze MMSI is mijn volger. Geen CPA-alarm."
 
 #: gui/src/options.cpp:872
 msgid "When checked, disables CPA (Closest Point of Approach) alerts for this vessel as it's considered intentionally following your vessel. Follower vessels are displayed with a special own-ship style icon."
-msgstr "Indien aangevinkt, worden meldingen voor de CPA (closest point of approach = kortste naderingsafstand) voor dit vaartuig onderdrukt, omdat wordt aangenomen dat het bewust uw schip volgt. Oplopende vaartuigen worden weergegeven met een speciaal pictogram."
+msgstr "Indien aangevinkt, schakelt CPA (Closest Point of Approach) meldingen voor dit vaartuig uit, omdat het bewust uw schip volgt. Volgende vaartuigen worden weergegeven met een speciaal icoontje eigen scheepsstijl."
 
 #: gui/src/options.cpp:978
 msgid "An MMSI Id is generally a number of nine digits.\n"
@@ -6570,7 +6579,7 @@ msgstr "Minuten (tijd)"
 
 #: gui/src/options.cpp:2008
 msgid "Range Ring Color"
-msgstr "Kleur afstandscirkels"
+msgstr "Kleur Afstandsring"
 
 #: gui/src/options.cpp:2023
 msgid "Show direction to Active Waypoint"
@@ -6688,11 +6697,11 @@ msgstr "wit"
 
 #: gui/src/options.cpp:2061
 msgid "Ship's identifier"
-msgstr "Identificatiecode van het schip"
+msgstr "Ship's identifier"
 
 #: gui/src/options.cpp:2074
 msgid "Own ship's MMSI. (If available) Nine digits"
-msgstr "MMSI (negen cijfers) van het eigen schip (indien beschikbaar)"
+msgstr "Eigen schip MMSI. (indien beschikbaar) Negen cijfers"
 
 #: gui/src/options.cpp:2089 gui/src/routemanagerdialog.cpp:541
 msgid "Tracks"
@@ -6764,19 +6773,19 @@ msgstr "Verschuif waypoint alleen bij aankomst"
 
 #: gui/src/options.cpp:2260
 msgid "New Marks"
-msgstr "Nieuwe Markeringspunten"
+msgstr "Nieuwe markeer punten"
 
 #: gui/src/options.cpp:2275
 msgid "Mark default icon"
-msgstr "Standaardpictogram markeringspunt"
+msgstr "Markeerpunt voorkeurs icon"
 
 #: gui/src/options.cpp:2301
 msgid "Show marks only at a chartscale greater than 1 :"
-msgstr "Toon markeringspunten alleen bij kaartschaal groter dan 1:"
+msgstr "Toon waypoints alleen als de kaartschaal groter is dan 1:"
 
 #: gui/src/options.cpp:2313
 msgid "Show marks only at a chartscale smaller than 1 :"
-msgstr ""
+msgstr "Toon markeringspunten alleen bij kaartschaal groter dan 1:"
 
 #: gui/src/options.cpp:2322
 msgid "Override the settings for chartscale based visibility and show always"
@@ -6784,11 +6793,11 @@ msgstr "Toon altijd, ongeacht andere kaartschaal-instellingen"
 
 #: gui/src/options.cpp:2335
 msgid "Mark range rings"
-msgstr "Markeringspunt Afstandscirkels"
+msgstr "Toon aantal afstandscirkels:"
 
 #: gui/src/options.cpp:2372
 msgid "Waypoint Range Ring Colors"
-msgstr "Wayponts Afstandscirkels kleuren"
+msgstr "Kleuren markeringspuntcirkels"
 
 #: gui/src/options.cpp:2393
 msgid "Control Options"
@@ -6796,7 +6805,7 @@ msgstr "Algemene Opties"
 
 #: gui/src/options.cpp:2402
 msgid "Lock marks and waypoints (Unless object property dialog visible)"
-msgstr "Vergrendel markeringspunten en waypoints (tenzij het dialoogvenster 'object eigenschappen' zichtbaar is)"
+msgstr "Zet alle markeringspunten vast, tenzij een markeringspunt-eigenschappenscherm zichtbaar is"
 
 #: gui/src/options.cpp:2408
 msgid "Confirm deletion of tracks and routes"
@@ -6853,7 +6862,7 @@ msgstr "Forceer volledige herbouw van database"
 
 #: gui/src/options.cpp:2552
 msgid "Rebuild Chart Database"
-msgstr ""
+msgstr "Kaartdatabase opnieuw opbouwen"
 
 #: gui/src/options.cpp:2556
 msgid "Prepare all ENC Charts"
@@ -7140,7 +7149,7 @@ msgstr "Zoom in op cursorpositie"
 
 #: gui/src/options.cpp:4061
 msgid "Enable Ten Hz screen update"
-msgstr "Schakel verversen voor Tien Hz scherm in"
+msgstr "Tien Hz scherm bijwerken inschakelen"
 
 #: gui/src/options.cpp:4073 gui/src/options.cpp:4260
 msgid "Display Features"
@@ -7186,7 +7195,7 @@ msgstr "Diepte"
 
 #: gui/src/options.cpp:4443 gui/src/options.cpp:4656
 msgid "Height"
-msgstr ""
+msgstr "Hoogte"
 
 #: gui/src/options.cpp:4461 gui/src/options.cpp:4672
 msgid "Temperature"
@@ -7228,7 +7237,7 @@ msgstr "Datum en Tijd"
 #: gui/src/route_prop_dlg.cpp:252 gui/src/track_prop_dlg.cpp:447
 #: gui/src/track_prop_dlg.cpp:462 gui/src/track_prop_dlg.cpp:837
 msgid "Local Time"
-msgstr "Locale Tijd"
+msgstr "Lokale tijd"
 
 #: gui/src/options.cpp:4526 gui/src/options.cpp:4737
 msgid "Bearings"
@@ -7363,11 +7372,11 @@ msgstr "Geen CPA-waarschuwingen als objectafstand > (zeemijl)"
 
 #: gui/src/options.cpp:5177
 msgid "Disable CPA (Closest Point of Approach) and TCPA (Time to CPA) alerts for targets beyond this distance from your vessel"
-msgstr ""
+msgstr "CPA uitschakelen (Closest Point of Approach) en TCPA (Tijd tot CPA) meldingen voor doelen groter dan deze afstand van uw vaartuig"
 
 #: gui/src/options.cpp:5183
 msgid "Maximum distance in nautical miles at which Closest Point of Approach alerts will be triggered"
-msgstr ""
+msgstr "Maximale afstand in zeemijlen waartegen het CPA waarschuwingen worden geactiveerd"
 
 #: gui/src/options.cpp:5188
 msgid "Warn if CPA less than (NMi)"
@@ -7375,11 +7384,11 @@ msgstr "Waarschuw als kortste naderingsafstand minder is dan (zeemijl): "
 
 #: gui/src/options.cpp:5190
 msgid "Enable warning alerts when targets have a Closest Point of Approach less than this distance"
-msgstr ""
+msgstr "Waarschuwingen inschakelen wanneer afstand kleiner wordt dan dan deze afstand."
 
 #: gui/src/options.cpp:5197
 msgid "Distance threshold in nautical miles for CPA warning alerts"
-msgstr ""
+msgstr "Afstand grens in zeemijlen voor CPA-waarschuwings waarschuwingen"
 
 #: gui/src/options.cpp:5205
 msgid "...and TCPA is less than (min)"
@@ -7387,11 +7396,11 @@ msgstr " ... en TCPA is minder dan (minuten):"
 
 #: gui/src/options.cpp:5207
 msgid "Additional time constraint - alerts only occur if the Time to Closest Point of Approach is less than this value"
-msgstr ""
+msgstr "Extra tijdsbeperking - waarschuwingen komen alleen voor als de tijd tot dicht bij het punt van de aanpak kleiner is dan deze waarde"
 
 #: gui/src/options.cpp:5213
 msgid "Time threshold in minutes for TCPA constraints"
-msgstr ""
+msgstr "Grens waarde tijd in minuten voor TCPA beperkingen"
 
 #: gui/src/options.cpp:5218
 msgid "Lost Targets"
@@ -7407,7 +7416,7 @@ msgstr ""
 
 #: gui/src/options.cpp:5235
 msgid "Time in minutes after which targets with no updates are marked as lost"
-msgstr ""
+msgstr "Tijd in minuten waarna targets zonder updates worden gemarkeerd"
 
 #: gui/src/options.cpp:5241
 msgid "Remove lost targets after (min)"
@@ -7415,11 +7424,11 @@ msgstr "Verwijder verdwenen objecten na (minuten): "
 
 #: gui/src/options.cpp:5243
 msgid "Lost targets will be completely removed from display after this additional time period"
-msgstr ""
+msgstr "Verloren doelstellingen zullen volledig uit de weergave worden verwijderd na deze extra tijdsperiode"
 
 #: gui/src/options.cpp:5249
 msgid "Time in minutes after which lost targets are removed from the display"
-msgstr ""
+msgstr "Tijd in minuten waarna verloren doelen uit het scherm worden verwijderd"
 
 #: gui/src/options.cpp:5256 gui/src/options.cpp:6067
 msgid "Display"
@@ -7431,11 +7440,11 @@ msgstr "Toon GrK/Vgr-vectoren met lengte van (tijdminuten):"
 
 #: gui/src/options.cpp:5267
 msgid "Display a predictor arrow for each AIS target, showing its projected course over ground for the specified number of minutes."
-msgstr ""
+msgstr "Toon een pijl van de voorspeller voor elk AIS-target, waarbij de geprojecteerde koers over de grond wordt weergegeven voor het opgegeven aantal minuten."
 
 #: gui/src/options.cpp:5273
 msgid "Set the length in minutes for the COG predictor arrow for AIS targets."
-msgstr ""
+msgstr "Stel de lengte in minuten voor de pijl van de COG voorspeller voor AIS doelen."
 
 #: gui/src/options.cpp:5279
 msgid "Sync AIS arrow length with own ship's COG predictor"
@@ -7447,7 +7456,7 @@ msgstr "Toon objecttracks met lengte van (tijdminuten):"
 
 #: gui/src/options.cpp:5291
 msgid "Display the recent track (history) of each AIS target for the specified number of minutes."
-msgstr ""
+msgstr "Toon de recente track (geschiedenis) van elk AIS doel voor het opgegeven aantal minuten."
 
 #: gui/src/options.cpp:5300
 msgid "Suppress anchored/moored targets, speed max (kn)"
@@ -7455,7 +7464,7 @@ msgstr "Verberg geankerde/afgemeerde AIS objecten, max. vaart (knopen)"
 
 #: gui/src/options.cpp:5302
 msgid "Hide AIS targets that are moving slower than this speed, typically indicating they are anchored or moored."
-msgstr ""
+msgstr "Verberg AIS doelen die langzamer bewegen dan deze snelheid, meestal betekent dit dat ze zijn geankerd of gemeerd."
 
 #: gui/src/options.cpp:5311
 msgid "Draw AIS realtime prediction, target speed min (kn)"
@@ -7463,7 +7472,7 @@ msgstr "Teken AIS realtime voorspelling, doel snelheid min (knopen)"
 
 #: gui/src/options.cpp:5313
 msgid "Show a real-time prediction vector for AIS targets moving faster than this speed."
-msgstr ""
+msgstr "Toon een real-time voorspelling vector voor AIS doelen die sneller bewegen dan deze snelheid."
 
 #: gui/src/options.cpp:5324
 msgid "Allow attenuation of less critical targets if more than ... targets"
@@ -7471,7 +7480,7 @@ msgstr "Verkleinen minder kritische AIS objecten toestaan indien meer dan..."
 
 #: gui/src/options.cpp:5326
 msgid "Reduce the display prominence of less critical AIS targets when the number of targets exceeds the specified value."
-msgstr ""
+msgstr "Verminder de weergave prominentie van minder kritische AIS doelen als het aantal doelen de opgegeven waarde overschrijdt."
 
 #: gui/src/options.cpp:5335
 msgid "Show area notices (from AIS binary messages)"
@@ -7479,7 +7488,7 @@ msgstr "Toon gebiedsberichten (binaire AIS meldingen)"
 
 #: gui/src/options.cpp:5337
 msgid "Display area notices received via AIS binary messages on the chart."
-msgstr ""
+msgstr "Toon gebieden die ontvangen worden via AIS binaire berichten in de kaart."
 
 #: gui/src/options.cpp:5344
 msgid "Show AIS targets real size"
@@ -7487,7 +7496,7 @@ msgstr "Toon AIS objecten in werkelijke grootte"
 
 #: gui/src/options.cpp:5346
 msgid "Display AIS targets using their actual reported size and shape on the chart."
-msgstr ""
+msgstr "Toon AIS doelen met behulp van hun werkelijke grootte en vorm op de kaart."
 
 #: gui/src/options.cpp:5354
 msgid "Show names with AIS targets at scale greater than 1:"
@@ -7495,7 +7504,7 @@ msgstr "Toon namen bij AIS-objecten met een schaal > 1:"
 
 #: gui/src/options.cpp:5356
 msgid "Display the name of AIS targets when the chart scale is greater than the specified value."
-msgstr ""
+msgstr "De naam van de AIS objecten weergeven wanneer de kaart-schaal groter is dan de opgegeven waarde."
 
 #: gui/src/options.cpp:5365
 msgid "Use WPL position messages. Action when received:"
@@ -7503,7 +7512,7 @@ msgstr "Gebruik WPL positieberichten. Actie bij ontvangen:"
 
 #: gui/src/options.cpp:5367
 msgid "Enable processing of WPL (Waypoint Location) position messages from AIS and select the action to take when received."
-msgstr ""
+msgstr "Verwerken van WPL (Waypoint locatie) positieberichten van AIS inschakelen en selecteer de actie die moet worden genomen wanneer ontvangen."
 
 #: gui/src/options.cpp:5371
 msgid "APRS position report"
@@ -7515,7 +7524,7 @@ msgstr "Markeer"
 
 #: gui/src/options.cpp:5375
 msgid "Select the action to perform when a WPL message is received: create an Automatic Packet Reporting System (APRS) report or a mark on the chart."
-msgstr ""
+msgstr "Selecteer de actie om uit te voeren wanneer een WPL-bericht is ontvangen: maak een Automatisch pakketrapportage systeem (APRS) of een markering op de kaart."
 
 #: gui/src/options.cpp:5381
 msgid "Rollover"
@@ -7527,7 +7536,7 @@ msgstr "Route/AIS Infoblok inschakelen"
 
 #: gui/src/options.cpp:5389
 msgid "Show a popup info block with details about routes and AIS targets when hovering over them."
-msgstr ""
+msgstr "Toon een popup info blok met details over routes en AIS objecten wanneer je over ze zweeft."
 
 #: gui/src/options.cpp:5398
 msgid "\"Ship Name\" MMSI (Call Sign)"
@@ -7535,7 +7544,7 @@ msgstr "    \"Scheepsnaam\" MMSI (roepnaam)"
 
 #: gui/src/options.cpp:5400
 msgid "Display the ship name and MMSI (call sign) in the rollover info block."
-msgstr ""
+msgstr "Toon de naam van het schip en MMSI (callsign) in het rollover info blok."
 
 #: gui/src/options.cpp:5405
 msgid "[Class] Type (Status)"
@@ -7543,7 +7552,7 @@ msgstr "[klasse] type (status)"
 
 #: gui/src/options.cpp:5407
 msgid "Show the AIS class, type, and status in the rollover info block."
-msgstr ""
+msgstr "Toon de AIS klasse, type en status in het rollover info blok."
 
 #: gui/src/options.cpp:5410
 msgid "SOG COG"
@@ -7551,7 +7560,7 @@ msgstr "Vgr GrK"
 
 #: gui/src/options.cpp:5412
 msgid "Show speed over ground (SOG) and course over ground (COG) in the rollover info block."
-msgstr ""
+msgstr "Toon snelheid over de grond (SOG) en koers over de grond (COG) in het rollover info blok."
 
 #: gui/src/options.cpp:5416
 msgid "CPA TCPA"
@@ -7559,7 +7568,7 @@ msgstr "CPA TCPA"
 
 #: gui/src/options.cpp:5418
 msgid "Show Closest Point of Approach (CPA) and time to CPA (TCPA) in the rollover info block."
-msgstr ""
+msgstr "Toon het dichtstbijzijnde punt van nadering (CPA) en tijd van CPA (TCPA) in het rollover info blok."
 
 #: gui/src/options.cpp:5424
 msgid "CPA/TCPA Alerts"
@@ -7607,7 +7616,7 @@ msgstr "Kies letterkleur..."
 
 #: gui/src/options.cpp:5578
 msgid "Reset to Default"
-msgstr ""
+msgstr "Reset naar Standaard"
 
 #: gui/src/options.cpp:5582
 msgid "Sample"
@@ -7639,7 +7648,7 @@ msgstr "Verberg werkbalk na"
 
 #: gui/src/options.cpp:5652
 msgid "Enable Debug in root context menu"
-msgstr ""
+msgstr "Schakel Debug in in root context menu"
 
 #: gui/src/options.cpp:5661
 msgid "Play Ships Bells"
@@ -7659,7 +7668,7 @@ msgstr "Toon de \"zoom\" knoppen"
 
 #: gui/src/options.cpp:5690
 msgid "Use High Contrast Chart Colors"
-msgstr ""
+msgstr "Gebruik hoog contrast kleuren in kaart"
 
 #: gui/src/options.cpp:5694
 msgid "Use Inland ECDIS"
@@ -7695,7 +7704,7 @@ msgstr "Muiswiel zoom gevoeligheid"
 
 #: gui/src/options.cpp:6054
 msgid "Ok"
-msgstr ""
+msgstr "OK"
 
 #: gui/src/options.cpp:6063
 msgid "Apply"
@@ -7943,7 +7952,7 @@ msgstr "Plugin is laatst beschikbare"
 
 #: gui/src/pluginmanager.cpp:352
 msgid "Plugin is imported"
-msgstr ""
+msgstr "Plugin is geïmporteerd"
 
 #: gui/src/pluginmanager.cpp:605
 msgid "The plugin is not compatible with this version of OpenCPN, and will be uninstalled."
@@ -8013,7 +8022,7 @@ msgstr "Selecteer tarball bestand"
 
 #: gui/src/pluginmanager.cpp:2416
 msgid "Error extracting metadata from tarball (missing metadata.xml?)"
-msgstr ""
+msgstr "Fout bij het verzamelen van metadata uit tarball (ontbrekende metadata.xml?)"
 
 #: gui/src/pluginmanager.cpp:2417 gui/src/pluginmanager.cpp:2422
 #: gui/src/pluginmanager.cpp:2430
@@ -8150,24 +8159,24 @@ msgstr "Route verzonden."
 
 #: gui/src/route_gui.cpp:623
 msgid "Error on Route Upload. Garmin GPS not connected"
-msgstr ""
+msgstr "Fout bij uploaden van route. Garmin GPS-ontvanger is niet verbonden."
 
 #: gui/src/route_gui.cpp:626
 msgid "Error on Route Upload. GPS driver not available"
-msgstr ""
+msgstr "Fout bij uploaden route. GPS-stuurprogramma niet beschikbaar"
 
 #: gui/src/route_gui.cpp:630
 msgid "Error on Route Upload. Please check logfiles..."
-msgstr ""
+msgstr "Fout bij laden van route. Raadpleeg logbestanden..."
 
 #: gui/src/route_gui.cpp:641
 msgid "Route Delete"
-msgstr ""
+msgstr "Route verwijderen"
 
 #: gui/src/route_gui.cpp:646
 #, c-format
 msgid "Are you sure you want to delete %d routes?"
-msgstr ""
+msgstr "Weet u zeker dat u deze route wilt verwijderen? %d"
 
 #: gui/src/route_gui.cpp:649
 msgid "Are you sure you want to delete this route?"
@@ -8250,7 +8259,7 @@ msgstr "Track-naam"
 
 #: gui/src/routemanagerdialog.cpp:612
 msgid "Start Date"
-msgstr ""
+msgstr "Startdatum"
 
 #: gui/src/routemanagerdialog.cpp:614
 msgid "Length"
@@ -8270,11 +8279,11 @@ msgstr "Verstuur naar 2ᵉ OpenCPN"
 
 #: gui/src/routemanagerdialog.cpp:709
 msgid "Show all marks"
-msgstr ""
+msgstr "Toon alle markeringen"
 
 #: gui/src/routemanagerdialog.cpp:747
 msgid "Mark Name"
-msgstr ""
+msgstr "Markeerpunt naam"
 
 #: gui/src/routemanagerdialog.cpp:749
 msgid "Distance from own ship"
@@ -8306,7 +8315,7 @@ msgstr "Exporteer wat zichtbaar is..."
 
 #: gui/src/routemanagerdialog.cpp:849
 msgid "Backup..."
-msgstr ""
+msgstr "Backup..."
 
 #: gui/src/routemanagerdialog.cpp:880
 msgid "Layers"
@@ -8455,16 +8464,17 @@ msgstr "(naamloze kaartlaag)"
 
 #: gui/src/routemanagerdialog.cpp:3326
 msgid "Backup successful"
-msgstr ""
+msgstr "Succesvolle back-up"
 
 #: gui/src/routemanagerdialog.cpp:3326 gui/src/routemanagerdialog.cpp:3330
 msgid "Backup result"
-msgstr ""
+msgstr "Back-up resultaat"
 
 #: gui/src/routemanagerdialog.cpp:3329
 msgid "Backup Failed\n"
 "Check the OpenCPN Logs"
-msgstr ""
+msgstr "Backup mislukt\n"
+"Controleer de OpenCPN Logs"
 
 #: gui/src/routeman_gui.cpp:61
 msgid "You are trying to delete an active AIS MOB route, are you REALLY sure?"
@@ -8488,19 +8498,19 @@ msgstr "Waypoint(s) verzonden."
 
 #: gui/src/route_point_gui.cpp:917
 msgid "Error on Waypoint Upload. Garmin GPS not connected"
-msgstr ""
+msgstr "Fout bij laden van waypoints. Garmin GPS-ontvanger niet verbonden."
 
 #: gui/src/route_point_gui.cpp:920
 msgid "Error on Waypoint Upload. GPS driver not available"
-msgstr ""
+msgstr "Fout bij uploaden route. GPS-stuurprogramma niet beschikbaar"
 
 #: gui/src/route_point_gui.cpp:924
 msgid "Error on Waypoint Upload. Please check logfiles..."
-msgstr ""
+msgstr "Fout bij laden van waypoints. Raadpleeg logbestanden..."
 
 #: gui/src/route_printout.cpp:74
 msgid "Route Print"
-msgstr ""
+msgstr "Route afdrukken"
 
 #: gui/src/route_printout.cpp:81 gui/src/route_prop_dlg.cpp:369
 #: gui/src/track_printout.cpp:74 gui/src/track_prop_dlg.cpp:305
@@ -8531,7 +8541,7 @@ msgstr "Naar"
 
 #: gui/src/route_prop_dlg.cpp:150
 msgid "Total route distance calculated using rhumb line (Mercator) distances between waypoints. Rhumb lines maintain a constant bearing but may not represent the shortest path between points."
-msgstr ""
+msgstr "Totale route afstand berekend met de loxodroom (Mercator) afstanden tussen waypoints De loxodroom lijnen onderhouden een constante peiling, maar vertegenwoordigen mogelijk niet het kortste pad tussen de punten."
 
 #: gui/src/route_prop_dlg.cpp:163
 msgid "Plan speed"
@@ -8539,7 +8549,7 @@ msgstr "Verwachte vaart"
 
 #: gui/src/route_prop_dlg.cpp:171
 msgid "Default speed in knots used for route time calculations. This speed is used for all legs unless individual waypoints have their own planned speed values. Time calculations use both the planned speed and the rhumb line distances between waypoints."
-msgstr ""
+msgstr "Standaard snelheid in knopen gebruikt voor route tijd berekeningen. Deze snelheid wordt gebruikt voor alle benen tenzij individuele waypoints hun eigen geplande snelheid waarden hebben. Tijdberekeningen gebruiken zowel de geplande snelheid als de afstanden tussen de waypoints van de rhumb lijnen."
 
 #: gui/src/route_prop_dlg.cpp:186
 msgid "Enroute"
@@ -8547,7 +8557,7 @@ msgstr "Onderweg"
 
 #: gui/src/route_prop_dlg.cpp:194
 msgid "Estimated total time to complete the route based on planned speeds and rhumb line distances. For each leg, the calculation uses the waypoint's planned speed if available, or the route's default speed if not specified. The time is calculated as: distance Ã· speed for each leg, then summed for the entire route."
-msgstr ""
+msgstr "Geschatte totale tijd om de route te voltooien op basis van geplande snelheden en afstanden van rhumb lijnen. Voor elk onderdeel gebruikt de berekening de geplande snelheid van het waypoint of de standaardsnelheid van de route, indien niet opgegeven. De tijd wordt berekend als: afstand  / snelheid voor elk deel en vervolgens samengevat voor de hele route."
 
 #: gui/src/route_prop_dlg.cpp:210
 msgid "Departure"
@@ -8565,7 +8575,7 @@ msgstr "LMT@Lokatie"
 #: gui/src/route_prop_dlg.cpp:252 gui/src/track_prop_dlg.cpp:448
 #: gui/src/track_prop_dlg.cpp:474 gui/src/track_prop_dlg.cpp:851
 msgid "Honor Global Settings"
-msgstr ""
+msgstr "Gebruik Algemene Instellingen"
 
 #: gui/src/route_prop_dlg.cpp:310 gui/src/track_prop_dlg.cpp:523
 #: gui/src/track_prop_dlg.cpp:765
@@ -8648,7 +8658,7 @@ msgstr "Uitbreiden"
 
 #: gui/src/route_prop_dlg.cpp:553
 msgid "Extend this route by connecting it to another route. The button is disabled when: the route is active, is part of a layer, or there is no suitable route to connect to. A suitable route must be visible, different from this route, and share a common waypoint with this route (or have a waypoint very close to the last point of this route)."
-msgstr ""
+msgstr "Breid deze route uit door het te verbinden met een andere route. De knop is uitgeschakeld wanneer: de route is actief, is onderdeel van een laag of er is geen geschikte route om mee te verbinden. Een geschikte route moet zichtbaar zijn, anders dan deze route, en deel een gemeenschappelijk waypoint met deze route (of een waypoint heel dicht bij het laatste punt van deze route)."
 
 #: gui/src/route_prop_dlg.cpp:560 gui/src/track_prop_dlg.cpp:591
 #: gui/src/track_prop_dlg.cpp:993
@@ -8788,35 +8798,35 @@ msgstr "<font size=-2>(Sectorhoeken zijn ware richtingen vanaf zeezijde)</font><
 
 #: gui/src/safe_mode_gui.cpp:45
 msgid " The last opencpn run seems to have failed."
-msgstr ""
+msgstr " OpenCPN lijkt de laatstse keer niet goed afgesloten."
 
 #: gui/src/safe_mode_gui.cpp:48
 msgid "Do you want to run in safe mode without plugins and other possibly problematic features?"
-msgstr ""
+msgstr "Wil je in veilige modus draaien zonder plugins en andere mogelijk problematische functies?"
 
 #: gui/src/safe_mode_gui.cpp:51
 msgid "You may consider visiting the OpenCPN-5.14.2 list of known issues"
-msgstr ""
+msgstr "U kunt overwegen om de OpenCPN-5.14.2 lijst met bekende issues te bezoeken"
 
 #: gui/src/safe_mode_gui.cpp:57
 msgid "list of known issues."
-msgstr ""
+msgstr "lijst van bekende problemen."
 
 #: gui/src/safe_mode_gui.cpp:72
 msgid "Safe Restart"
-msgstr ""
+msgstr "Veilige herstart"
 
 #: gui/src/safe_mode_gui.cpp:73
 msgid "Safe mode start"
-msgstr ""
+msgstr "Veilige modus start"
 
 #: gui/src/safe_mode_gui.cpp:75
 msgid "Normal start"
-msgstr ""
+msgstr "Normale start"
 
 #: gui/src/senc_manager.cpp:157 gui/src/senc_manager.cpp:187
 msgid "Preparing vector chart "
-msgstr ""
+msgstr "Vectorkaart voorbereiden "
 
 #: gui/src/send_to_gps_dlg.cpp:101
 msgid "GPS/Plotter Port"
@@ -8894,7 +8904,7 @@ msgstr "HW"
 
 #: gui/src/tcmgr.cpp:1032
 msgid "Unavailable"
-msgstr ""
+msgstr "Niet beschikbaar"
 
 #: gui/src/tc_win.cpp:171
 msgid "Tide"
@@ -8914,7 +8924,7 @@ msgstr "LMT@Lokatie"
 
 #: gui/src/tc_win.cpp:334
 msgid "Select whether tide times are shown in UTC or Local Mean Time (LMT) at the station"
-msgstr ""
+msgstr "Selecteer of de getij-tijden worden weergegeven in UTC of lokale middelbare tijd (LMT) op het station"
 
 #: gui/src/tc_win.cpp:397
 msgid "Reference Station :"
@@ -8956,7 +8966,7 @@ msgstr "Kies werkbalkpictogrammen"
 
 #: gui/src/track_printout.cpp:66
 msgid "Track Print"
-msgstr ""
+msgstr "Print route"
 
 #: gui/src/track_printout.cpp:107
 msgid " "
@@ -9026,7 +9036,9 @@ msgstr "Markeringspunten"
 msgid "Extends this track by connecting it to another track.\n"
 "Disabled when the track is active, the track is in a layer, or no suitable track to connect to exists.\n"
 "A suitable track is one that is visible, is different from this track, and has its last point's timestamp earlier than or equal to this track's first point's timestamp."
-msgstr ""
+msgstr "Breidt dit spoor uit door het met een ander spoor te verbinden.\n"
+"Uitgeschakeld als het spoor actief is, het spoor in een laag ligt, of er is geen geschikt nummer om met het spoor te verbinden.\n"
+"Een geschikte spoor is een die zichtbaar is, is verschillend van dit spoor, en heeft de tijdstempel van het laatste punt eerder dan of gelijk aan de tijdsaanduiding van het eerste punt van dit nummer."
 
 #: gui/src/track_prop_dlg.cpp:609 gui/src/track_prop_dlg.cpp:1004
 msgid "To route"
@@ -9046,7 +9058,7 @@ msgstr "Opgeslagen punten"
 
 #: gui/src/track_prop_dlg.cpp:844
 msgid "LMT@Track Start"
-msgstr ""
+msgstr "LMT@Track Start"
 
 #: gui/src/track_prop_dlg.cpp:999
 msgid "Extend track"
@@ -9085,14 +9097,20 @@ msgid "\n"
 "The device @DEVICE@ exists but cannot be used due to missing permissions.\n\n"
 "This problem can be fixed by installing a udev rules file. Once installed,\n"
 "the rules file will fix the permissions problem.\n"
-msgstr ""
+msgstr "\n"
+"Er wordt een OpenCPN dongle gedetecteerd, maar kan niet worden gebruikt door ontbrekende rechten.\n\n"
+"Dit probleem kan worden opgelost door een udev-regelbestand te installeren. Eenmaal geïnstalleerd,\n"
+"zorgt het ervoor dat de dongle permissies OK zijn.\n"
 
 #: gui/src/udev_rule_mgr.cpp:86
 msgid "\n\n"
 "It will also create a new device called @SYMLINK@. It is recommended to use\n"
 "@SYMLINK@ instead of @DEVICE@ to avoid problems with changing device names,\n"
 "in particular on laptops.\n"
-msgstr ""
+msgstr "\n\n"
+"Het maakt ook een nieuw apparaat met de naam @SYMLINK@. Het wordt aanbevolen om\n"
+"@SYMLINK@ te gebruiken in plaats van @DEVICE@ om problemen te voorkomen met het veranderen van apparaatnamen,\n"
+"met name op laptops.\n"
 
 #: gui/src/udev_rule_mgr.cpp:94
 msgid "Do not show this dialog next time"
@@ -9101,7 +9119,8 @@ msgstr "Dit dialoogvenster volgende keer niet meer tonen."
 #: gui/src/udev_rule_mgr.cpp:96
 msgid "\n"
 "Rule successfully installed. To activate the new rule restart the system.\n"
-msgstr ""
+msgstr "\n"
+"Regel geïnstalleerd. Om de nieuwe regel te activeren herstart het systeem.\n"
 
 #: gui/src/udev_rule_mgr.cpp:100
 msgid "\n"
@@ -9109,7 +9128,11 @@ msgid "\n"
 "- Exit opencpn.\n"
 "- Unplug and re-insert the USB device.\n"
 "- Restart opencpn\n"
-msgstr ""
+msgstr "\n"
+"Regel geïnstalleerd. Om de nieuwe regel te activeren:\n"
+"- Sluiten opencpn.\n"
+"- Ontkoppelen en opnieuw invoegen van het USB-apparaat.\n"
+"- Opencpn herstarten\n"
 
 #: gui/src/udev_rule_mgr.cpp:107
 msgid "\n"
@@ -9129,7 +9152,7 @@ msgstr "Het apparaat @device@ kan niet gevonden worden (verbinding verbroken?)"
 
 #: gui/src/udev_rule_mgr.cpp:150
 msgid "Opencpn: device not found"
-msgstr ""
+msgstr "Opencpn: apparaat niet gevonden"
 
 #: gui/src/udev_rule_mgr.cpp:233
 msgid "Manual command line instructions"
@@ -9161,11 +9184,11 @@ msgstr "Apparaat-udev regel beheren"
 
 #: gui/src/undo.cpp:71
 msgid "Create Mark"
-msgstr ""
+msgstr "Maak Merkteken"
 
 #: gui/src/undo.cpp:74
 msgid "Delete Mark"
-msgstr ""
+msgstr "Verwijder Merkteken"
 
 #: gui/src/undo.cpp:77
 msgid "Move Waypoint"
@@ -9185,28 +9208,28 @@ msgstr "PlugIn Manager"
 
 #: gui/src/user_colors_dlg.cpp:60
 msgid "Data Monitor: colours setup"
-msgstr ""
+msgstr "Data Monitor: kleuren instellen"
 
 #: gui/src/user_colors_dlg.cpp:130
 msgid "Input - OK"
-msgstr ""
+msgstr "Invoer - OK"
 
 #: gui/src/user_colors_dlg.cpp:131
 msgid "Errors"
-msgstr ""
+msgstr "Fouten"
 
 #: gui/src/user_colors_dlg.cpp:133
 msgid "Filtered, no output"
-msgstr ""
+msgstr "Gefilterd, geen uitvoer"
 
 #: gui/src/user_colors_dlg.cpp:135
 msgid "Filtered, dropped"
-msgstr ""
+msgstr "Gefilterd, verwijderd"
 
 #: gui/src/user_colors_dlg.cpp:137
 msgid "Input event"
-msgstr ""
+msgstr "Invoergebeurtenis"
 
 #: gui/src/user_colors_dlg.cpp:139
 msgid "Restore defaults"
-msgstr ""
+msgstr "Standaard instellingen herstellen"

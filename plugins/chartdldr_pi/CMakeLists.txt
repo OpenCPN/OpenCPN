@@ -221,6 +221,10 @@ if (NOT QT_ANDROID)
     ${PACKAGE_NAME} PRIVATE ${wxWidgets_LIBRARIES} ocpn::wxjson ocpn::opencpn
   )
 else (NOT QT_ANDROID)
+  message(STATUS "Qt link libs:" ${Qt_Base}/${Qt_Build})
+  string(APPEND CMAKE_CXX_FLAGS_DEBUG " -O0")
+  add_compile_options("-O0")
+
   target_link_libraries(
     ${PACKAGE_NAME}
     PRIVATE ocpn::wxjson

@@ -9,14 +9,13 @@ set(CMAKE_SKIP_RPATH true)
 
 # Make sure we have downloaded and unpacked master.zip
 set(
-  OCPN_ANDROID_CACHEDIR "${CMAKE_SOURCE_DIR}/cache"
+  OCPN_ANDROID_CACHEDIR "${CMAKE_SOURCE_DIR}/cache515"
   CACHE STRING "Build download area"
 )
 set(_master_base ${OCPN_ANDROID_CACHEDIR}/OCPNAndroidCoreBuildSupport)
 message(STATUS "Android Build support file base:  ${OCPN_ANDROID_CACHEDIR}/OCPNAndroidCoreBuildSupport")
 
-
-if (TRUE) #(NOT EXISTS ${OCPN_ANDROID_CACHEDIR}/support.zip)
+if (FALSE) #(NOT EXISTS ${OCPN_ANDROID_CACHEDIR}/support.zip)
   file(
     DOWNLOAD
       https://github.com/bdbcat/OCPNAndroidCoreBuildSupport/releases/download/v1.2/OCPNAndroidCoreBuildSupport.zip
@@ -26,38 +25,221 @@ if (TRUE) #(NOT EXISTS ${OCPN_ANDROID_CACHEDIR}/support.zip)
     SHOW_PROGRESS
   )
 endif ()
-if (TRUE) #(NOT EXISTS ${_master_base})
+if (FALSE) #(NOT EXISTS ${_master_base})
   execute_process(
     COMMAND ${CMAKE_COMMAND} -E tar -xzf ${OCPN_ANDROID_CACHEDIR}/support.zip
     WORKING_DIRECTORY "${OCPN_ANDROID_CACHEDIR}"
   )
 endif ()
 
-# testing
-#set(_master_base "/home/dsr/Projects/OCPNAndroidCoreBuildSupport")
+set(Qt_Base /home/dsr/Qt/5.15.16-android-arm64) #/home/dsr/Projects/qt5)
+set(_qtlibs  /home/dsr/Qt/5.15.16-android-arm64/lib) #home/dsr/Projects/qt5/build_arm64_26_16k/qtbase/lib)
+message(STATUS "Checking Qt Android library names")
+
+#------------------------------------------------------------------
+# Normalize Qt 5.15 Android library names.
+#
+# Qt produces the ARM64 libraries with an "_arm64-v8a" suffix in both
+# their filenames and ELF DT_SONAME/DT_NEEDED entries. Normalize these
+# names for the application package.
+#
+# This is intentionally idempotent. Once the libraries have been
+# patched and renamed, subsequent builds do nothing.
+
+set(QT_ANDROID_LIBS
+        libQt5Core
+        libQt5OpenGL
+        libQt5Widgets
+        libQt5Gui
+        libQt5AndroidExtras
+        )
+
+set(QT_ANDROID_PLUGIN_LIBS
+        "${Qt_Base}/plugins/platforms/libplugins_platforms_qtforandroid_arm64-v8a.so"
+        "${Qt_Base}/plugins/styles/libplugins_styles_qandroidstyle_arm64-v8a.so"
+        )
+
+set(QT_PATCH_NEEDED FALSE)
+
+# Check the five Qt libraries.
+foreach(lib IN LISTS QT_ANDROID_LIBS)
+  if(EXISTS "${_qtlibs}/${lib}_arm64-v8a.so")
+    set(QT_PATCH_NEEDED TRUE)
+  endif()
+endforeach()
+
+# Check the two Qt plugins.
+foreach(file IN LISTS QT_ANDROID_PLUGIN_LIBS)
+  if(EXISTS "${file}")
+    set(QT_PATCH_NEEDED TRUE)
+  endif()
+endforeach()
+
+if(QT_PATCH_NEEDED)
+
+  find_program(PATCHELF_EXECUTABLE patchelf)
+
+  if(NOT PATCHELF_EXECUTABLE)
+    message(FATAL_ERROR
+            "patchelf is required to normalize Qt Android library names")
+  endif()
+
+  message(STATUS "Normalizing Qt Android library names")
+
+  # Fix DT_SONAME in the five Qt libraries.
+  foreach(lib IN LISTS QT_ANDROID_LIBS)
+    set(file "${_qtlibs}/${lib}_arm64-v8a.so")
+
+    if(EXISTS "${file}")
+      execute_process(
+              COMMAND
+              "${PATCHELF_EXECUTABLE}"
+              --set-soname "${lib}.so"
+              "${file}"
+              RESULT_VARIABLE result
+      )
+
+      if(NOT result EQUAL 0)
+        message(FATAL_ERROR
+                "patchelf failed setting SONAME on ${file}")
+      endif()
+    endif()
+  endforeach()
+
+  # Fix DT_SONAME in the two Qt plugins.
+  execute_process(
+          COMMAND
+          "${PATCHELF_EXECUTABLE}"
+          --set-soname
+          "libplugins_platforms_qtforandroid.so"
+          "${Qt_Base}/plugins/platforms/libplugins_platforms_qtforandroid_arm64-v8a.so"
+          RESULT_VARIABLE result
+  )
+
+  if(NOT result EQUAL 0)
+    message(FATAL_ERROR
+            "patchelf failed setting SONAME on qtforandroid plugin")
+  endif()
+
+  execute_process(
+          COMMAND
+          "${PATCHELF_EXECUTABLE}"
+          --set-soname
+          "libplugins_styles_qandroidstyle.so"
+          "${Qt_Base}/plugins/styles/libplugins_styles_qandroidstyle_arm64-v8a.so"
+          RESULT_VARIABLE result
+  )
+
+  if(NOT result EQUAL 0)
+    message(FATAL_ERROR
+            "patchelf failed setting SONAME on qandroidstyle plugin")
+  endif()
+
+  # Fix DT_NEEDED references to the five Qt libraries.
+  foreach(lib IN LISTS QT_ANDROID_LIBS)
+
+    # First the five Qt libraries themselves.
+    foreach(dep IN LISTS QT_ANDROID_LIBS)
+      set(file "${_qtlibs}/${lib}_arm64-v8a.so")
+
+      if(EXISTS "${file}")
+        execute_process(
+                COMMAND
+                "${PATCHELF_EXECUTABLE}"
+                --replace-needed
+                "${dep}_arm64-v8a.so"
+                "${dep}.so"
+                "${file}"
+                RESULT_VARIABLE result
+        )
+
+        if(NOT result EQUAL 0)
+          message(FATAL_ERROR
+                  "patchelf failed replacing ${dep} in ${file}")
+        endif()
+      endif()
+    endforeach()
+
+  endforeach()
+
+  # The plugins can also have Qt DT_NEEDED entries.
+  foreach(file IN LISTS QT_ANDROID_PLUGIN_LIBS)
+    if(EXISTS "${file}")
+      foreach(dep IN LISTS QT_ANDROID_LIBS)
+        execute_process(
+                COMMAND
+                "${PATCHELF_EXECUTABLE}"
+                --replace-needed
+                "${dep}_arm64-v8a.so"
+                "${dep}.so"
+                "${file}"
+                RESULT_VARIABLE result
+        )
+
+        if(NOT result EQUAL 0)
+          message(FATAL_ERROR
+                  "patchelf failed replacing ${dep} in ${file}")
+        endif()
+      endforeach()
+    endif()
+  endforeach()
+
+  # Rename the five Qt libraries.
+  foreach(lib IN LISTS QT_ANDROID_LIBS)
+    set(old "${_qtlibs}/${lib}_arm64-v8a.so")
+    set(new "${_qtlibs}/${lib}.so")
+
+    if(EXISTS "${old}")
+      file(RENAME "${old}" "${new}")
+    endif()
+  endforeach()
+
+  # Rename the two plugins in their existing directories.
+  file(RENAME
+          "${Qt_Base}/plugins/platforms/libplugins_platforms_qtforandroid_arm64-v8a.so"
+          "${Qt_Base}/plugins/platforms/libplugins_platforms_qtforandroid.so"
+          )
+
+  file(RENAME
+          "${Qt_Base}/plugins/styles/libplugins_styles_qandroidstyle_arm64-v8a.so"
+          "${Qt_Base}/plugins/styles/libplugins_styles_qandroidstyle.so"
+          )
+
+endif()
+#------------------------------------------------------------
 
 # Setup directories and libraries
 if ("${OCPN_TARGET_TUPLE}" MATCHES "Android-arm64")
-  file(GLOB _wx_setup
-    ${_master_base}/wxWidgets/libs/arm64/lib/wx/include/arm-linux-*-static-*
+
+  # point to wx/setup.h location
+  set( _wx_setup
+    /home/dsr/Projects/wxqt/wxWidgets/build_android_gles2_release_64_515_27_static/lib/wx/include/arm-linux-androideabi-qt-unicode-static-3.1
   )
-  set(_qt_include  ${_master_base}/qt5/build_arm64_O3/qtbase/include)
-  set(_qtlibs  ${_master_base}/qt5/build_arm64_O3/qtbase/lib)
-  set(_wxlibs  ${_master_base}/wxWidgets/libs/arm64/lib)
-  set(Qt_Base ${_master_base}/qt5)
-  set(Qt_Build build_arm64_O3/qtbase)
+
+
+  set(_qt_include  /home/dsr/Qt/5.15.16-android-arm64/include) #/home/dsr/Projects/qt5/build_arm64_26_16k/qtbase/include)
+  #set(Qt_Build build_arm64_26_16k/qtbase)
+
+  set(_wxlibs  /home/dsr/Projects/wxqt/wxWidgets/build_android_gles2_release_64_515_27_static/lib)
+
   set(openssl_include ${_master_base}/openssl/arm64/include)
 
+  target_link_libraries(${PACKAGE_NAME} PRIVATE
+          ${_qtlibs}/libQt5Core.so
+          ${_qtlibs}/libQt5OpenGL.so
+          ${_qtlibs}/libQt5Widgets.so
+          ${_qtlibs}/libQt5Gui.so
+          ${_qtlibs}/libQt5AndroidExtras.so
+          )
+  # if cmake > 3.12
+  #target_link_options(${PACKAGE_NAME} PRIVATE
+  #        "-Wl,-z,max-page-size=16384"
+  #        "-Wl,-z,common-page-size=16384"
+  #        )
+  set(CMAKE_SHARED_LINKER_FLAGS
+          "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+          )
 else ()
-  file(GLOB _wx_setup
-    ${_master_base}/wxWidgets/libs/armhf/lib/wx/include/arm-linux-*-static-*
-  )
-  set(_qt_include ${_master_base}/qt5/build_arm32_19_O3/qtbase/include)
-  set(_qtlibs  ${_master_base}/qt5/build_arm32_19_O3/qtbase/lib)
-  set(_wxlibs  ${_master_base}/wxWidgets/libs/armhf/lib)
-  set(Qt_Base ${_master_base}/qt5)
-  set(Qt_Build build_arm32_19_O3/qtbase)
-  set(openssl_include ${_master_base}/openssl/armhf/include)
 endif ()
 
 message(STATUS "Android Build wx include directories: support file base:  ${_wx_setup}")
@@ -72,13 +254,6 @@ include_directories(
   ${_qt_include}/QtTest
   ${_master_base}/wxWidgets/include/
   ${_wx_setup}
-)
-target_link_libraries(${PACKAGE_NAME} PRIVATE
-  ${_qtlibs}/libQt5Core.so
-  ${_qtlibs}/libQt5OpenGL.so
-  ${_qtlibs}/libQt5Widgets.so
-  ${_qtlibs}/libQt5Gui.so
-  ${_qtlibs}/libQt5AndroidExtras.so
 )
 
 set(_all_wx_libs

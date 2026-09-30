@@ -658,11 +658,13 @@ void s52plib::SetGLRendererString(const wxString &renderer) {
       (renderer.Upper().Contains("GEFORCE")))
     m_GLAC_VBO = true;
 
-  // ANGLE/Vulkan implementations have also been found to require/prefer
-  // VBOs for stability and performance when rendering dense tessellated
-  // area geometry.
-  if (renderer.Upper().Contains("ANGLE"))
-    m_GLAC_VBO = true;
+    // ANGLE/Vulkan implementations have also been found to require/prefer
+    // VBOs for stability and performance when rendering dense tessellated
+    // area geometry.
+    // Theoretically, other modern renderers on Android should also benefit.
+#ifdef __ANDROID__
+   m_GLAC_VBO = true;
+#endif
 }
 
 /*
@@ -6906,7 +6908,12 @@ void s52plib::draw_lc_poly_texture(wxDC *pdc, wxColor &color, int width,
         r.y = (int)ys;
 
         HPGL->SetVP(&vp_plib);
+//<<<<<<< HEAD
         RenderTex(str, col, r, pivot, origin, 1.0, theta, sym_len,
+//=======
+//        theta = atan2f(dy, dx);
+//        RenderTex(str, col, r, pivot, origin, 1.0, theta * 180. / PI, sym_len,
+//>>>>>>> aqt515
                   sym_height, seg_len - s);
 
         xs += sym_len * dx / seg_len * sym_factor;

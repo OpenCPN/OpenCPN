@@ -28,6 +28,7 @@
 #include <jni.h>
 
 #include <QtAndroidExtras/QAndroidJniObject>
+#include <QtAndroidExtras/QtAndroid>
 
 #include <wx/string.h>
 
@@ -39,15 +40,14 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved);
 
 bool CheckPendingJNIException();
 
-wxString callActivityMethod_vs(const char *method);
+//wxString callActivityMethod_vs(const char *method);
 
-wxString callActivityMethod_is(const char *method, int parm);
-wxString callActivityMethod_iis(const char *method, int parm1, int parm2);
-wxString callActivityMethod_ss(const char *method, wxString parm);
-wxString callActivityMethod_s2s(const char *method, const wxString parm1,
-                                const wxString parm2);
-wxString callActivityMethod_s3s(const char *method, wxString parm1,
-                                wxString parm2, wxString parm3);
+//wxString callActivityMethod_is(const char *method, int parm);
+//wxString callActivityMethod_iis(const char *method, int parm1, int parm2);
+//wxString callActivityMethod_ss(const char *method, wxString parm);
+//wxString callActivityMethod_s2s(const char *method, const wxString parm1, const wxString parm2);
+//wxString callActivityMethod_s3s(const char *method, wxString parm1,
+//                                wxString parm2, wxString parm3);
 wxString callActivityMethod_s4s(const char *method, wxString parm1,
                                 wxString parm2, wxString parm3,
                                 wxString parm4);
@@ -58,5 +58,11 @@ wxString callActivityMethod_ssl(const char *method, wxString parm1, long parm2);
 
 void androidTerminate();
 
+
+//  Methods to migrate to AndroidBridge class
+wxString jni_buildSVGIcon(const wxString& inFile,
+                          const wxString& outFile,
+                          int width,
+                          int height);
 
 #endif  // guard

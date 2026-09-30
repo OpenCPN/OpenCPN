@@ -8,7 +8,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chartdldr_pi 1.4\n"
 "Report-Msgid-Bugs-To: \n"
+<<<<<<< HEAD
 "POT-Creation-Date: 2026-09-22 12:48-0400\n"
+=======
+"POT-Creation-Date: 2026-02-09 10:25-0500\n"
+>>>>>>> aqt515
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -50,12 +54,21 @@ msgstr ""
 #: src/chartdldr_pi.cpp:928 src/chartdldr_pi.cpp:955 src/chartdldr_pi.cpp:990
 #: src/chartdldr_pi.cpp:1057 src/chartdldr_pi.cpp:1066 src/chartdldr_pi.cpp:1394
 #: src/chartdldr_pi.cpp:1505 src/chartdldr_pi.cpp:1509 src/chartdldr_pi.cpp:1589
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:1704 src/chartdldr_pi.cpp:2538
 msgid "Chart Downloader"
 msgstr ""
 
 #: src/chartdldr_pi.cpp:441 src/chartdldr_pi.cpp:2359 src/chartdldr_pi.cpp:2396
 #: src/chartdldrgui.cpp:208 src/chartdldrgui.cpp:894
+=======
+#: src/chartdldr_pi.cpp:1704 src/chartdldr_pi.cpp:2458
+msgid "Chart Downloader"
+msgstr ""
+
+#: src/chartdldr_pi.cpp:441 src/chartdldr_pi.cpp:2279 src/chartdldr_pi.cpp:2316
+#: src/chartdldrgui.cpp:208 src/chartdldrgui.cpp:890
+>>>>>>> aqt515
 msgid "Dialog"
 msgstr ""
 
@@ -92,7 +105,11 @@ msgstr ""
 msgid " from "
 msgstr ""
 
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:693 src/chartdldrgui.cpp:504
+=======
+#: src/chartdldr_pi.cpp:693 src/chartdldrgui.cpp:500
+>>>>>>> aqt515
 msgid "Charts"
 msgstr ""
 
@@ -160,7 +177,11 @@ msgid ""
 "operation if needed."
 msgstr ""
 
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:988 src/chartdldr_pi.cpp:2511 src/chartdldr_pi.cpp:2536
+=======
+#: src/chartdldr_pi.cpp:988 src/chartdldr_pi.cpp:2431 src/chartdldr_pi.cpp:2456
+>>>>>>> aqt515
 #, c-format
 msgid "Directory %s can't be created."
 msgstr ""
@@ -185,11 +206,19 @@ msgid ""
 "Verify there is a working Internet connection."
 msgstr ""
 
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:1226 src/chartdldr_pi.cpp:1232 src/chartdldrgui.cpp:578
 msgid "Select All"
 msgstr ""
 
 #: src/chartdldr_pi.cpp:1228 src/chartdldrgui.cpp:582 src/chartdldrgui.cpp:635
+=======
+#: src/chartdldr_pi.cpp:1226 src/chartdldr_pi.cpp:1232 src/chartdldrgui.cpp:574
+msgid "Select All"
+msgstr ""
+
+#: src/chartdldr_pi.cpp:1228 src/chartdldrgui.cpp:578 src/chartdldrgui.cpp:631
+>>>>>>> aqt515
 msgid "Select None"
 msgstr ""
 
@@ -197,7 +226,11 @@ msgstr ""
 msgid "De-select all charts in the list."
 msgstr ""
 
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:1233 src/chartdldrgui.cpp:583
+=======
+#: src/chartdldr_pi.cpp:1233 src/chartdldrgui.cpp:579
+>>>>>>> aqt515
 msgid "Select all charts in the list."
 msgstr ""
 
@@ -233,7 +266,11 @@ msgstr ""
 msgid "Downloading chart %u of %u (%s / %s)"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:1495 src/chartdldrgui.cpp:562 src/chartdldrgui.cpp:594
+=======
+#: src/chartdldr_pi.cpp:1495 src/chartdldrgui.cpp:558 src/chartdldrgui.cpp:590
+>>>>>>> aqt515
 msgid "Download selected charts"
 msgstr ""
 
@@ -276,12 +313,17 @@ msgstr ""
 msgid "Installing charts."
 msgstr ""
 
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:2491 src/chartdldr_pi.cpp:2495
+=======
+#: src/chartdldr_pi.cpp:2411 src/chartdldr_pi.cpp:2415
+>>>>>>> aqt515
 msgid ""
 "You must select one of the predefined chart sources or create one of your "
 "own.\n"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/chartdldr_pi.cpp:2500
 msgid "The chart source must have a name.\n"
 msgstr ""
@@ -295,6 +337,21 @@ msgid "You must select a local folder to store the charts.\n"
 msgstr ""
 
 #: src/chartdldr_pi.cpp:2516
+=======
+#: src/chartdldr_pi.cpp:2420
+msgid "The chart source must have a name.\n"
+msgstr ""
+
+#: src/chartdldr_pi.cpp:2425
+msgid "The chart source must have a valid URL.\n"
+msgstr ""
+
+#: src/chartdldr_pi.cpp:2427
+msgid "You must select a local folder to store the charts.\n"
+msgstr ""
+
+#: src/chartdldr_pi.cpp:2436
+>>>>>>> aqt515
 msgid "Chart source definition problem"
 msgstr ""
 

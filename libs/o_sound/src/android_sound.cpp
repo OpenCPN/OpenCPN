@@ -31,18 +31,10 @@
 
 #include "o_sound/android_sound.h"
 
-#include "android_jvm.h"
 
 using namespace o_sound_private;
 
-static bool androidPlaySound(const wxString soundfile, AndroidSound* sound) {
-  std::ostringstream oss;
-  oss << sound;
-  wxString wxSound(oss.str());
-  wxString result =
-      callActivityMethod_s2s("playSound", soundfile, wxSound.Mid(2));
-  return true;
-}
+extern void androidPlaySound(const wxString soundfile, AndroidSound* sound);
 
 AndroidSound::~AndroidSound() {}
 
@@ -83,11 +75,10 @@ bool AndroidSound::Play() {
     return false;
   }
   m_is_playing = true;
-  bool ok = androidPlaySound(m_soundfile, this);
+  androidPlaySound(m_soundfile, this);
   if (!m_on_finished) {
     wxLogDebug("AndroidSound: waiting for completion");
     done.wait(lock);
-    return ok;
   }
   return true;
 }

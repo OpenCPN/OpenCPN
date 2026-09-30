@@ -568,7 +568,6 @@ private:
                                         wxPoint2DDouble *r);
   bool GetDoublePointPixArray(ObjRazRules *rzRules, wxPoint2DDouble *pd, wxPoint2DDouble *pp,
                         int nv);
-
   void GetLLFromPix(const wxPoint2DDouble &p, double *lat, double *lon);
   wxPoint GetPixFromLL(double lat, double lon);
   wxPoint GetPixFromLLROT(double lat, double lon, double rotation);

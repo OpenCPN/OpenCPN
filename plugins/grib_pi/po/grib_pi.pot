@@ -6,9 +6,15 @@
 #, fuzzy
 msgid ""
 msgstr ""
+<<<<<<< HEAD
 "Project-Id-Version: grib_pi 5.14.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-22 12:48-0400\n"
+=======
+"Project-Id-Version: grib_pi 5.13.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-02-09 10:26-0500\n"
+>>>>>>> aqt515
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -175,40 +181,68 @@ msgid "dBZ"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:59 src/GribUIDialogBase.cpp:646
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:1388 src/GribUIDialogBase.cpp:2878
+=======
+#: src/GribUIDialogBase.cpp:1388 src/GribUIDialogBase.cpp:2876
+>>>>>>> aqt515
 #: src/GribOverlayFactory.cpp:1471
 msgid "Wind"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:60 src/GribUIDialogBase.cpp:665
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2886
+=======
+#: src/GribUIDialogBase.cpp:2884
+>>>>>>> aqt515
 msgid "Wind Gust"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:61 src/GribUIDialogBase.cpp:678
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2882 src/GribTable.cpp:122
+=======
+#: src/GribUIDialogBase.cpp:2880 src/GribTable.cpp:122
+>>>>>>> aqt515
 msgid "Pressure"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:62 src/GribUIDialogBase.cpp:693
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2927
+=======
+#: src/GribUIDialogBase.cpp:2925
+>>>>>>> aqt515
 msgid "Waves"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:63 src/GribUIDialogBase.cpp:718
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:1389 src/GribUIDialogBase.cpp:2918
+=======
+#: src/GribUIDialogBase.cpp:1389 src/GribUIDialogBase.cpp:2916
+>>>>>>> aqt515
 msgid "Current"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:64 src/GribUIDialogBase.cpp:738
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:1389 src/GribUIDialogBase.cpp:2890
+=======
+#: src/GribUIDialogBase.cpp:1389 src/GribUIDialogBase.cpp:2888
+>>>>>>> aqt515
 #: src/GribTable.cpp:159
 msgid "Rainfall"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:65 src/GribUIDialogBase.cpp:753
 #: src/GribUIDialogBase.cpp:759 src/GribUIDialogBase.cpp:1389
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2894 src/GribTable.cpp:168
+=======
+#: src/GribUIDialogBase.cpp:2892 src/GribTable.cpp:168
+>>>>>>> aqt515
 msgid "Cloud Cover"
 msgstr ""
 
@@ -221,7 +255,11 @@ msgid "Sea Temperature"
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:68 src/GribUIDialogBase.cpp:795
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:1389 src/GribUIDialogBase.cpp:2904
+=======
+#: src/GribUIDialogBase.cpp:1389 src/GribUIDialogBase.cpp:2902
+>>>>>>> aqt515
 #: src/GribTable.cpp:196
 msgid "CAPE"
 msgstr ""
@@ -294,7 +332,11 @@ msgid ""
 msgstr ""
 
 #: src/GribSettingsDialog.cpp:1135 src/GribSettingsDialog.cpp:1184
+<<<<<<< HEAD
 #: src/grib_pi.cpp:889 src/GribRequestDialog.cpp:1427
+=======
+#: src/grib_pi.cpp:887 src/GribRequestDialog.cpp:1427
+>>>>>>> aqt515
 msgid "Warning!"
 msgstr ""
 
@@ -305,7 +347,11 @@ msgid ""
 "This can decrease accuracy!"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialog.h:289 src/GribUIDialogBase.cpp:2376
+=======
+#: src/GribUIDialog.h:289 src/GribUIDialogBase.cpp:2374
+>>>>>>> aqt515
 msgid "Choose GRIB File Directory"
 msgstr ""
 
@@ -614,12 +660,17 @@ msgid "GUI"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:1886 src/GribUIDialogBase.cpp:2127
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:3080 src/GribRequestDialog.cpp:614
+=======
+#: src/GribUIDialogBase.cpp:3078 src/GribRequestDialog.cpp:614
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:820 src/GribRequestDialog.cpp:873
 #: src/GribRequestDialog.cpp:2110
 msgid "Cancel"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2142 src/GribUIDialogBase.cpp:2284
 msgid "General Options"
 msgstr ""
@@ -657,6 +708,45 @@ msgid "Load the Last Opened File"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2189 src/GribUIDialogBase.cpp:2324
+=======
+#: src/GribUIDialogBase.cpp:2142 src/GribUIDialogBase.cpp:2282
+msgid "General Options"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2150 src/GribUIDialogBase.cpp:2287
+msgid "Use High Definition Graphics"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2155 src/GribUIDialogBase.cpp:2292
+msgid "Use Gradual Colors"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2160 src/GribUIDialogBase.cpp:2297
+msgid "Copy First Cumulative Missing Record"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2165 src/GribUIDialogBase.cpp:2302
+msgid "Copy Missing Wave Records"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2170 src/GribUIDialogBase.cpp:2307
+msgid "Draw Barbed Arrows Head"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2175 src/GribUIDialogBase.cpp:2312
+msgid "Zoom to file center when opened"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2184 src/GribUIDialogBase.cpp:2317
+msgid "Load the More Recent File in Directory"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2185 src/GribUIDialogBase.cpp:2318
+msgid "Load the Last Opened File"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2189 src/GribUIDialogBase.cpp:2322
+>>>>>>> aqt515
 msgid "Load File Options"
 msgstr ""
 
@@ -668,6 +758,7 @@ msgstr ""
 msgid "Browse..."
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2210 src/GribUIDialogBase.cpp:2331
 msgid "Start at the first forecast in GRIB file"
 msgstr ""
@@ -681,6 +772,21 @@ msgid "Authorize Interpolation to start at current time"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2216 src/GribUIDialogBase.cpp:2337
+=======
+#: src/GribUIDialogBase.cpp:2210 src/GribUIDialogBase.cpp:2329
+msgid "Start at the first forecast in GRIB file"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2211 src/GribUIDialogBase.cpp:2330
+msgid "Start at the nearest forecast to current time"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2212 src/GribUIDialogBase.cpp:2331
+msgid "Authorize Interpolation to start at current time"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2216 src/GribUIDialogBase.cpp:2335
+>>>>>>> aqt515
 msgid "Start Options"
 msgstr ""
 
@@ -688,6 +794,7 @@ msgstr ""
 msgid "Icons Size Factor"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2270
 msgid "GRIB PlugIn Preferences"
 msgstr ""
@@ -713,46 +820,106 @@ msgid "Max Lat"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2446 src/GribRequestDialog.cpp:506
+=======
+#: src/GribUIDialogBase.cpp:2268
+msgid "GRIB PlugIn Preferences"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2386
+msgid "Area Selection"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2400
+msgid "Current View"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2402
+msgid "Manual Selection"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2424
+msgid "Click to select the download area, or Shift + Click + Drag on the canvas"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2435
+msgid "Max Lat"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2444 src/GribRequestDialog.cpp:506
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:509
 msgid "N"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2451
 msgid "Max Long"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2460 src/GribRequestDialog.cpp:507
+=======
+#: src/GribUIDialogBase.cpp:2449
+msgid "Max Long"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2458 src/GribRequestDialog.cpp:507
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:508
 msgid "E"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2466
 msgid "Min Lat"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2475 src/GribRequestDialog.cpp:506
+=======
+#: src/GribUIDialogBase.cpp:2464
+msgid "Min Lat"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2473 src/GribRequestDialog.cpp:506
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:509
 msgid "S"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2481
 msgid "Min Long"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2490 src/GribRequestDialog.cpp:507
+=======
+#: src/GribUIDialogBase.cpp:2479
+msgid "Min Long"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2488 src/GribRequestDialog.cpp:507
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:508
 msgid "W"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2499
 msgid "Use Always this Area"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2522 src/GribUIDialogBase.cpp:2598
+=======
+#: src/GribUIDialogBase.cpp:2497
+msgid "Use Always this Area"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2520 src/GribUIDialogBase.cpp:2596
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:786
 msgid "Download grib..."
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2531
 msgid "Forecast length"
 msgstr ""
@@ -774,6 +941,29 @@ msgid "Model"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:2564 src/GribUIDialogBase.cpp:2613
+=======
+#: src/GribUIDialogBase.cpp:2529
+msgid "Forecast length"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2534
+msgid "24 hours"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2534
+msgid "3 days"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2535
+msgid "Maximum"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2544
+msgid "Model"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2562 src/GribUIDialogBase.cpp:2611
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:601 src/GribRequestDialog.cpp:675
 #: src/GribRequestDialog.cpp:807 src/GribRequestDialog.cpp:846
 #: src/GribRequestDialog.cpp:860 src/GribRequestDialog.cpp:881
@@ -784,6 +974,7 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:2607
 msgid "Update Catalog"
 msgstr ""
@@ -901,10 +1092,130 @@ msgid " (Max size )"
 msgstr ""
 
 #: src/GribUIDialogBase.cpp:3028 src/GribRequestDialog.cpp:254
+=======
+#: src/GribUIDialogBase.cpp:2605
+msgid "Update Catalog"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2641
+msgid "Profile"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2655
+msgid "Sender eMail Address"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2689
+msgid "Mail To "
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2702
+msgid "Forecast Model "
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2722
+msgid "Moving Grib"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2731 src/GribUIDialogBase.cpp:3671
+msgid "Speed"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2742
+msgid "Kts"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2749 src/GribUIDialogBase.cpp:3662
+msgid "Course"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2759 src/GribUIDialogBase.cpp:2815
+msgid "Deg"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2774
+msgid "zyGrib Login"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2784
+msgid "zyGrib Code"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2804
+msgid "Resolution"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2821
+msgid "Interval"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2833
+msgid "Hours"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2840
+msgid "Time Range"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2851
+msgid "Days"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2868
+msgid "Data Selection"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2897
+msgid "Air Temperature(2m)"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2907
+msgid "Comp. Reflect."
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2912
+msgid "Sea Temperature(surf.)"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2943
+msgid "Geopotential Height"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2953
+msgid "850 hPa"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2958
+msgid "700 hPa"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2963
+msgid "500 hPa"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2967
+msgid "300 hPa"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:2979
+msgid "Mail"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3007
+msgid "Estimated File Size"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3017
+msgid " (Max size )"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3026 src/GribRequestDialog.cpp:254
+>>>>>>> aqt515
 #: src/GribRequestDialog.cpp:1831
 msgid "Send"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:3053
 msgid "World"
 msgstr ""
@@ -932,13 +1243,46 @@ msgstr ""
 #: src/GribUIDialogBase.cpp:3617 src/GribUIDialogBase.cpp:3652 src/grib_pi.h:130
 #: src/GribOverlayFactory.cpp:378 src/GribOverlayFactory.cpp:380
 #: src/GribOverlayFactory.cpp:2045 src/grib_pi.cpp:482 src/GribTable.cpp:50
+=======
+#: src/GribUIDialogBase.cpp:3051
+msgid "World"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3055
+msgid "Local models"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3059
+msgid "e-mail"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3066
+msgid "XyGrib"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3583
+msgid "Data at Position:"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3614
+msgid "Close"
+msgstr ""
+
+#: src/GribUIDialogBase.cpp:3615 src/GribUIDialogBase.cpp:3650 src/grib_pi.h:130
+#: src/GribOverlayFactory.cpp:378 src/GribOverlayFactory.cpp:380
+#: src/GribOverlayFactory.cpp:2045 src/grib_pi.cpp:480 src/GribTable.cpp:50
+>>>>>>> aqt515
 #: src/GribTable.cpp:60 src/GribTable.cpp:61 src/GribRequestDialog.cpp:262
 #: src/GribRequestDialog.cpp:352 src/GribRequestDialog.cpp:1253
 #: src/CursorData.cpp:145
 msgid "Dialog"
 msgstr ""
 
+<<<<<<< HEAD
 #: src/GribUIDialogBase.cpp:3659
+=======
+#: src/GribUIDialogBase.cpp:3657
+>>>>>>> aqt515
 msgid "Project position"
 msgstr ""
 
@@ -1022,11 +1366,19 @@ msgid ""
 "- wind, altitude, temperature and relative humidity at 300, 500, 700, 850 hPa."
 msgstr ""
 
+<<<<<<< HEAD
 #: src/grib_pi.cpp:450
 msgid "Weather table"
 msgstr ""
 
 #: src/grib_pi.cpp:886
+=======
+#: src/grib_pi.cpp:448
+msgid "Weather table"
+msgstr ""
+
+#: src/grib_pi.cpp:884
+>>>>>>> aqt515
 msgid ""
 "You have chosen to authorize interpolation.\n"
 "Don't forget that data displayed at current time will not be real but "

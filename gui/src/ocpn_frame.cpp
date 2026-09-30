@@ -1318,6 +1318,10 @@ void MyFrame::UpdateAllToolbars(ColorScheme cs) {
 
 void MyFrame::SetAllToolbarScale() {
   g_toolbar_scalefactor = g_Platform->GetToolbarScaleFactor(g_GUIScaleFactor);
+#ifdef __ANDROID__
+  double action_scale = exp(g_GUIScaleFactor * (log(2.0) / 5.0));
+  androidSetGuiScaleFactor(action_scale);
+#endif
 }
 
 void MyFrame::SetGPSCompassScale() {
@@ -1558,8 +1562,10 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   //             g_pauimgr->GetPane( cc ).MinSize(10,10);
   //     }
 
-  pConfig->SetPath("/AUI");
-  pConfig->Write("AUIPerspective", g_pauimgr->SavePerspective());
+  if (pConfig) {
+    pConfig->SetPath("/AUI");
+    pConfig->Write("AUIPerspective", g_pauimgr->SavePerspective());
+  }
 
   g_bquiting = true;
 
@@ -1667,7 +1673,7 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   }
 
   // Provisionally save all settings before deactivating plugins
-  pConfig->UpdateSettings();
+  if (pConfig) pConfig->UpdateSettings();
 
   //    Deactivate the PlugIns
   PluginLoader::GetInstance()->DeactivateAllPlugIns();
@@ -1679,9 +1685,11 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
 
   // Remove any leftover Routes and Waypoints from config file as they were
   // saved to navobj before
-  pConfig->DeleteGroup("/Routes");
-  pConfig->DeleteGroup("/Marks");
-  pConfig->Flush();
+  if (pConfig) {
+    pConfig->DeleteGroup("/Routes");
+    pConfig->DeleteGroup("/Marks");
+    pConfig->Flush();
+  }
 
   if (g_pAboutDlg) g_pAboutDlg->Destroy();
   if (g_pAboutDlgLegacy) g_pAboutDlgLegacy->Destroy();
@@ -1838,7 +1846,8 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   wxTheApp->OnExit();
 #endif
 #endif
-  wxTheApp->ExitMainLoop();
+  // wxTheApp->ExitMainLoop();
+  wxTheApp->OnExit();
 }
 
 void MyFrame::OnMove(wxMoveEvent &event) {
@@ -2020,14 +2029,26 @@ void MyFrame::OnIconize(wxIconizeEvent &event) {
 #endif
 }
 
-void MyFrame::OnSize(wxSizeEvent &event) { ODoSetSize(); }
+void MyFrame::OnSize(wxSizeEvent &event) {
+#ifdef __ANDROID__
+  qDebug() << "Frame OnSize(): Target size: " << event.GetSize().x
+           << event.GetSize().y;
+  wxSize szt = gFrame->GetSize();
+  qDebug() << "Frame OnSize(): Frame Size now: " << szt.x << szt.y;
+#endif
+  ODoSetSize();
+}
 
 void MyFrame::ODoSetSize() {
   int x, y;
   GetClientSize(&x, &y);
-  //      Resize the children
 
-  if (m_pStatusBar != NULL) {
+#ifdef __ANDROID__
+  wxSize frame_size = getAndroidDisplayDimensions();
+  x = wxMin(frame_size.x, frame_size.y);
+#endif
+
+  if (GetStatusBar()) {
     m_StatusBarFieldCount = g_Platform->GetStatusBarFieldCount();
     int currentCount = m_pStatusBar->GetFieldsCount();
     if (currentCount != m_StatusBarFieldCount) {
@@ -2065,15 +2086,13 @@ void MyFrame::ODoSetSize() {
                       wxSB_FLAT, wxSB_FLAT, wxSB_FLAT};
       m_pStatusBar->SetStatusStyles(m_StatusBarFieldCount, styles);
 
-      wxString sogcog("SOG --- " + getUsrSpeedUnit() + +"     " +
-                      " COG ---\u00B0");
+      wxString sogcog("SOG --- " + getUsrSpeedUnit() + +"     " + " COG ---");
       m_pStatusBar->SetStatusText(sogcog, STAT_FIELD_SOGCOG);
     }
   }
 
-  if (m_pStatusBar) {
+  if (GetStatusBar()) {
     //  Maybe resize the font so the text fits in the boxes
-
     wxRect stat_box;
     m_pStatusBar->GetFieldRect(0, stat_box);
     // maximum size is 1/28 of the box width, or the box height - whicever is
@@ -2105,6 +2124,7 @@ void MyFrame::ODoSetSize() {
 
 #ifdef __ANDROID__
     font_size = statusBarFont->GetPointSize();
+    font_size = 26;
 #endif
 
     // Accomodate HDPI displays
@@ -2124,12 +2144,7 @@ void MyFrame::ODoSetSize() {
     min_height =
         (min_height >> 1) * 2;  // force even number, makes GLCanvas happier...
     m_pStatusBar->SetMinHeight(min_height);
-//        qDebug() <<"StatusBar min height:" << min_height << "StatusBar font
-//        points:" << pstat_font->GetPointSize();
 #endif
-    //        wxString msg;
-    //        msg.Printf(_T("StatusBar min height: %d    StatusBar font points:
-    //        %d"), min_height, pstat_font->GetPointSize()); wxLogMessage(msg);
   }
 
   SetCanvasSizes(GetClientSize());
@@ -2567,7 +2582,6 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       GetFocusCanvas()->Refresh(false);
       break;
     }
-
     case wxID_ABOUT:
     case ID_ABOUT: {
       DoHelpDialog();
@@ -2578,7 +2592,6 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
       LaunchLocalHelp();
       break;
     }
-
     case ID_PRINT: {
       DoPrint();
       break;
@@ -4638,8 +4651,9 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
         GetPrimaryCanvas()->SetCanvasRangeMeters(range_set);
       }
 
-      // Synchronize persistent Fullscreen mode
-      g_Platform->SetFullscreen(g_bFullscreen);
+      //      // Synchronize persistent Fullscreen mode
+      //      g_Platform->SetFullscreen(g_bFullscreen);  // Moved to later for
+      //      Android
 
       // Rebuild chart database, if necessary
       if (g_NeedDBUpdate > 0) {
@@ -4864,6 +4878,7 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
 #endif
 
       if (g_start_fullscreen && !IsFullScreen()) ToggleFullScreen();
+      g_Platform->SetFullscreen(g_bFullscreen);
 
       UpdateStatusBar();
       SendSizeEvent();
@@ -5628,7 +5643,7 @@ void MyFrame::OnFrameTimer1(wxTimerEvent &event) {
   if (ShouldRestartTrack()) TrackDailyRestart();
 
   // If no alerts are on, then safe to resume sleeping
-  if (g_bSleep && !AnchorAlertOn1 && !AnchorAlertOn2) {
+  if (g_bSuspended && !AnchorAlertOn1 && !AnchorAlertOn2) {
     FrameTimer1.Start(TIMER_GFRAME_1, wxTIMER_CONTINUOUS);
     FrameTenHzTimer.Start(100, wxTIMER_CONTINUOUS);
     return;
@@ -7461,7 +7476,7 @@ void ParseAllENC(wxWindow *parent) {
     // make wider to show long filenames
     // wxSize sz = prog->GetSize();
     // sz.x = csz.x * 8 / 10;
-    // prog->SetSize( sz );
+    // prog->SetSizeSetSize( sz );
 
     DimeControl(prog);
 #ifdef __WXOSX__

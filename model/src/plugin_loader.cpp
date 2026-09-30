@@ -641,6 +641,7 @@ bool PluginLoader::LoadPluginCandidate(const wxString& file_name,
         pic->m_enabled = false;
         enabled.Set(false);
       }
+
       if (dynamic_cast<wxApp*>(wxAppConsole::GetInstance())) {
         // The CLI has no graphics context, but plugins assumes there is.
         if (pic->m_enabled) {
@@ -648,6 +649,7 @@ bool PluginLoader::LoadPluginCandidate(const wxString& file_name,
           pic->m_init_state = true;
         }
       }
+
       evt_load_plugin.Notify(pic);
       wxLog::FlushActive();
 
@@ -1595,7 +1597,6 @@ PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file,
     }
     return nullptr;
   }
-
   // create an instance of the plugin class
   opencpn_plugin* plug_in = create_plugin(this);
 

@@ -307,6 +307,8 @@ void ocpnCompass::SetScaleFactor(float factor) {
   m_rect = wxRect(style->GetCompassXOffset(), style->GetCompassYOffset(), width,
                   compassBg.GetHeight() + style->GetCompassTopMargin() +
                       style->GetCompassBottomMargin());
+
+  CreateBmp(true);
 }
 
 void ocpnCompass::CreateBmp(bool newColorScheme) {
