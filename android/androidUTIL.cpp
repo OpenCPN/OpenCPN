@@ -3253,6 +3253,15 @@ int androidPrivateFileSelect_callback(int seq, const std::string msg_text) {
     }
   }
 
+  if (eventName == "privateFileSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string file_name = msg.value("fileName", "");
+      it->second.result = file_name;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
   // Always mark state "done"
   it->second.done.store(true, std::memory_order_release);
   return 0;
