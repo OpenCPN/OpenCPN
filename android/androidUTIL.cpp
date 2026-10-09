@@ -875,7 +875,30 @@ nlohmann::json dispatchSyncQuery(nlohmann::json query) {
         node = node->GetNext();
       }
       result["n_tlw"] = n_tlw;
+    } else if (action == "PROCESS_BACK") {
+      wxTheApp->CallAfter([]() {
+        wxWindow *win_process = 0;
+        wxWindowList::compatibility_iterator node =
+            wxTopLevelWindows.GetFirst();
+        while (node) {
+          wxWindow *win = node->GetData();
+          if (win->IsShown()) {
+            // Skip CanvasOptions dialog  and main OCPN frame
+            if (!dynamic_cast<CanvasOptions *>(win) &&
+                !dynamic_cast<MyFrame *>(win)) {
+              win_process = win;
+              break;
+            }
+          }
+          node = node->GetNext();
+        }
+        if (win_process) {
+          win_process->Close(false);
+        }
+      });
+      result["n_proc"] = (int)1;
     }
+
   } catch (const nlohmann::json::exception &e) {
     qDebug() << "JNI SYNCQUERY JSON error:" << e.what();
   }
