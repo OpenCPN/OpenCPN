@@ -163,7 +163,18 @@ void appendOSDirSlash(wxString *pString);
 //
 
 MyConfig::MyConfig(const wxString &LocalFileName)
-    : wxFileConfig("", "", LocalFileName, "", wxCONFIG_USE_LOCAL_FILE) {}
+    : wxFileConfig("", "", LocalFileName, "", wxCONFIG_USE_GLOBAL_FILE) {
+#ifdef __ANDROID__
+  // Adjust existing config file permissions to allow MTP access
+  const wxScopedCharBuffer path = LocalFileName.utf8_str();
+  if (path.data() && access(path.data(), F_OK) == 0) {
+    if (chmod(path.data(), 0664) != 0) {
+      // Log failure if useful; don't prevent config loading.
+    }
+  }
+  SetUmask(0002);
+#endif
+}
 
 MyConfig::~MyConfig() {}
 
