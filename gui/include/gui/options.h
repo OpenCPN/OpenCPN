@@ -101,6 +101,7 @@
 #define FONT_CHANGED_SAFE 1 << 17
 #define FORCE_RELOAD 1 << 18
 #define MENU_CHANGED 1 << 19
+#define COLORS_CHANGED 1 << 20
 
 #ifndef wxCLOSE_BOX
 #define wxCLOSE_BOX 0x1000

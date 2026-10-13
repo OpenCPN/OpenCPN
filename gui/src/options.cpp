@@ -7744,7 +7744,12 @@ void options::ApplyChanges(wxCommandEvent& event) {
     m_returnChanges |= TOOLBAR_CHANGED;
   }
 
-  if (pHiconColors) g_hicon_colors = pHiconColors->GetValue();
+  if (pHiconColors) {
+    int hicon_colors = g_hicon_colors;  // last value
+    g_hicon_colors = pHiconColors->GetValue();
+    if (g_hicon_colors != hicon_colors)  // changed value?
+      m_returnChanges |= COLORS_CHANGED;
+  }
 
   // PlugIn Manager Panel
   // Pick up any changes to selections

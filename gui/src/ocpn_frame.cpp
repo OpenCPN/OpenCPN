@@ -2993,23 +2993,6 @@ void MyFrame::DoSettingsNew() {
 void MyFrame::DoSettings() {
   LoadS57();
   DoOptionsDialog();
-
-  //              Apply various system settings
-  ApplyGlobalSettings(true);
-
-  // ..For each canvas...
-  bool b_loadHarmonics = false;
-  for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {
-    ChartCanvas *cc = g_canvasArray.Item(i);
-    if (cc) {
-      if (cc->GetbShowCurrent() || cc->GetbShowTide()) b_loadHarmonics = true;
-    }
-  }
-  if (b_loadHarmonics) LoadHarmonics();
-
-  //  The chart display options may have changed, especially on S57 ENC,
-  //  So, flush the cache and redraw
-  ReloadAllVP();
 }
 
 void MyFrame::ToggleChartBar(ChartCanvas *cc) {
@@ -4331,8 +4314,10 @@ void MyFrame::ProcessOptionsDialog(int rr, ArrayOfCDI *pNewDirArray) {
   g_last_ChartScaleFactor = g_ChartScaleFactor;
 
   // Process HighContrast Color selection
-  ValidateColorScheme();
-  SetAndApplyColorScheme(global_color_scheme);
+  if (rr & COLORS_CHANGED) {
+    ValidateColorScheme();
+    SetAndApplyColorScheme(global_color_scheme);
+  }
 
   return;
 }
