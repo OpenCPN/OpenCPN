@@ -544,6 +544,45 @@ NavObj_dB& NavObj_dB::GetInstance() {
   return instance;
 }
 
+bool SetAndVerifyWalMode(sqlite3* db) {
+  sqlite3_stmt* stmt = nullptr;
+  const char* sql = "PRAGMA journal_mode = WAL";
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
+  if (rc != SQLITE_OK) {
+    wxLogError("SQLite: prepare journal_mode failed: %s", sqlite3_errmsg(db));
+    return false;
+  }
+
+  rc = sqlite3_step(stmt);
+  bool wal_enabled = false;
+
+  if (rc == SQLITE_ROW) {
+    const unsigned char* mode = sqlite3_column_text(stmt, 0);
+    if (mode) {
+      wal_enabled =
+          (sqlite3_stricmp(reinterpret_cast<const char*>(mode), "wal") == 0);
+    }
+  } else {
+    wxLogError("SQLite: setting journal_mode failed: %s", sqlite3_errmsg(db));
+  }
+
+  if (rc == SQLITE_ROW && !wal_enabled) {
+    wxLogError("SQLite: requested WAL mode, got '%s'",
+               sqlite3_column_text(stmt, 0)
+                   ? reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0))
+                   : "(null)");
+  }
+
+  int final_rc = sqlite3_finalize(stmt);
+  if (final_rc != SQLITE_OK) {
+    wxLogError("SQLite: finalize journal_mode failed: %s", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return rc == SQLITE_ROW && wal_enabled;
+}
+
 NavObj_dB::NavObj_dB() {
   m_pImportProgress = nullptr;
 
@@ -587,7 +626,7 @@ NavObj_dB::NavObj_dB() {
     CreateTables(m_db);
 
     // Save/Close the database
-    int close_result = sqlite3_close_v2(m_db);
+    int close_result = sqlite3_close(m_db);
     if (close_result != SQLITE_OK) {
       return;
     }
@@ -602,18 +641,32 @@ NavObj_dB::NavObj_dB() {
   CreateTables(m_db);
   sqlite3_close_v2(m_db);
 
+  //  This is the actual run-time startup of the r/w database file
   m_open_result = sqlite3_open_v2(db_filename.ToStdString().c_str(), &m_db,
                                   SQLITE_OPEN_READWRITE, NULL);
-  sqlite3_exec(m_db, "PRAGMA foreign_keys = ON;", nullptr, nullptr, nullptr);
+
+  if (!SetAndVerifyWalMode(m_db)) {
+    wxLogMessage("navobj.db error setting journal_mode WAL");
+  }
+
+  if (sqlite3_exec(m_db, "PRAGMA synchronous = FULL;", nullptr, nullptr,
+                   nullptr) != SQLITE_OK) {
+    wxLogMessage("navobj.db PRAGMA error (synchronous = FULL)");
+  }
+
+  if (sqlite3_exec(m_db, "PRAGMA foreign_keys = ON;", nullptr, nullptr,
+                   nullptr) != SQLITE_OK) {
+    wxLogMessage("navobj.db PRAGMA error (foreign_keys = ON)");
+  }
 
   // Init class members
   m_importing = false;
 }
 
-NavObj_dB::~NavObj_dB() { sqlite3_close_v2(m_db); }
+NavObj_dB::~NavObj_dB() { sqlite3_close(m_db); }
 
 void NavObj_dB::Close() {
-  sqlite3_close_v2(m_db);
+  int result = sqlite3_close(m_db);
   m_db = nullptr;
 }
 
@@ -1131,6 +1184,7 @@ bool NavObj_dB::LoadAllTracks() {
       pSelect->AddAllSelectableTrackSegments(new_trk);
     }
   }
+  sqlite3_finalize(stmt);
   return true;
 }
 
@@ -1926,6 +1980,8 @@ bool NavObj_dB::LoadAllRoutes() {
                             // changes will force the xml file to be updated?
 
   }  // routes
+  sqlite3_finalize(stmt_routes);
+
   if (errcode0 != SQLITE_DONE) {
     ReportError("LoadAllRoutes-C:step");
     return false;
@@ -2159,21 +2215,38 @@ bool NavObj_dB::UpdateRoutePoint(RoutePoint* point) {
 }
 
 bool NavObj_dB::Backup(wxString fileName) {
-  sqlite3_backup* pBackup;
-  sqlite3* backupDatabase;
+  sqlite3* backupDatabase = nullptr;
 
-  if (sqlite3_open(fileName.c_str(), &backupDatabase) == SQLITE_OK) {
-    pBackup = sqlite3_backup_init(backupDatabase, "main", m_db, "main");
-    if (pBackup) {
-      int result = sqlite3_backup_step(pBackup, -1);
-      if ((result == SQLITE_OK) || (result == SQLITE_DONE)) {
-        if (sqlite3_backup_finish(pBackup) == SQLITE_OK) {
-          sqlite3_close_v2(backupDatabase);
-          return true;
-        }
-      }
-    }
+  if (sqlite3_open(fileName.c_str(), &backupDatabase) != SQLITE_OK) {
+    if (backupDatabase) sqlite3_close_v2(backupDatabase);
+    return false;
   }
-  wxLogMessage("navobj database backup error: %s", sqlite3_errmsg(m_db));
-  return false;
+
+  sqlite3_backup* pBackup =
+      sqlite3_backup_init(backupDatabase, "main", m_db, "main");
+
+  if (!pBackup) {
+    sqlite3_close_v2(backupDatabase);
+    return false;
+  }
+
+  int result;
+  int n_loop = 0;
+  do {
+    result = sqlite3_backup_step(pBackup, -1);
+    if (result == SQLITE_BUSY || result == SQLITE_LOCKED) sqlite3_sleep(50);
+
+  } while ((result == SQLITE_OK || result == SQLITE_BUSY ||
+            result == SQLITE_LOCKED) &&
+           n_loop++ < 10);
+
+  int finishResult = sqlite3_backup_finish(pBackup);
+  int closeResult = sqlite3_close_v2(backupDatabase);
+
+  bool rr = result == SQLITE_DONE && finishResult == SQLITE_OK &&
+            closeResult == SQLITE_OK;
+
+  if (!rr)
+    wxLogMessage("navobj database backup error: %s", sqlite3_errmsg(m_db));
+  return rr;
 }
