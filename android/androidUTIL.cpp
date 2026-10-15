@@ -732,9 +732,9 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
     if (eventName == "menuAction") {
       auto action = msg.value("action", "");
 
-      // If in Route Create, disable all other menu items
+      // If in Route Create/Finish, disable all other menu items
       if (gFrame && (gFrame->GetFocusCanvas()->m_routeState > 1) &&
-          (action != "route_create")) {
+          (action != "route_create") && (action != "route_finish")) {
         return;
       }
 
