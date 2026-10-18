@@ -863,6 +863,9 @@ void ChartDldrPanelImpl::SelectCatalog(int item) {
     m_bEditSource->Enable();
     m_bUpdateChartList->Enable();
   } else {
+#ifdef __ANDROID__
+    m_bAddSource->SetFocus();
+#endif
     m_bDeleteSource->Disable();
     m_bEditSource->Disable();
     m_bUpdateChartList->Disable();
