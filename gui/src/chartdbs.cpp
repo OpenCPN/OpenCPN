@@ -38,6 +38,7 @@
 #include <wx/tokenzr.h>
 #include <wx/evtloop.h>
 
+#include "model/base_platform.h"
 #include "model/gui_events.h"
 
 #include "chartbase.h"
@@ -1836,6 +1837,7 @@ bool ChartDatabase::Update(ArrayOfCDI &dir_array, bool bForce,
   }
 
   //  Get the new charts
+  AbstractPlatform::ShowBusySpinner();
 
   for (unsigned int j = 0; j < dir_array.GetCount(); j++) {
     ChartDirInfo dir_info = dir_array[j];
@@ -1880,6 +1882,7 @@ bool ChartDatabase::Update(ArrayOfCDI &dir_array, bool bForce,
 
     m_chartDirs.Add(dir_info.fullpath);
   }  // for
+  AbstractPlatform::HideBusySpinner();
 
   // Special case, if chart dir list is truly empty
   if (m_chartDirs.IsEmpty() || !m_jobsRemaining) {
