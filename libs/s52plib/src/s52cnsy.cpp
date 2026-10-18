@@ -624,6 +624,7 @@ static void *DEPARE01(void *param) {
   //      Determine the color based on mariner selections
 
   drval1 = -1.0;  // default values
+  drval2 = -1.0;
   drval1_found = GetDoubleAttr(obj, "DRVAL1", drval1);
   // drval2 = drval1 + 0.01;
   GetDoubleAttr(obj, "DRVAL2", drval2);
