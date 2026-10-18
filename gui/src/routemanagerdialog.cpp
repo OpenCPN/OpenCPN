@@ -1338,9 +1338,14 @@ void RouteManagerDialog::UpdateRteButtons() {
 
   m_lastRteItem = selected_index_index;
 
+#ifdef __ANDROID__
+  // Avoid fault on disabling widget which currently has focus
+  btnRteProperties->SetFocus();
+#else
+  btnRteProperties->Enable(enable1);
+#endif
   btnRteDelete->Enable(m_pRouteListCtrl->GetSelectedItemCount() > 0);
   btnRteZoomto->Enable(enable1);
-  btnRteProperties->Enable(enable1);
   btnRteReverse->Enable(enable1);
   btnRteExport->Enable(enablemultiple);
   btnRteResequence->Enable(enable1);
