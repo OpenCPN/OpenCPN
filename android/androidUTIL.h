@@ -137,6 +137,9 @@ extern int androidFileChooser(wxString *result, const wxString &initDir,
                               const wxString &title, const wxString &suggestion,
                               const wxString &wildcard, bool dirOnly = false,
                               bool addFiles = false);
+extern int androidFileChooserDomain(wxString *pfile_spec, wxString Title,
+                                    wxString initDir, wxString suggestedName,
+                                    wxString wildcard);
 
 extern void androidSetChartTypeMaskSel(int mask, wxString &indicator);
 extern void androidSetRouteAnnunciator(bool viz);

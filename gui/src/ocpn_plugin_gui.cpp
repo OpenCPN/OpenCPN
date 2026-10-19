@@ -73,6 +73,10 @@
 #include "toolbar.h"
 #include "waypointman_gui.h"
 
+#ifdef __ANDROID__
+#include "androidUTIL.h"
+#endif
+
 #if wxUSE_XLOCALE || !wxCHECK_VERSION(3, 0, 0)
 extern wxLocale* plocale_def_lang;
 #endif
@@ -1433,8 +1437,14 @@ int PlatformDirSelectorDialog(wxWindow* parent, wxString* file_spec,
 int PlatformFileSelectorDialog(wxWindow* parent, wxString* file_spec,
                                wxString Title, wxString initDir,
                                wxString suggestedName, wxString wildcard) {
+#ifdef __ANDROID__
+  return androidFileChooserDomain(file_spec, Title, initDir, suggestedName,
+                                  wildcard);
+
+#else
   return g_Platform->DoFileSelectorDialog(parent, file_spec, Title, initDir,
                                           suggestedName, wildcard);
+#endif
 }
 
 //---------------------------------------------------------------------------

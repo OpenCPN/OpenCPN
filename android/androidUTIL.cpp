@@ -3353,6 +3353,236 @@ int androidFileChooser(wxString *result, const wxString &initDir,
   return wxID_OK;
 }
 
+/////////////////////////////////////////
+int androidFileChooserPrivate(wxString &result_file, const wxString &initDir,
+                              const wxString &title, const wxString &suggestion,
+                              const wxString &wildcard) {
+  // Prepare the callback redirector and add to map
+  int androidFileChooserPrivate_callback(int seq, const std::string msg_text);
+  std::function<int(int, const std::string)> callback_func =
+      androidFileChooserPrivate_callback;
+  int seq = g_android_sequence++;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "PRIVATE_FILE_CHOOSER_ASYNC", "initialDir",
+                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                  "title", title.ToStdString(), "addFile", "false"));
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Simply return the result
+  result_file = state.result;
+  return wxID_OK;
+  /*
+    // Import the file to cache
+    wxString target_file(state.result);
+    g_request_state.erase(seq);
+
+    if (::wxFileExists(target_file)) {
+      wxArrayString file_array;
+      file_array.Add(target_file);
+      ImportFileArray(file_array, g_android_import_islayer,
+                      g_android_import_ispersistent, "");
+      return wxID_OK;
+    }
+  */
+  return wxID_CANCEL;
+}
+
+int androidFileChooserPrivate_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tentative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  std::string action = msg.value("action", "");
+
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+  }
+
+  if (eventName == "privateFileSelected") {
+    if (action == "select") {
+      // Normal, good result
+      std::string file_name = msg.value("fileName", "");
+      it->second.result = file_name;
+      it->second.status.store(true, std::memory_order_release);
+    }
+  }
+
+  // Always mark state "done"
+  it->second.done.store(true, std::memory_order_release);
+  return 0;
+}
+////////////////////////////////////////////
+
+//^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+int androidFileChooserSystem(wxString &result_file, const wxString &initDir,
+                             const wxString &title, const wxString &suggestion,
+                             const wxString &wildcard) {
+  if (!g_androidUtilHandler) return wxID_CANCEL;
+
+  //  Validate access to SAF
+  int seq = g_android_sequence++;
+
+  if (!ValidateSAFPermissions(seq)) {
+    // TODO On call back, Post a message on screen "Permissionss approved
+    return wxID_OK;
+  }
+
+  // Prepare the callback redirector and add to map
+  seq = g_android_sequence++;
+
+  int androidFileChooserSystem_callback(int, const std::string msg_text);
+  std::function<int(int, const std::string)> callback_func =
+      androidFileChooserSystem_callback;
+  android_callback_map[seq] = callback_func;
+
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  AndroidBridge::GetInstance().Call(
+      MakeCommand(seq, "FILE_CHOOSER_SAF", "initialDir", "", "title",
+                  title.ToStdString(), "suggestion", suggestion.ToStdString(),
+                  "wildcard", wildcard.ToStdString()));
+
+  //  Wait for callback
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Simply return the result
+  result_file = state.result;
+  g_request_state.erase(seq);
+  return wxID_OK;
+}
+
+int androidFileChooserSystem_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  // Tentative action is "cancel"
+  it->second.status.store(false, std::memory_order_release);
+
+  nlohmann::json msg = nlohmann::json::parse(msg_text);
+  std::string eventName = msg.value("event", "");
+  if (eventName.empty()) {
+    qDebug() << "JNI EVENT ERROR: missing event name";
+    return -1;
+  }
+
+  if (eventName == "safFileOpenCancelled") {
+    return 0;
+  }
+
+  if (eventName == "safFileOpenSelected") {
+    std::string uri = msg.value("uri", "");
+    if (!uri.length()) return 0;
+
+    wxString destination_file = androidGetCacheDir();
+    destination_file += wxFileName::GetPathSeparator();
+    destination_file += msg.value("filename", "");
+
+    AndroidSecureCopyFile(wxString(uri), destination_file);
+    it->second.result = destination_file;
+    it->second.status.store(true, std::memory_order_release);
+
+    // Always mark state "done"
+    it->second.done.store(true, std::memory_order_release);
+
+    return 0;
+  }
+
+  return -1;
+}
+
+//^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//  Meant to be called from plugins to allow read and limited write access to
+//  System or sandbox files, using identical plugin API  (e.g. VDR_pi playback)
+int androidFileChooserDomain(wxString *pfile_spec, wxString Title,
+                             wxString initDir, wxString suggestedName,
+                             wxString wildcard) {
+  wxString file_domain = androidFileDomainChooser(true);
+
+  if (file_domain.StartsWith("Cancel")) return wxID_CANCEL;
+  if (file_domain.StartsWith("System")) {
+    wxString chosen_file;
+    int result = androidFileChooserSystem(chosen_file, initDir, Title,
+                                          suggestedName, wildcard);
+    if (result == wxID_OK && pfile_spec) *pfile_spec = chosen_file;
+    return result;
+  } else {
+    wxString chosen_file;
+    int result = androidFileChooserPrivate(chosen_file, initDir, Title,
+                                           suggestedName, wildcard);
+    if (result == wxID_OK && pfile_spec) *pfile_spec = chosen_file;
+    return result;
+  }
+
+  return wxID_CANCEL;
+}
+
 int androidExportGPX(const wxString &initDir, const wxString &title,
                      wxString &fileGPX) {
   if (!g_androidUtilHandler) return wxID_CANCEL;
