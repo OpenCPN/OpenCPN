@@ -7176,9 +7176,8 @@ int s52plib::RenderCARC_GLSL(ObjRazRules *rzRules, Rules *rules) {
   float sec_rad = sector_radius * canvas_pix_per_mm;
 
   float arcw = arc_width * canvas_pix_per_mm;
-  // On larger screens, make the arc_width 1.0 mm
-  if (m_display_size_mm > 200)  // 200 mm, about 8 inches
-    arcw = canvas_pix_per_mm;
+  // On all screens, Override the arc_width to 1.0 mm
+  arcw = canvas_pix_per_mm;
 
   // Adjust size
   //  Some lights have no SCAMIN attribute. e.g. cm93
