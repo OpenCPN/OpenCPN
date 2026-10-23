@@ -789,6 +789,7 @@ private:
   wxWindow *pParent;
   wxFlexGridSizer *groupsSizer;
   wxButton *m_pAddButton, *m_pRemoveButton, *m_pNewGroupButton;
+  wxButton *m_pDummyButton;
   wxButton *m_pDeleteGroupButton;
   wxGenericDirCtrl *allAvailableCtl, *defaultAllCtl;
   wxTreeCtrl *m_pActiveChartsTree, *lastSelectedCtl;

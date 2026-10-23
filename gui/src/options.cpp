@@ -3893,6 +3893,17 @@ void ChartGroupsUI::CompletePanel() {
   sizerCharts->Add(addRemove, 0, wxALL | wxEXPAND, m_border_size);
   addRemove->Add(m_pAddButton, 0, wxALL | wxEXPAND, m_group_item_spacing);
 
+  // Create a "dummy" button to hold focus whan all other buttons
+  // are disabled.
+  //  Required to workaround bug in wxWidgets/Qt integration on Android
+  m_pDummyButton = nullptr;
+#ifdef __ANDROID__
+  m_pDummyButton = new wxButton(m_panel, ID_GROUPINSERTDIR, _(""),
+                                wxDefaultPosition, wxSize(1, 1));
+  m_pDummyButton->Disable();
+  addRemove->Add(m_pDummyButton, 0, wxALL, m_group_item_spacing);
+#endif
+
   sizerCharts->AddSpacer(20);  // Avoid potential scrollbar
 
   //    Add the Groups notebook control
@@ -9136,6 +9147,12 @@ void ChartGroupsUI::OnInsertChartItem(wxCommandEvent& event) {
   }
   modified = TRUE;
   allAvailableCtl->GetTreeCtrl()->UnselectAll();
+
+  // Android focus workaround
+  if (m_pDummyButton) {
+    m_pDummyButton->Enable();
+    m_pDummyButton->SetFocus();
+  }
   m_pAddButton->Disable();
 
   wxGenericDirCtrl* pDirCtrl = (m_DirCtrlArray[m_GroupSelectedPage]);
@@ -9192,6 +9209,8 @@ void ChartGroupsUI::OnRemoveChartItem(wxCommandEvent& event) {
         modified = TRUE;
         lastSelectedCtl->Unselect();
         lastSelectedCtl = 0;
+        wxGenericDirCtrl* pDirCtrlx = (m_DirCtrlArray[m_GroupSelectedPage]);
+        pDirCtrlx->GetTreeCtrl()->SetFocus();
         m_pRemoveButton->Disable();
 
         wxGenericDirCtrl* pDirCtrl = (m_DirCtrlArray[m_GroupSelectedPage]);
