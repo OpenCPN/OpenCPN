@@ -3528,16 +3528,24 @@ int androidFileChooserSystem_callback(int seq, const std::string msg_text) {
   std::string eventName = msg.value("event", "");
   if (eventName.empty()) {
     qDebug() << "JNI EVENT ERROR: missing event name";
+    // Always mark state "done"
+    it->second.done.store(true, std::memory_order_release);
     return -1;
   }
 
   if (eventName == "safFileOpenCancelled") {
+    // Always mark state "done"
+    it->second.done.store(true, std::memory_order_release);
     return 0;
   }
 
   if (eventName == "safFileOpenSelected") {
     std::string uri = msg.value("uri", "");
-    if (!uri.length()) return 0;
+    if (!uri.length()) {
+      // Always mark state "done"
+      it->second.done.store(true, std::memory_order_release);
+      return 0;
+    }
 
     wxString destination_file = androidGetCacheDir();
     destination_file += wxFileName::GetPathSeparator();
@@ -3706,6 +3714,10 @@ int androidExportGPXSystem(const wxString &initDir, const wxString &title,
 }
 
 int androidExportGPXSystem_callback(int seq, const std::string msg_text) {
+  //  The upstream function that initiated this callback does not wait
+  //  for completion
+  //  Just perform the operation quietly.
+
   nlohmann::json msg = nlohmann::json::parse(msg_text);
   std::string eventName = msg.value("event", "");
   if (eventName.empty()) {
@@ -3719,7 +3731,9 @@ int androidExportGPXSystem_callback(int seq, const std::string msg_text) {
 
   if (eventName == "safFileCreateSelected") {
     std::string uri = msg.value("uri", "");
-    if (!uri.length()) return 0;
+    if (!uri.length()) {
+      return 0;
+    }
 
     // GPX file has been created upstream in cache directory
     wxString source_file = androidGetCacheDir();
@@ -3823,6 +3837,9 @@ int androidImportGPXPrivate_callback(int seq, const std::string msg_text) {
 
   if (eventName.empty()) {
     qDebug() << "JNI EVENT ERROR: missing event name";
+    // Always mark state "done"
+    it->second.done.store(true, std::memory_order_release);
+    return 0;
   }
 
   if (eventName == "privateFileSelected") {
@@ -3858,29 +3875,75 @@ int androidImportGPXSystem(const wxString &initDir, const wxString &title,
       androidImportGPXSystem_callback;
   android_callback_map[seq] = callback_func;
 
-  AndroidBridge::GetInstance().Call(MakeCommand(
+  AndroidRequestState &state = g_request_state[seq];
+  state.done.store(false);
+  state.result.clear();
+  state.status.store(false);
+
+  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
       seq, "FILE_CHOOSER_SAF", "initialDir", initDir.ToStdString(), "title",
       title.ToStdString(), "suggestion", suggestion.ToStdString(), "wildcard",
       wildcard.ToStdString()));
 
+  if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
+
+  auto start = std::chrono::steady_clock::now();
+  wxEventLoopBase *loop = wxEventLoopBase::GetActive();
+
+  while (!state.done.load(std::memory_order_acquire)) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(60)) {
+      break;
+    }
+
+    if (loop) {
+      loop->YieldFor(wxEVT_CATEGORY_UI | wxEVT_CATEGORY_USER_INPUT |
+                     wxEVT_CATEGORY_THREAD);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+
+  if (!state.done.load()) {  // logic error
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
+  // Check for cancel
+  if (!state.status.load()) {
+    g_request_state.erase(seq);
+    return wxID_CANCEL;
+  }
+
   return wxID_OK;
 }
 
-int androidImportGPXSystem_callback(int, const std::string msg_text) {
+int androidImportGPXSystem_callback(int seq, const std::string msg_text) {
+  auto it = g_request_state.find(seq);
+  if (it == g_request_state.end()) return -1;  // error, missing request_state
+
+  it->second.status.store(false, std::memory_order_release);
+
   nlohmann::json msg = nlohmann::json::parse(msg_text);
   std::string eventName = msg.value("event", "");
   if (eventName.empty()) {
     qDebug() << "JNI EVENT ERROR: missing event name";
+    // Always mark state "done"
+    it->second.done.store(true, std::memory_order_release);
     return -1;
   }
 
   if (eventName == "safFileOpenCancelled") {
+    it->second.done.store(true, std::memory_order_release);
     return 0;
   }
 
   if (eventName == "safFileOpenSelected") {
     std::string uri = msg.value("uri", "");
-    if (!uri.length()) return 0;
+    if (!uri.length()) {
+      // Always mark state "done"
+      it->second.done.store(true, std::memory_order_release);
+      return 0;
+    }
 
     wxString destination_file = androidGetCacheDir();
     destination_file += wxFileName::GetPathSeparator();
@@ -3895,6 +3958,11 @@ int androidImportGPXSystem_callback(int, const std::string msg_text) {
                       g_android_import_ispersistent, "");
       // TODO
       // androiddeletefile(destination_file);
+
+      it->second.status.store(true, std::memory_order_release);
+
+      // Always mark state "done"
+      it->second.done.store(true, std::memory_order_release);
       return 0;
     }
   }
