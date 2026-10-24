@@ -3716,7 +3716,7 @@ int androidExportGPXSystem(const wxString &initDir, const wxString &title,
 int androidExportGPXSystem_callback(int seq, const std::string msg_text) {
   //  The upstream function that initiated this callback does not wait
   //  for completion
-  //  Just perform the operation quietly.
+  //  So just perform the operation quietly.
 
   nlohmann::json msg = nlohmann::json::parse(msg_text);
   std::string eventName = msg.value("event", "");
@@ -3741,6 +3741,9 @@ int androidExportGPXSystem_callback(int seq, const std::string msg_text) {
     source_file += msg.value("filename", "");
 
     AndroidSecureCopyFile(source_file, wxString(uri));
+
+    // Delete the cache copy
+    wxRemoveFile(source_file);
     return 0;
   }
 
