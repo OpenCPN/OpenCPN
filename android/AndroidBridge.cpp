@@ -306,7 +306,7 @@ extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
 
   std::string jsonText(utf);
   env->ReleaseStringUTFChars(payload, utf);
-  qDebug() << "JNI EVENT RX:" << QString::fromStdString(jsonText);
+  // qDebug() << "JNI EVENT RX:" << QString::fromStdString(jsonText);
 
   wxThreadEvent* event = new wxThreadEvent(wxEVT_ANDROID_JSON);
 
