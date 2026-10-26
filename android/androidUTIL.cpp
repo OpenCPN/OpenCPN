@@ -353,7 +353,6 @@ wxTransformMatrix g_dummy_transform;
 
 #define ANDROID_EVENT_TIMER 4389
 #define ANDROID_STRESS_TIMER 4388
-#define ANDROID_RESIZE_TIMER 4387
 
 #define ACTION_NONE -1
 #define ACTION_RESIZE_PERSISTENTS 1
@@ -427,7 +426,6 @@ androidUtilHandler::androidUtilHandler(DriverListener &listener)
     : m_listener(listener) {
   m_eventTimer.SetOwner(this, ANDROID_EVENT_TIMER);
   m_stressTimer.SetOwner(this, ANDROID_STRESS_TIMER);
-  m_resizeTimer.SetOwner(this, ANDROID_RESIZE_TIMER);
 
   m_bskipConfirm = false;
 
@@ -1174,116 +1172,6 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
   }
 }
 
-/*
-void androidUtilHandler::OnResizeTimer(wxTimerEvent &event) {
-  if (timer_sequence == 0) {
-    qDebug() << "sequence 0";
-    timer_sequence++;
-    //  On QT, we need to clear the status bar item texts to prevent the status
-    //  bar from growing the parent frame due to unexpected width changes.
-    if (gFrame->GetStatusBar()) {
-      wxStatusBar *pStatusBar = gFrame->GetStatusBar();
-      int widths[] = {100, 100, 2, 2, 2, 2, 2};
-      // pStatusBar->SetStatusWidths( 1, widths );
-
-      for (int i = 0; i < pStatusBar->GetFieldsCount(); i++) {
-        // pStatusBar->SetStatusText(_T(""), i);
-      }
-    }
-    //  This timer step needs to be long enough to allow Java induced size
-    //  change to take effect in another thread. The results will be checked in
-    //  sequence 1.
-    m_resizeTimer.Start(1000, wxTIMER_ONE_SHOT);
-    return;
-  }
-
-  if (timer_sequence == 1) {
-    qDebug() << "sequence 1";
-    timer_sequence++;
-
-    qDebug() << "****config_size: " << config_size.x << config_size.y;
-    wxSize szt = gFrame->GetSize();
-    qDebug() << "****Frame Size: " << szt.x << szt.y;
-
-    wxSize new_size = getAndroidDisplayDimensions();
-    qDebug() << "****NewSize: " << new_size.x << new_size.y;
-
-    gFrame->SetSize(config_size);
-    m_resizeTimer.Start(100, wxTIMER_ONE_SHOT);
-    return;
-
-#if 0
-    // Some Android devices do not correctly process the config change, and
-    // properly resize the app. A slower forced config change is then necessary,
-    // with lots of steps.
-
-    // However, if we can detect the ones that do properly resize the app Frame,
-    // we can skip all this.
-
-    wxSize new_size = getAndroidDisplayDimensions();
-    qDebug() << "****NewSize: " << new_size.x << new_size.y;
-
-    if ((g_orientation == 1) || (g_orientation == 3)) {  // Portrait
-      if (szt.x < szt.y)                                 // OK
-        return;
-    } else if ((g_orientation == 2) || (g_orientation == 4)) {  // Landscape
-      if (szt.x > szt.y)                                        // OK
-        return;
-    }
-    qDebug() << "****Force config change gFrame->SetSize(): " << config_size.x
-             << config_size.y;
-
-    wxSize fsize = wxGetDisplaySize();
-    gFrame->SetClientSize(config_size);
-    qDebug() << "*****:wxGetDisplaySize() " << wxGetDisplaySize().x
-             << wxGetDisplaySize().y;
-
-    timer_sequence++;
-    if (!m_bskipConfirm) m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
-    m_bskipConfirm = false;
-    return;
-#endif
-  }
-
-  if (timer_sequence == 2) {
-    qDebug() << "sequence 2";
-    timer_sequence++;
-    return;
-
-#if 0
-    wxSize szt = gFrame->GetSize();
-    qDebug() << "****Frame Size: " << szt.x << szt.y;
-    m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
-    qDebug() << "*****:wxGetDisplaySize() " << wxGetDisplaySize().x
-             << wxGetDisplaySize().y;
-    gFrame->Hide();
-#endif
-
-    return;
-  }
-
-  if (timer_sequence == 3) {
-    qDebug() << "sequence 3";
-    // androidConfirmSizeCorrection();
-    gFrame->Show();
-    timer_sequence++;
-    m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
-    return;
-  }
-
-  if (timer_sequence == 4) {
-    qDebug() << "sequence 4";
-    androidEnableRotation();
-
-    //  Raise the resized options dialog.
-    //  This has no effect if the dialog is not already shown.
-    // if (g_options) g_options->Raise();
-
-    // resizeAndroidPersistents();
-    return;
-  }
-}
-*/
 int stime;
 
 void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
@@ -1336,13 +1224,14 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
 
       break;
 
+#if 0
     case ID_CMD_TRIGGER_RESIZE:
       qDebug() << "Trigger Resize";
       timer_sequence = 0;
       m_resizeTimer.Start(10, wxTIMER_ONE_SHOT);
       bInConfigChange = true;
       break;
-
+#endif
     default:
       break;
   }
@@ -2727,22 +2616,18 @@ void androidConfirmSizeCorrection() {
 
 void androidForceFullRepaint(bool b_skipConfirm) {
   wxLogMessage(_T("androidForceFullRepaint"));
-  wxSize targetSize = getAndroidDisplayDimensions();
-  wxSize tempSize = targetSize;
-  tempSize.y--;
-  gFrame->SetSize(tempSize);
+  if (gFrame) {
+    wxSize targetSize = getAndroidDisplayDimensions();
 
-  GetAndroidDisplaySize();
+    //  To force the gFrame to totally resize and repaint....
+    // make a small size change to trigger resize logic
+    wxSize tempSize = targetSize;
+    tempSize.y--;
+    gFrame->SetSize(tempSize);
 
-  wxSize new_size = getAndroidDisplayDimensions();
-  config_size = new_size;
-
-  g_androidUtilHandler->m_bskipConfirm = b_skipConfirm;
-
-  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-  evt.SetId(ID_CMD_TRIGGER_RESIZE);
-  if (gFrame && gFrame->GetEventHandler()) {
-    g_androidUtilHandler->AddPendingEvent(evt);
+    // Make the final correct resize, again triggering resize logic
+    qDebug() << "Resizing" << targetSize.x << targetSize.y;
+    gFrame->SetSize(targetSize);
   }
 }
 

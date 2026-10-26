@@ -292,7 +292,6 @@ public:
   std::atomic<bool> m_poll_done;
   wxString m_stringResult;
   wxTimer m_stressTimer;
-  wxTimer m_resizeTimer;
   int timer_sequence;
   int m_bskipConfirm;
   bool m_migratePermissionSetDone;
