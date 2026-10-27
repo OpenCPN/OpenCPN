@@ -2545,7 +2545,7 @@ bool ExportGPXRoutes(wxWindow *parent, RouteList *pRoutes,
   pgpx->SaveFile(fns);
   delete pgpx;
 
-  AndroidExportSAF(parent, suggestedName + ".gpx");
+  androidExportGPX(g_gpx_path, _("Export GPX Route file"), fns);
   return true;
 #endif
 
@@ -2572,7 +2572,7 @@ bool ExportGPXTracks(wxWindow *parent, std::vector<Track *> *pTracks,
   pgpx->SaveFile(fns);
   delete pgpx;
 
-  AndroidExportSAF(parent, suggestedName + ".gpx");
+  androidExportGPX(g_gpx_path, _("Export GPX Track file"), fns);
   return true;
 #endif
 
@@ -2599,7 +2599,7 @@ bool ExportGPXWaypoints(wxWindow *parent, RoutePointList *pRoutePoints,
   pgpx->SaveFile(fns);
   delete pgpx;
 
-  AndroidExportSAF(parent, suggestedName + ".gpx");
+  androidExportGPX(g_gpx_path, _("Export GPX Waypoint file"), fns);
   return true;
 #endif
 

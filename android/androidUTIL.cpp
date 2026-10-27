@@ -2141,22 +2141,6 @@ bool AndroidDoSAFPermissions() {
   */
 }
 
-void AndroidExportSAF(wxWindow *parent, wxString export_file_name) {
-  if (!androidCheckSAFPermission("primary:Documents")) {
-    AndroidDoSAFPermissions();
-    return;
-  }
-
-  // Permission known OK, so...
-  // Kick off the Android file chooser activity
-  // Target export file has been already relocated to Android cache directory
-  // SAF dir chooser dialog result callback copies to selected export location
-  wxString path;
-  int response =
-      g_Platform->DoFileSelectorDialog(parent, &path, _("Export GPX file"),
-                                       g_gpx_path, export_file_name, "*.gpx");
-}
-
 bool androidInstallPlaystoreHelp() {
   qDebug() << "androidInstallPlaystoreHelp";
 
