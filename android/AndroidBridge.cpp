@@ -298,15 +298,11 @@ extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
     return;
   }
 
-  const char* utf = env->GetStringUTFChars(payload, nullptr);
-  if (!utf) {
-    qDebug() << "JNI EVENT ERROR: GetStringUTFChars failed";
-    return;
-  }
+  // Ensure UTF-8 characters convert correctly from JString to std::string
+  QString qjson = QAndroidJniObject(payload).toString();
+  QByteArray utf8 = qjson.toUtf8();
 
-  std::string jsonText(utf);
-  env->ReleaseStringUTFChars(payload, utf);
-  // qDebug() << "JNI EVENT RX:" << QString::fromStdString(jsonText);
+  std::string jsonText(utf8.constData(), static_cast<size_t>(utf8.size()));
 
   wxThreadEvent* event = new wxThreadEvent(wxEVT_ANDROID_JSON);
 

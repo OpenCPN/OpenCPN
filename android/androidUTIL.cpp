@@ -464,7 +464,10 @@ void androidUtilHandler::handle_N0183_MSG(AndroidNMEAEvent &event) {
   }
 }
 void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
-  std::string jsonText = event.GetString().ToStdString();
+  // Ensure UTF-8 characters convert correctly from wxString to std::string
+  wxString wxJson = event.GetString();
+  wxScopedCharBuffer utf8 = wxJson.utf8_str();
+  std::string jsonText(utf8.data(), static_cast<size_t>(utf8.length()));
 
   try {
     nlohmann::json msg = nlohmann::json::parse(jsonText);
