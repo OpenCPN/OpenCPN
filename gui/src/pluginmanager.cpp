@@ -2246,7 +2246,9 @@ CatalogMgrPanel::CatalogMgrPanel(wxWindow* parent)
     m_updateButton =
         new wxButton(this, wxID_ANY, _("Update Plugin Catalog: master"),
                      wxDefaultPosition, wxDefaultSize, 0);
-    itemStaticBoxSizer4->Add(m_updateButton, 0, wxALIGN_LEFT);
+    itemStaticBoxSizer4->AddSpacer(GetCharWidth());
+    itemStaticBoxSizer4->Add(m_updateButton, 0, wxALIGN_LEFT | wxEXPAND);
+    itemStaticBoxSizer4->AddSpacer(GetCharWidth());
     m_updateButton->Bind(wxEVT_COMMAND_BUTTON_CLICKED,
                          &CatalogMgrPanel::OnUpdateButton, this);
     SetUpdateButtonLabel();
