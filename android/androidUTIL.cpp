@@ -1115,7 +1115,7 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
     case ACTION_COLORDIALOG_END:  //  Handle polling of android Dialog
     {
       wxString result = AndroidBridge::GetInstance().Call(
-          MakeCommand(0, "COLORPICKER_RESULT_CHECK"));
+          MakeCommand0(0, "COLORPICKER_RESULT_CHECK"));
 
       std::string sresult = result.ToStdString();
       qDebug() << "COLORPICKER_RESULT_CHECK returned " << sresult.c_str();
@@ -1133,7 +1133,7 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
                                 //  end
     {
       wxString result = AndroidBridge::GetInstance().Call(
-          MakeCommand(0, "HTTP_POST_ASYNC_RESULT_CHECK"));
+          MakeCommand0(0, "HTTP_POST_ASYNC_RESULT_CHECK"));
 
       std::string sresult = result.ToStdString();
       qDebug() << "HTTP_POST_ASYNC_RESULT_CHECK returned " << sresult.c_str();
@@ -1147,7 +1147,7 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
     case ACTION_MIGRATE_SAF_PERMISSION_END: {
       qDebug() << "SAF permission chooser poll";
       wxString result = AndroidBridge::GetInstance().Call(
-          MakeCommand(0, "IS_MIGRATE_SAF_PERM_END"));
+          MakeCommand0(0, "IS_MIGRATE_SAF_PERM_END"));
       // The string coming back will be one of:
       //  "no"   ......Intent not done yet.
       //  "cancel:"   .. user cancelled intent.
@@ -1207,7 +1207,7 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
       //  From this point on, the Qt native side is NOT safe to use.
       //   and will be terminated by Java.
       qDebug() << "######## Calling FINISH_APP";
-      AndroidBridge::GetInstance().SendJson(MakeCommand(0, "FINISH_APP"));
+      AndroidBridge::GetInstance().SendJson(MakeCommand0(0, "FINISH_APP"));
       qDebug() << "######## FINISH_APP returned";
       break;
 
@@ -1252,7 +1252,7 @@ bool androidUtilInit(void) {
   s_androidMemUsed = 50;
 
   wxString dirs =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_SYSTEM_DIRS"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_SYSTEM_DIRS"));
 
   qDebug() << "dirs: " << dirs.mb_str();
 
@@ -1335,7 +1335,7 @@ JNIEnv *getEnv() {
 }
 
 void notifyQtReady() {
-  AndroidBridge::GetInstance().Call(MakeCommand(0, "NOTIFY_QT_READY"));
+  AndroidBridge::GetInstance().Call(MakeCommand0(0, "NOTIFY_QT_READY"));
 }
 
 void PrepareImportAndroid(bool isLayer, bool isPersistent) {
@@ -1346,7 +1346,7 @@ void PrepareImportAndroid(bool isLayer, bool isPersistent) {
 
 wxString androidGetIpV4Address(void) {
   wxString ipa =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_IPV4_ADDRESS"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_IPV4_ADDRESS"));
   return ipa;
 }
 
@@ -1660,7 +1660,7 @@ void androidOnDestroy() {
 
 void androidSetGuiScaleFactor(double scale) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SET_GUI_SCALE_FACTOR", "scale", scale));
+      MakeCommand1(0, "SET_GUI_SCALE_FACTOR", "scale", scale));
 }
 
 extern "C" {
@@ -1768,19 +1768,20 @@ void setDownloadStatus(int status, std::string url) {
 }
 
 wxString androidGetAndroidSystemLocale() {
-  return AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_LOCALE_STRING"));
+  return AndroidBridge::GetInstance().Call(
+      MakeCommand0(0, "GET_LOCALE_STRING"));
 }
 
 bool androidGetFullscreen() {
   wxString result =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_FULL_SCREEN"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_FULL_SCREEN"));
 
   return result == _T("YES");
 }
 
 bool androidSetFullscreen(bool bFull) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SET_FULL_SCREEN", "parameter", (int)bFull));
+      MakeCommand1(0, "SET_FULL_SCREEN", "parameter", (int)bFull));
 
   return true;
 }
@@ -1801,7 +1802,7 @@ void androidRestoreFullScreen() {
 
 int androidGetScreenOrientation() {
   wxString s = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "GET_SCREEN_ORIENTATION"));
+      MakeCommand0(0, "GET_SCREEN_ORIENTATION"));
   long result = -1;
   s.ToLong(&result);
   return result;
@@ -1810,11 +1811,11 @@ int androidGetScreenOrientation() {
 void androidLaunchHelpView() {
   qDebug() << "androidLaunchHelpView ";
   wxString val =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "IS_HELP_AVAIL"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "IS_HELP_AVAIL"));
 
   if (val.IsSameAs(_T("YES"))) {
     wxString result =
-        AndroidBridge::GetInstance().Call(MakeCommand(0, "LAUNCH_HELPBOOK"));
+        AndroidBridge::GetInstance().Call(MakeCommand0(0, "LAUNCH_HELPBOOK"));
 
   } else {
     wxString msg =
@@ -1828,7 +1829,7 @@ void androidLaunchHelpView() {
 void androidLaunchBrowser(wxString URL) {
   qDebug() << "androidLaunchBrowser";
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "LAUNCH_WEB_VIEW", "sparameter", URL));
+      MakeCommand1(0, "LAUNCH_WEB_VIEW", "sparameter", URL));
 }
 
 void androidDisplayTimedToast(wxString message, int timeMillisec) {
@@ -1837,20 +1838,20 @@ void androidDisplayTimedToast(wxString message, int timeMillisec) {
 
 void androidCancelTimedToast() {
   wxString result =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "CANCEL_TIMED_TOAST"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "CANCEL_TIMED_TOAST"));
 }
 
 void androidDisplayToast(wxString message) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SHOW_TOAST", "sparameter", message));
+      MakeCommand1(0, "SHOW_TOAST", "sparameter", message));
 }
 
 void androidEnableRotation(void) {
-  AndroidBridge::GetInstance().Call(MakeCommand(0, "ENABLE_ROTATION"));
+  AndroidBridge::GetInstance().Call(MakeCommand0(0, "ENABLE_ROTATION"));
 }
 
 void androidDisableRotation(void) {
-  AndroidBridge::GetInstance().Call(MakeCommand(0, "DISABLE_ROTATION"));
+  AndroidBridge::GetInstance().Call(MakeCommand0(0, "DISABLE_ROTATION"));
 }
 
 bool androidShowDisclaimer(wxString title, wxString msg) {
@@ -1948,7 +1949,8 @@ bool androidShowSimpleOKDialog(std::string title, std::string msg) {
   state.status.store(false);
 
   wxString jni_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, "DO_SIMPLE_OK_DIALOG", "title", title, "message", msg));
+      MakeCommand2(seq, "DO_SIMPLE_OK_DIALOG", "title", wxString(title.c_str()),
+                   "message", wxString(msg.c_str())));
   if (!jni_result.StartsWith("OK")) return false;  // Java Error
 
   // Set up the async results polling
@@ -2028,8 +2030,10 @@ bool androidShowSimpleYesNoDialog(std::string title, std::string msg) {
   state.result.clear();
   state.status.store(false);
 
-  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
-      seq, "DO_SIMPLE_YESNO_DIALOG", "title", title, "message", msg));
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand2(seq, "DO_SIMPLE_YESNO_DIALOG", "title",
+                   wxString(title.c_str()), "message", wxString(msg.c_str())));
+
   if (!jni_result.StartsWith("OK")) return false;  // Java Error
 
   // Set up the async results polling
@@ -2145,7 +2149,7 @@ bool androidInstallPlaystoreHelp() {
   qDebug() << "androidInstallPlaystoreHelp";
 
   wxString jni_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "INSTALL_PLAYSTORE_HELP"));
+      MakeCommand0(0, "INSTALL_PLAYSTORE_HELP"));
 
   return jni_result.StartsWith("OK");
 }
@@ -2154,7 +2158,7 @@ int androidGetTZOffsetMins() {
   // Get the TZ offset (from UTC) of the local machine, in minutes.  Includes
   // DST, if applicable
   wxString result =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_TZ_OFFSET"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_TZ_OFFSET"));
 
   qDebug() << "androidGetTZOffsetMins result: " << result.mb_str();
   long value = 0;
@@ -2167,7 +2171,7 @@ extern PlatSpec android_plat_spc;
 wxString androidGetDeviceInfo() {
   if (!g_deviceInfo.Length()) {
     g_deviceInfo =
-        AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DEVICE_INFO"));
+        AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_DEVICE_INFO"));
   }
 
   wxStringTokenizer tkz(g_deviceInfo, _T("\n"));
@@ -2305,23 +2309,25 @@ wxString androidGetExtStorageDir()  // Used for Chart storage, typically
 
 extern void androidSetRouteAnnunciator(bool active) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SET_ROUTE_ACTIVE", "parameter", (int)active));
+      MakeCommand1(0, "SET_ROUTE_ACTIVE", "parameter", (int)active));
 }
 
 extern void androidSetFollowTool(int state, bool forceUpdate) {
+  qDebug() << "androidSetFollowTool " << state;
   if ((g_follow_state != state) || forceUpdate)
     AndroidBridge::GetInstance().Call(
-        MakeCommand(0, "SET_FOLLOW_ICON_STATE", "icon_state", state));
+        MakeCommand1(0, "SET_FOLLOW_ICON_STATE", "icon_state", state));
 
   g_follow_state = state;
 }
 
 extern void androidSetTrackTool(bool bactive) {
+  qDebug() << "androidSetTrackTool " << bactive;
   if (g_track_active != bactive) {
     int val = 0;
     if (bactive) val = 1;
     AndroidBridge::GetInstance().Call(
-        MakeCommand(0, "SET_TRACKING_ICON_STATE", "icon_state", val));
+        MakeCommand1(0, "SET_TRACKING_ICON_STATE", "icon_state", val));
   }
 
   g_track_active = bactive;
@@ -2348,7 +2354,7 @@ void androidSetChartTypeMaskSel(int mask, wxString &indicator) {
 
 void androidEnableBackButton(bool benable) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "ENABLE_BACK_BUTTON", "parameter", (int)benable));
+      MakeCommand1(0, "ENABLE_BACK_BUTTON", "parameter", (int)benable));
   g_backEnabled = benable;
 }
 
@@ -2358,7 +2364,7 @@ void androidEnableBackButtonCheck(bool benable) {
 
 void androidEnableOptionItems(bool benable) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "ENABLE_ACTIONBAR", "parameter", (int)benable));
+      MakeCommand1(0, "ENABLE_ACTIONBAR", "parameter", (int)benable));
 }
 
 void androidLastCall(void) {
@@ -2366,7 +2372,7 @@ void androidLastCall(void) {
   DoImportGPX();
 
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "LAST_CALL_INIT", "parameter", 0));
+      MakeCommand1(0, "LAST_CALL_INIT", "parameter", 0));
 }
 
 bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
@@ -2380,7 +2386,7 @@ bool androidGetMemoryStatus(int *mem_total, int *mem_used) {
 double GetAndroidDisplaySize() {
   double ret = 71.;  // sane default
   wxString return_string =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DISPLAY_METRICS"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_DISPLAY_METRICS"));
 
   //  Return string may have commas instead of periods, if using Euro locale
   //  We just fix it here...
@@ -2519,7 +2525,7 @@ wxSize getAndroidDisplayDimensions(void) {
   wxSize sz_ret = ::wxGetDisplaySize();  // default, probably reasonable, but
                                          // maybe not accurate
   wxString return_string =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_DISPLAY_METRICS"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_DISPLAY_METRICS"));
 
   wxStringTokenizer tk(return_string, _T(";"));
   if (tk.HasMoreTokens()) {
@@ -2622,7 +2628,7 @@ void androidShowBusyIcon() {
   if (b_androidBusyShown) return;
   qDebug() << "ShowBusy";
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SHOW_BUSY_ICON", "enable", TRUE));
+      MakeCommand1(0, "SHOW_BUSY_ICON", "enable", TRUE));
   b_androidBusyShown = true;
 }
 
@@ -2630,13 +2636,13 @@ void androidHideBusyIcon() {
   if (!b_androidBusyShown) return;
   qDebug() << "HideBusy";
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SHOW_BUSY_ICON", "enable", FALSE));
+      MakeCommand1(0, "SHOW_BUSY_ICON", "enable", FALSE));
   b_androidBusyShown = false;
 }
 
 int androidGetVersionCode() {
   wxString return_string =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_VERSION_CODE"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_VERSION_CODE"));
 
   long rv = 0;
   return_string.ToLong(&rv);
@@ -2645,7 +2651,7 @@ int androidGetVersionCode() {
 
 wxString androidGetVersionName() {
   wxString return_string =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_VERSION_NAME"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_VERSION_NAME"));
 
   return return_string;
 }
@@ -2738,6 +2744,8 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
   // If $ARCH is ARMHF, we cannot reliably use "long" over the JNI bridge
   // So use "int", and live with it until 2038 rolls around.
   int epoch_seconds = (int)t.GetTicks();
+  wxString seconds;
+  seconds.Printf("%d", epoch_seconds);
 
   wxString format = options.format_string;
   wxString formattedDate;
@@ -2747,11 +2755,10 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
     wxString token = tk.GetNextToken();
     if (token.Length()) {
       token.Trim();
-      std::string sformat = "$" + token.ToStdString();
+      wxString sformat = "$" + token;
 
-      wxString partial_result = AndroidBridge::GetInstance().Call(
-          MakeCommand(0, "GET_LOCALIZED_DATE_TIME", "format", sformat, "epoch",
-                      epoch_seconds));
+      wxString partial_result = AndroidBridge::GetInstance().Call(MakeCommand2(
+          0, "GET_LOCALIZED_DATE_TIME", "format", sformat, "epoch", seconds));
 
       if (partial_result.Length()) {
         if (!formattedDate.IsEmpty()) formattedDate += "  ";
@@ -2769,13 +2776,13 @@ wxString androidGetLocalizedDateTime(const DateTimeFormatOptions &options,
 
 wxString androidGPSService(int parm) {
   wxString query_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "QUERY_GPS_SERVICE", "query_code", parm));
+      MakeCommand1(0, "QUERY_GPS_SERVICE", "query_code", parm));
   return query_result;
 }
 
 bool androidDeviceHasBlueTooth() {
-  wxString query =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "DEVICE_HAS_BLUETOOTH"));
+  wxString query = AndroidBridge::GetInstance().Call(
+      MakeCommand0(0, "DEVICE_HAS_BLUETOOTH"));
   bool result = query.Upper().IsSameAs(_T("YES"));
 
   if (result) {
@@ -2791,13 +2798,13 @@ bool androidDeviceHasBlueTooth() {
 
 bool androidStartBluetoothScan() {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "START_BT_SCAN", "parameter", 0));
+      MakeCommand1(0, "START_BT_SCAN", "parameter", 0));
   return true;
 }
 
 bool androidStopBluetoothScan() {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "STOP_BT_SCAN", "parameter", 0));
+      MakeCommand1(0, "STOP_BT_SCAN", "parameter", 0));
   return true;
 }
 
@@ -2809,7 +2816,7 @@ bool androidStartBT(wxEvtHandler *consumer, wxString mac_address) {
     return false;
 
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "START_BT_SERVICE", "sparameter", mac_address));
+      MakeCommand1(0, "START_BT_SERVICE", "sparameter", mac_address));
 
   return true;
 }
@@ -2820,7 +2827,7 @@ bool androidStopBT() {
   s_pAndroidBTNMEAMessageConsumer = NULL;
 
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "STOP_BT_SERVICE", "parameter", 0));
+      MakeCommand1(0, "STOP_BT_SERVICE", "parameter", 0));
   return true;
 }
 
@@ -2828,7 +2835,7 @@ wxArrayString androidGetBluetoothScanResults() {
   wxArrayString ret_array;
 
   wxString result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "GET_BT_SCAN_RESULT", "parameter", 0));
+      MakeCommand1(0, "GET_BT_SCAN_RESULT", "parameter", 0));
 
   wxStringTokenizer tk(result, _T(";"));
   while (tk.HasMoreTokens()) {
@@ -2843,13 +2850,13 @@ wxArrayString androidGetBluetoothScanResults() {
 
 bool androidSendBTMessage(wxString &payload) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SEND_BT_MESSAGE", "sparameter", payload));
+      MakeCommand1(0, "SEND_BT_MESSAGE", "sparameter", payload));
   return true;
 }
 
 bool androidCheckOnline() {
   wxString val =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "IS_NET_AVAIL"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "IS_NET_AVAIL"));
   return val.IsSameAs(_T("YES"));
 }
 
@@ -2857,7 +2864,7 @@ wxArrayString *androidGetSerialPortsArray(void) {
   wxArrayString *pret_array = new wxArrayString;
 
   wxString result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SCAN_SERIAL_PORTS", "parameter", 0));
+      MakeCommand1(0, "SCAN_SERIAL_PORTS", "parameter", 0));
 
   wxStringTokenizer tk(result, _T(";"));
   while (tk.HasMoreTokens()) {
@@ -2869,7 +2876,7 @@ wxArrayString *androidGetSerialPortsArray(void) {
 
 bool androidStartUSBSerial(wxString &portname, wxString baudRate,
                            SendMsgFunc send_msg_func) {
-  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand2(
       0, "START_SERIAL_PORT", "portname", portname, "baudrate", baudRate));
 
   s_send_msg_func = send_msg_func;
@@ -2886,14 +2893,14 @@ bool androidStopUSBSerial(wxString &portname) {
   //  Dunno why, difficult to debug.
   if (!b_inCloseWindow) {
     AndroidBridge::GetInstance().Call(
-        MakeCommand(0, "STOP_SERIAL_PORT", "sparameter", portname));
+        MakeCommand1(0, "STOP_SERIAL_PORT", "sparameter", portname));
   }
 
   return true;
 }
 
 bool androidWriteSerial(wxString &portname, wxString &message) {
-  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand2(
       0, "WRITE_SERIAL_PORT", "portname", portname, "message", message));
 
   return true;
@@ -3085,7 +3092,7 @@ wxString androidFileDomainChooser(bool b_import) {
   state.status.store(false);
 
   wxString jni_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, "FILE_DOMAIN_CHOOSER", "IO_mode", b_import));
+      MakeCommand1(seq, "FILE_DOMAIN_CHOOSER", "IO_mode", b_import));
   if (!jni_result.StartsWith("OK")) return "CANCEL";  // Java Error
 
   auto start = std::chrono::steady_clock::now();
@@ -3165,8 +3172,9 @@ int androidPrivateFileSelect_callback(int seq, const std::string msg_text) {
 int androidFileChooser(wxString *result, const wxString &initDir,
                        const wxString &title, const wxString &suggestion,
                        const wxString &wildcard, bool dirOnly, bool addFile) {
+  qDebug() << "androidFileChooser()";
   std::string dialog_mode = "PRIVATE_DIR_CHOOSER_ASYNC";
-  std::string add_mode = "false";
+  wxString add_mode = "false";
   if (!dirOnly) {
     dialog_mode = "PRIVATE_FILE_CHOOSER_ASYNC";
     add_mode = "false";
@@ -3186,8 +3194,9 @@ int androidFileChooser(wxString *result, const wxString &initDir,
   state.status.store(false);
 
   wxString jni_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, dialog_mode, "initialDir", initDir.ToStdString(),
-                  "title", title.ToStdString(), "addFile", add_mode));
+      MakeCommand3(seq, dialog_mode, "initialDir", initDir, "title", title,
+                   "addFile", add_mode));
+
   if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
 
   auto start = std::chrono::steady_clock::now();
@@ -3242,9 +3251,9 @@ int androidFileChooserPrivate(wxString &result_file, const wxString &initDir,
   state.status.store(false);
 
   wxString jni_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, "PRIVATE_FILE_CHOOSER_ASYNC", "initialDir",
-                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
-                  "title", title.ToStdString(), "addFile", "false"));
+      MakeCommand3(seq, "PRIVATE_FILE_CHOOSER_ASYNC", "initialDir",
+                   "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                   "title", title, "addFile", wxString("false")));
   if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
 
   auto start = std::chrono::steady_clock::now();
@@ -3351,9 +3360,8 @@ int androidFileChooserSystem(wxString &result_file, const wxString &initDir,
   state.status.store(false);
 
   AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, "FILE_CHOOSER_SAF", "initialDir", "", "title",
-                  title.ToStdString(), "suggestion", suggestion.ToStdString(),
-                  "wildcard", wildcard.ToStdString()));
+      MakeCommand4(seq, "FILE_CHOOSER_SAF", "initialDir", wxString(""), "title",
+                   title, "suggestion", suggestion, "wildcard", wildcard));
 
   //  Wait for callback
   auto start = std::chrono::steady_clock::now();
@@ -3482,7 +3490,7 @@ int androidExportGPX(const wxString &initDir, const wxString &title,
 int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
                             wxString &fileGPX) {
   std::string dialog_mode = "PRIVATE_DIR_CHOOSER_ASYNC";
-  std::string add_mode = "true";
+  wxString add_mode = "true";
 
   // Prepare the callback redirector and add to map
   std::function<int(int, const std::string)> callback_func =
@@ -3502,9 +3510,9 @@ int androidExportGPXPrivate(const wxString &initDir, const wxString &title,
   title_plus += fn.GetFullName();
 
   wxString jni_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, dialog_mode, "initialDir",
-                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
-                  "title", title_plus.ToStdString(), "addFile", add_mode));
+      MakeCommand3(seq, dialog_mode, "initialDir",
+                   "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                   "title", title_plus, "addFile", add_mode));
   if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
 
   auto start = std::chrono::steady_clock::now();
@@ -3572,9 +3580,9 @@ int androidExportGPXSystem(const wxString &initDir, const wxString &title,
 
   wxFileName fn(fileGPX);
 
-  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
-      seq, "FILE_SAVE_AS_SAF", "initialDir", initDir.ToStdString(), "title",
-      title.ToStdString(), "suggestion", fn.GetFullName().ToStdString()));
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand3(seq, "FILE_SAVE_AS_SAF", "initialDir", initDir, "title",
+                   title, "suggestion", fn.GetFullName()));
   if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
 
   //  No need to spin waiting on callback.
@@ -3653,9 +3661,9 @@ int androidImportGPXPrivate(const wxString &initDir, const wxString &title,
   state.status.store(false);
 
   wxString jni_result = AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, "PRIVATE_FILE_CHOOSER_ASYNC", "initialDir",
-                  "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
-                  "title", title.ToStdString(), "addFile", "false"));
+      MakeCommand3(seq, "PRIVATE_FILE_CHOOSER_ASYNC", "initialDir",
+                   "/storage/emulated/0/android/data/org.opencpn.opencpn/files",
+                   "title", title, "addFile", wxString("false")));
   if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
 
   auto start = std::chrono::steady_clock::now();
@@ -3755,10 +3763,9 @@ int androidImportGPXSystem(const wxString &initDir, const wxString &title,
   state.result.clear();
   state.status.store(false);
 
-  wxString jni_result = AndroidBridge::GetInstance().Call(MakeCommand(
-      seq, "FILE_CHOOSER_SAF", "initialDir", initDir.ToStdString(), "title",
-      title.ToStdString(), "suggestion", suggestion.ToStdString(), "wildcard",
-      wildcard.ToStdString()));
+  wxString jni_result = AndroidBridge::GetInstance().Call(
+      MakeCommand4(seq, "FILE_CHOOSER_SAF", "initialDir", initDir, "title",
+                   title, "suggestion", suggestion, "wildcard", wildcard));
 
   if (!jni_result.StartsWith("OK")) return wxID_CANCEL;  // Java Error
 
@@ -3847,12 +3854,12 @@ int androidImportGPXSystem_callback(int seq, const std::string msg_text) {
 
 bool ValidateSAFPermissions(int seq) {
   wxString result = AndroidBridge::GetInstance().Call(
-      MakeCommand(seq, "ENSURE_TREE_ACCESS", "treeId", "Documents"));
+      MakeCommand1(seq, "ENSURE_TREE_ACCESS", "treeId", "Documents"));
   return (result.IsSameAs("NOP"));
 }
 
 bool InvokeJNIPreferences(wxString &initial_settings) {
-  wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+  wxString result = AndroidBridge::GetInstance().Call(MakeCommand1(
       0, "DO_ANDROID_SETTINGS", "initial_settings", initial_settings));
   return true;
 }
@@ -4452,8 +4459,8 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
     wxString stimeout;
     stimeout.Printf(_T("%d"), timeoutMsec);
     wxString result = AndroidBridge::GetInstance().Call(
-        MakeCommand(0, "HTTP_POST_ASYNC", "url", url, "parms", parms,
-                    "stimeout", stimeout));
+        MakeCommand3(0, "HTTP_POST_ASYNC", "url", url, "parms", parms,
+                     "stimeout", stimeout));
 
     if (result == _T("OK")) {
       qDebug() << "doHttpPostAsync ResultOK, starting spin loop";
@@ -4485,14 +4492,21 @@ wxString doAndroidPOST(const wxString &url, wxString &parms, int timeoutMsec) {
 
 int validateAndroidWriteLocation(const wxString &destination) {
   // validate the destination, as it might be on SDCard
-  wxString val_result = AndroidBridge::GetInstance().Call(MakeCommand(
-      0, "VALIDATE_WRITE_LOCATION", "destination", destination, "spare", "",
-      "action", OCPN_ACTION_DOWNLOAD_VALID, "parm", 0));
+  /*
+   * TODO Refactor this
+   */
+  /*
+    wxString val_result = AndroidBridge::GetInstance().Call(MakeCommand4(
+        0, "VALIDATE_WRITE_LOCATION",
+        "destination", destination,
+        "spare", "",
+        "action", OCPN_ACTION_DOWNLOAD_VALID, "parm", 0));
 
-  if (val_result.IsSameAs(_T("Pending")))
-    return 0;  //  SAF Dialog is going to run
-  else
-    return 1;  // All well.
+    if (val_result.IsSameAs(_T("Pending")))
+      return 0;  //  SAF Dialog is going to run
+    else
+  */
+  return 1;  // All well.
 }
 
 int startAndroidFileDownload(const wxString &url, const wxString &destination,
@@ -4504,7 +4518,7 @@ int startAndroidFileDownload(const wxString &url, const wxString &destination,
     s_download_evHandler = evh;
     s_download_destination = destination;
 
-    wxString result = AndroidBridge::GetInstance().Call(MakeCommand(
+    wxString result = AndroidBridge::GetInstance().Call(MakeCommand2(
         0, "DOWNLOAD_FILE", "in_url", url, "out_file", destination));
 
     androidShowBusyIcon();
@@ -4533,7 +4547,7 @@ int queryAndroidFileDownload(long dl_ID, wxString *result) {
   //    qDebug() << dl_ID;
 
   wxString stat = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "GET_DOWNLOAD_STATUS", "parameter", (int)dl_ID));
+      MakeCommand1(0, "GET_DOWNLOAD_STATUS", "parameter", (int)dl_ID));
   if (result) *result = stat;
 
   //    wxLogMessage( _T("queryAndroidFileDownload: ") + stat);
@@ -4556,7 +4570,7 @@ void finishAndroidFileDownload(void) {
 
 void cancelAndroidFileDownload(long dl_ID) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "CANCEL_DOWNLOAD", "parameter", (int)dl_ID));
+      MakeCommand1(0, "CANCEL_DOWNLOAD", "parameter", (int)dl_ID));
 }
 
 /*
@@ -4642,12 +4656,12 @@ void androidPlaySound(const wxString soundfile,
                       o_sound_private::AndroidSound *sound) {
   s_soundPlaying = sound;
   wxString result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "PLAY_SOUND", "filename", soundfile));
+      MakeCommand1(0, "PLAY_SOUND", "filename", soundfile));
 }
 
 wxString androidGetSupplementalLicense(void) {
   wxString result =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_MAPI_LICENSE"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_MAPI_LICENSE"));
 
   result += AndroidSuppLicense;
 
@@ -4661,7 +4675,7 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
     return result;
 
   wxString ir = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "GET_FILE_LIST", "directory", dir, "filespec", filespec));
+      MakeCommand2(0, "GET_FILE_LIST", "directory", dir, "filespec", filespec));
 
   wxStringTokenizer tk(ir, _T(";"));
   while (tk.HasMoreTokens()) {
@@ -4673,7 +4687,7 @@ wxArrayString androidTraverseDir(wxString dir, wxString filespec) {
 
 void androidEnableOptionsMenu(bool bEnable) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "ENABLE_OPTIONS_MENU", "parameter", (int)bEnable));
+      MakeCommand1(0, "ENABLE_OPTIONS_MENU", "parameter", (int)bEnable));
 }
 
 //    Android specific style sheet management
@@ -5216,7 +5230,7 @@ unsigned int androidColorPicker(unsigned int initialColor) {
     g_androidUtilHandler->m_poll_done = false;
 
     wxString val = AndroidBridge::GetInstance().Call(
-        MakeCommand(0, "DO_COLOR_PICKER", "parameter", (int)initialColor));
+        MakeCommand1(0, "DO_COLOR_PICKER", "parameter", (int)initialColor));
 
     if (val == _T("OK")) {
       // qDebug() << "ResultOK, starting spin loop";
@@ -5253,14 +5267,14 @@ unsigned int androidColorPicker(unsigned int initialColor) {
 bool AndroidSecureCopyFile(wxString in, wxString out) {
   bool bret = true;
   wxString result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
+      MakeCommand2(0, "SECURE_COPY_FILE", "in_file", in, "out_file", out));
 
   return result.Contains("OK");
 }
 
 void AndroidRemoveSystemFile(wxString file) {
   AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "REMOVE_SYSTEM_FILE", "sparameter", file));
+      MakeCommand1(0, "REMOVE_SYSTEM_FILE", "sparameter", file));
 }
 
 void doAndroidPersistShutdownState() {
@@ -5690,7 +5704,7 @@ void MigrateAssistantDialog::CreateControls(void) {
 void MigrateAssistantDialog::OnMigrateCancelClick(wxCommandEvent &event) {
   m_statusTimer.Stop();
   wxString result =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "CANCEL_MIGRATION"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "CANCEL_MIGRATION"));
 
   EndModal(wxID_CANCEL);
 }
@@ -5722,7 +5736,7 @@ Example: /storage/emulated/0/Charts\n\n"));
       g_androidUtilHandler->m_migratePermissionSetDone = false;
 
       wxString activityResult =
-          AndroidBridge::GetInstance().Call(MakeCommand(0, "MIGRATE_SETUP"));
+          AndroidBridge::GetInstance().Call(MakeCommand0(0, "MIGRATE_SETUP"));
 
       if (activityResult == _T("OK")) {
         // qDebug() << "Migrate Result1 OK, enabling timer wait";
@@ -5748,8 +5762,8 @@ void MigrateAssistantDialog::OnMigrate1Click(wxCommandEvent &event) {
 
   wxString activityResult;
   wxString result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "MIGRATE_FOLDER", "source", m_migrateSourceFolder,
-                  "destination", m_migrateDestinationFolder));
+      MakeCommand2(0, "MIGRATE_FOLDER", "source", m_migrateSourceFolder,
+                   "destination", m_migrateDestinationFolder));
 
   m_Status = _("Migration started...");
   setStatus(m_Status);
@@ -5816,7 +5830,7 @@ void MigrateAssistantDialog::onTimerEvent(wxTimerEvent &event) {
   qDebug() << "Migration: onTimerEvent";
 
   wxString m_Status =
-      AndroidBridge::GetInstance().Call(MakeCommand(0, "GET_MIGRATE_STATUS"));
+      AndroidBridge::GetInstance().Call(MakeCommand0(0, "GET_MIGRATE_STATUS"));
 
   setStatus(m_Status);
 
@@ -6004,7 +6018,7 @@ void MigrateAssistantDialog::FinishMigration() {
 
   // Restart
   wxString result = AndroidBridge::GetInstance().Call(
-      MakeCommand(0, "RESTART_AFTER_MIGRATE"));
+      MakeCommand0(0, "RESTART_AFTER_MIGRATE"));
 }
 
 BEGIN_EVENT_TABLE(InProgressIndicator, wxGauge)

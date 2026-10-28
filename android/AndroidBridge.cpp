@@ -16,49 +16,61 @@ extern bool g_isTerminating;
 
 wxDEFINE_EVENT(wxEVT_ANDROID_JSON, wxThreadEvent);
 
+static std::string ToUtf8(const wxString& value) {
+  wxScopedCharBuffer utf8 = value.utf8_str();
+  if (!utf8) return {};
+  return std::string(utf8.data(), static_cast<size_t>(utf8.length()));
+}
+
 // Helpers to create JSON arguments cleanly
-nlohmann::json MakeCommand(int seq, const std::string& cmd) {
+nlohmann::json MakeCommand0(int seq, const std::string& cmd) {
   return {
       {"cmd", cmd},
       {"seq", seq},
   };
 }
 
-nlohmann::json MakeCommand(int seq, const std::string& cmd,
-                           const std::string& key1,
-                           const nlohmann::json& value1) {
+nlohmann::json MakeCommand1(int seq, const std::string& cmd,
+                            const std::string& key1,
+                            const nlohmann::json& value1) {
   return {{"cmd", cmd}, {"seq", seq}, {key1, value1}};
 }
 
-nlohmann::json MakeCommand(int seq, const std::string& cmd,
-                           const std::string& key1,
-                           const nlohmann::json& value1,
-                           const std::string& key2,
-                           const nlohmann::json& value2) {
-  return {{"cmd", cmd}, {"seq", seq}, {key1, value1}, {key2, value2}};
-}
-
-nlohmann::json MakeCommand(int seq, const std::string& cmd,
-                           const std::string& key1,
-                           const nlohmann::json& value1,
-                           const std::string& key2,
-                           const nlohmann::json& value2,
-                           const std::string& key3,
-                           const nlohmann::json& value3) {
+nlohmann::json MakeCommand2(int seq, const std::string& cmd,
+                            const std::string& key1,
+                            const nlohmann::json& value1,
+                            const std::string& key2,
+                            const nlohmann::json& value2) {
   return {
-      {"cmd", cmd},   {"seq", seq},   {key1, value1},
-      {key2, value2}, {key3, value3},
+      {"cmd", cmd},
+      {"seq", seq},
+      {key1, value1},
+      {key2, value2},
   };
 }
 
-nlohmann::json MakeCommand(
-    int seq, const std::string& cmd, const std::string& key1,
-    const nlohmann::json& value1, const std::string& key2,
-    const nlohmann::json& value2, const std::string& key3,
-    const nlohmann::json& value3, const std::string& key4,
-    const nlohmann::json& value4) {
-  return {{"cmd", cmd},   {"seq", seq},   {key1, value1},
-          {key2, value2}, {key3, value3}, {key4, value4}};
+// The following two methods may pass UTF-8 characters in parameter "value-n"
+//  Use special processing to ensure correct JSON contents.
+
+nlohmann::json MakeCommand3(int seq, const std::string& cmd,
+                            const std::string& key1, const wxString& value1,
+                            const std::string& key2, const wxString& value2,
+                            const std::string& key3, const wxString& value3) {
+  return {{"cmd", cmd},
+          {"seq", seq},
+          {key1, ToUtf8(value1)},
+          {key2, ToUtf8(value2)},
+          {key3, ToUtf8(value3)}};
+}
+
+nlohmann::json MakeCommand4(int seq, const std::string& cmd,
+                            const std::string& key1, const wxString& value1,
+                            const std::string& key2, const wxString& value2,
+                            const std::string& key3, const wxString& value3,
+                            const std::string& key4, const wxString& value4) {
+  return {{"cmd", cmd},           {"seq", seq},
+          {key1, ToUtf8(value1)}, {key2, ToUtf8(value2)},
+          {key3, ToUtf8(value3)}, {key4, ToUtf8(value4)}};
 }
 
 AndroidBridge* AndroidBridge::s_instance = nullptr;
@@ -190,7 +202,7 @@ nlohmann::json AndroidBridge::CallJson(const nlohmann::json& msg) {
     return nlohmann::json::parse(response);
 
   } catch (const std::exception& e) {
-    qDebug() << "JNI EXCEPTION:" << e.what();
+    qDebug() << "JNI EXCEPTIONA:" << e.what();
 
     return {{"status", "EXCEPTION"}, {"message", e.what()}};
   }
