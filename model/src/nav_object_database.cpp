@@ -1383,11 +1383,16 @@ bool NavObjectCollection1::IsOpenCPN() {
 
 bool NavObjectCollection1::SaveFile(const wxString filename) {
   wxString tmp_filename = filename + ".tmp";
-  if (wxFileExists(tmp_filename)) {
-    wxRemoveFile(tmp_filename);
+  wxScopedCharBuffer tmpPath = tmp_filename.utf8_str();
+  wxScopedCharBuffer destPath = filename.utf8_str();
+
+  if (!save_file(tmpPath.data(), "  ")) return false;
+
+  if (!wxRenameFile(tmpPath.data(), destPath.data(), false)) {
+    wxLogError("Failed to rename GPX file: %s", filename);
+    return false;
   }
-  save_file(tmp_filename.fn_str(), "  ");
-  wxRenameFile(tmp_filename.fn_str(), filename.fn_str(), true);
+
   return true;
 }
 
