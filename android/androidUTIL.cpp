@@ -1186,8 +1186,6 @@ void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
 
   g_GLOptions.m_bTextureCompression = 0;
   g_GLOptions.m_bTextureCompressionCaching = 0;
-
-  if (600 == stime++) androidTerminate();
 }
 
 void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
@@ -1832,18 +1830,13 @@ void androidLaunchBrowser(wxString URL) {
       MakeCommand1(0, "LAUNCH_WEB_VIEW", "sparameter", URL));
 }
 
-void androidDisplayTimedToast(wxString message, int timeMillisec) {
-  callActivityMethod_ssi("showTimedToast", message, timeMillisec);
-}
-
-void androidCancelTimedToast() {
-  wxString result =
-      AndroidBridge::GetInstance().Call(MakeCommand0(0, "CANCEL_TIMED_TOAST"));
-}
-
 void androidDisplayToast(wxString message) {
   AndroidBridge::GetInstance().Call(
       MakeCommand1(0, "SHOW_TOAST", "sparameter", message));
+}
+
+void androidTerminate() {
+  AndroidBridge::GetInstance().Call(MakeCommand0(0, "TERMINATE_APP"));
 }
 
 void androidEnableRotation(void) {

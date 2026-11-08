@@ -267,6 +267,8 @@ void ProcessSailTimer(double WindAngleMagnetic, double WindSpeedKnots);
 void setDownloadStatus(int status, std::string url);
 void androidPlaySound(const wxString soundfile, AndroidSound *sound);
 
+extern void androidTerminate();
+
 // SAF utilities
 bool ValidateSAFPermissions(int seq);
 
