@@ -8176,7 +8176,7 @@ msgstr "Route verwijderen"
 #: gui/src/route_gui.cpp:646
 #, c-format
 msgid "Are you sure you want to delete %d routes?"
-msgstr "Weet u zeker dat u deze route wilt verwijderen? %d"
+msgstr "Weet u zeker dat u deze %d route wilt verwijderen?"
 
 #: gui/src/route_gui.cpp:649
 msgid "Are you sure you want to delete this route?"

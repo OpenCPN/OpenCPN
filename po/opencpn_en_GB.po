@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: opencpn\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-22 15:26-0400\n"
-"PO-Revision-Date: 2026-09-24 18:08\n"
+"PO-Revision-Date: 2026-11-08 02:06\n"
 "Last-Translator: \n"
 "Language-Team: English, United Kingdom\n"
 "Language: en_GB\n"
@@ -4035,7 +4035,7 @@ msgstr "Plugin Catalogue Settings"
 
 #: gui/src/chartdbs.cpp:1131 gui/src/chartdbs.cpp:1906
 msgid "Processing charts"
-msgstr ""
+msgstr "Processing charts"
 
 #: gui/src/chartdbs.cpp:1592
 msgid " Name:  "
@@ -7679,7 +7679,7 @@ msgstr "Show Zoom buttons"
 
 #: gui/src/options.cpp:5690
 msgid "Use High Contrast Chart Colors"
-msgstr ""
+msgstr "Use High Contrast Chart Colours"
 
 #: gui/src/options.cpp:5694
 msgid "Use Inland ECDIS"
@@ -8808,19 +8808,19 @@ msgstr "<font size=-2>(Sector angles are True Bearings from Seaward)</font><br>"
 
 #: gui/src/safe_mode_gui.cpp:45
 msgid " The last opencpn run seems to have failed."
-msgstr ""
+msgstr " The last opencpn run seems to have failed."
 
 #: gui/src/safe_mode_gui.cpp:48
 msgid "Do you want to run in safe mode without plugins and other possibly problematic features?"
-msgstr ""
+msgstr "Do you want to run in safe mode without plugins and other possibly problematic features?"
 
 #: gui/src/safe_mode_gui.cpp:51
 msgid "You may consider visiting the OpenCPN-5.14.2 list of known issues"
-msgstr ""
+msgstr "You may consider visiting the OpenCPN-5.14.2 list of known issues"
 
 #: gui/src/safe_mode_gui.cpp:57
 msgid "list of known issues."
-msgstr ""
+msgstr "list of known issues."
 
 #: gui/src/safe_mode_gui.cpp:72
 msgid "Safe Restart"

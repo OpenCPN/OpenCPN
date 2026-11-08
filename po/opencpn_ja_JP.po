@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: opencpn\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-22 15:26-0400\n"
-"PO-Revision-Date: 2026-09-29 18:33\n"
+"PO-Revision-Date: 2026-10-18 19:23\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
 "Language: ja_JP\n"
@@ -2201,19 +2201,19 @@ msgstr "入力"
 
 #: model/src/conn_params.cpp:239 gui/src/user_colors_dlg.cpp:136
 msgid "Output"
-msgstr ""
+msgstr "出力"
 
 #: model/src/conn_params.cpp:241 gui/src/connections_dlg.cpp:403
 msgid "In/Out"
-msgstr ""
+msgstr "In/Out"
 
 #: model/src/conn_params.cpp:248
 msgid "Reject"
-msgstr ""
+msgstr "拒否"
 
 #: model/src/conn_params.cpp:250
 msgid "Accept"
-msgstr ""
+msgstr "許可"
 
 #: model/src/conn_params.cpp:253
 msgid "Drop"
@@ -2226,19 +2226,19 @@ msgstr "送信"
 
 #: model/src/conn_params.cpp:272
 msgid "In"
-msgstr ""
+msgstr "In"
 
 #: model/src/conn_params.cpp:277
 msgid "In: None"
-msgstr ""
+msgstr "In： None"
 
 #: model/src/conn_params.cpp:281
 msgid "Out"
-msgstr ""
+msgstr "Out"
 
 #: model/src/conn_params.cpp:287
 msgid ", Out: None"
-msgstr ""
+msgstr ", Out： None"
 
 #: model/src/datetime.cpp:117
 msgid "LOC"
@@ -2359,7 +2359,7 @@ msgid "\n"
 "This version is known to be unstable and will not be loaded.\n"
 "Please update this PlugIn using the PlugIn manager master catalog.\n"
 msgstr "\n"
-"プラグインの %s 、バージョン %i.%i が検出されました。\n"
+"プラグインの %s バージョン %i.%i が検出されました。\n"
 "このバージョンでは不安定であることが知られており、ロードされません 。 \n"
 " このプラグインをプラグインマネージャマスターカタログを使って更新してください。\n"
 
