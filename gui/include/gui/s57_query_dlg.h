@@ -81,6 +81,10 @@ public:
   wxSize m_createsize;
 
   wxButton* m_btnOK;
+  bool m_isDragging = false;
+  int m_dragStartY = 0;
+  int m_scrollStartY = 0;
+  int m_stepSize = 10;
 };
 
 /**

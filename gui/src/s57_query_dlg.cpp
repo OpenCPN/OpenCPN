@@ -193,9 +193,58 @@ void S57QueryDialog::OnKey(wxKeyEvent& ke) {
     ke.Skip();
 }
 
+#ifdef __ANDROID__
+#include "qdebug.h"
+#include "qscroller.h"
+#endif
+
 void S57QueryDialog::SetHTMLPage(wxString& page) {
   m_phtml->SetPage(page);
   SetColorScheme();
+
+#ifdef __ANDROID__
+
+  int x;
+  int y;
+  m_phtml->GetScrollPixelsPerUnit(&x, &y);
+  m_stepSize = y;
+
+  QScroller::ungrabGesture(m_phtml->GetHandle());
+
+  m_phtml->Bind(wxEVT_LEFT_DOWN, [&](wxMouseEvent& e) {
+    m_dragStartY = e.GetPosition().y;
+    m_scrollStartY = m_phtml->GetViewStart().y;
+    m_isDragging = false;
+    e.Skip();  // Allow link clicks to register initially
+  });
+
+  m_phtml->Bind(wxEVT_MOTION, [&](wxMouseEvent& e) {
+    // qDebug() << "MOTION";
+    if (e.Dragging() && e.LeftIsDown()) {
+      int deltaY = m_dragStartY - e.GetPosition().y;
+      if (abs(deltaY) > 0) {  // Touch deadzone
+        m_isDragging = true;
+        int scroll_y = m_scrollStartY + deltaY;
+        int scroll_y_lines = m_scrollStartY + (deltaY / m_stepSize);
+        // qDebug() << "Scroll: " << m_scrollStartY << deltaY << scroll_y <<
+        // scroll_y_lines;
+        m_phtml->Scroll(-1, scroll_y_lines);
+        Refresh(true);
+        return;  // Do not Skip(), prevents text selection
+      }
+    }
+    e.Skip();
+  });
+
+  m_phtml->Bind(wxEVT_LEFT_UP, [&](wxMouseEvent& e) {
+    if (m_isDragging) {
+      m_isDragging = false;
+      Layout();
+      return;  // Prevent accidental link click after a drag
+    }
+    e.Skip();
+  });
+#endif
 }
 
 void S57QueryDialog::OnSize(wxSizeEvent& event) {
