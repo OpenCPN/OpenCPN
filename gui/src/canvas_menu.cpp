@@ -292,7 +292,10 @@ void CanvasMenuHandler::CanvasPopupMenu(int x, int y, int seltype) {
 #else
   wxMenu *subMenuRedo = new wxMenu("Redo...Ctrl-Y");
 #endif
-  wxMenu *subMenuDebug = new wxMenu("");
+  wxMenu *subMenuDebug = nullptr;
+
+  int submenu_item_count = 1;  // default. could be more in future
+  bool enable_datamonitor = true;
 
   // For small devices (e.g. Android phone)...
   //  Only add Data Monitor  menu item if the device (gFrame) is
@@ -303,9 +306,19 @@ void CanvasMenuHandler::CanvasPopupMenu(int x, int y, int seltype) {
   int fheight;
   gFrame->GetTextExtent("W", &fwidth, &fheight, NULL, NULL, dFont);
   auto frame_size = gFrame->GetSize();
-  if ((frame_size.x > fwidth * 60) && (frame_size.y > fheight * 18))
+  if ((frame_size.x < fwidth * 60) || (frame_size.y < fheight * 18)) {
+    enable_datamonitor = false;
+    submenu_item_count--;
+  }
 #endif
-    MenuAppend1(subMenuDebug, ID_DGB_MENU_NMEA_WINDOW, _("Show Data Monitor"));
+
+  if (submenu_item_count) {
+    subMenuDebug = new wxMenu("");
+    if (enable_datamonitor)
+      MenuAppend1(subMenuDebug, ID_DGB_MENU_NMEA_WINDOW,
+                  _("Show Data Monitor"));
+    //  Add more items here, if available and enabled.
+  }
 
   wxMenu *menuFocus = contextMenu;  // This is the one that will be shown
 
@@ -707,10 +720,12 @@ void CanvasMenuHandler::CanvasPopupMenu(int x, int y, int seltype) {
       }
     }
     if (g_enable_root_menu_debug) {
-      wxMenuItem *subItemDebug =
-          contextMenu->AppendSubMenu(subMenuDebug, _("Debug"));
-      if (g_btouch) contextMenu->AppendSeparator();
-      SetMenuItemFont1(subItemDebug);
+      if (subMenuDebug) {  // any items been added?
+        wxMenuItem *subItemDebug =
+            contextMenu->AppendSubMenu(subMenuDebug, _("Debug"));
+        if (g_btouch) contextMenu->AppendSeparator();
+        SetMenuItemFont1(subItemDebug);
+      }
     }
 
     if (seltype & SELTYPE_ROUTESEGMENT &&
