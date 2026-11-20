@@ -2559,7 +2559,13 @@ void RouteManagerDialog::UpdateWptButtons() {
     }
   }
 
-  btnWptProperties->Enable(enablemultiple);
+#ifdef __ANDROID__
+  // Avoid fault on disabling widget which currently has focus
+  btnWptProperties->SetFocus();
+#else
+  btnWptProperties->Enable(enable1);
+#endif
+
   btnWptZoomto->Enable(enable1);
   btnWptDeleteAll->Enable(m_pWptListCtrl->GetItemCount() > 0);
   btnWptDelete->Enable(b_delete_enable && enablemultiple);
