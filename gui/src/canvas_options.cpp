@@ -419,6 +419,11 @@ void CanvasOptions::RefreshControlValues() {
   }
   m_pDispCat->SetSelection(nset);
 
+#ifdef __ANDROID__
+  // Ensure that one Checkbox retains focus
+  pCDOTides->SetFocus();
+#endif
+
   // If no ENCs are available in the current canvas group, then disable the ENC
   // related options.
   pCDOENCText->Enable(m_ENCAvail);
@@ -433,6 +438,10 @@ void CanvasOptions::RefreshControlValues() {
   pCBENCDataQuality->Enable(m_ENCAvail && (nset > 1));
   pCBENCAnchorDetails->Enable(m_ENCAvail && (nset > 1));
 
+  // All NAVAID text options are gated by global "Show Text"
+  pCBENCLightDesc->Enable(pCDOENCText->GetValue());
+  pCBENCBuoyLabels->Enable(pCDOENCText->GetValue());
+
   //  Many options are not valid if display category is "Base"
   if (nset == 0) {
     pCDOENCText->Disable();
@@ -442,13 +451,17 @@ void CanvasOptions::RefreshControlValues() {
     pCBENCLights->Disable();
     pCBENCVisibleSectors->Disable();
     pCBENCDataQuality->Disable();
+
+    pCDOENCText->SetValue(false);
+    pCBENCDepth->SetValue(false);
+    pCBENCLightDesc->SetValue(false);
+    pCBENCBuoyLabels->SetValue(false);
+    pCBENCLights->SetValue(false);
+    pCBENCVisibleSectors->SetValue(false);
+    pCBENCDataQuality->SetValue(false);
   }
 
   m_pDispCat->Enable(m_ENCAvail);
-
-  // All NAVAID text options are gated by global "Show Text"
-  pCBENCLightDesc->Enable(pCDOENCText->GetValue());
-  pCBENCBuoyLabels->Enable(pCDOENCText->GetValue());
 }
 
 void CanvasOptions::SetENCAvailable(bool avail) {
