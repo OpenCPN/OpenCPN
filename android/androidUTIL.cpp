@@ -2358,6 +2358,8 @@ void androidEnableBackButtonCheck(bool benable) {
 void androidEnableOptionItems(bool benable) {
   AndroidBridge::GetInstance().Call(
       MakeCommand1(0, "ENABLE_ACTIONBAR", "parameter", (int)benable));
+  AndroidBridge::GetInstance().Call(
+      MakeCommand1(0, "ENABLE_OPTIONS_MENU", "parameter", (int)benable));
 }
 
 void androidLastCall(void) {
