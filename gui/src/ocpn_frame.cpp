@@ -2193,17 +2193,11 @@ void MyFrame::ODoSetSize() {
   options_lastWindowPos = wxPoint(0, 0);
 
 #ifdef __ANDROID__
-  // If the options dialog is displayed, this will have the effect of
-  // raising the dialog above the main and canvas-GUI toolbars.
-  // If the dialog is not shown, no harm done
-
   if (!b_inCloseWindow) {
-    if (g_options) g_options->Raise();
-
     resizeAndroidPersistents();
   }
-
 #endif
+
   if (GetPrimaryCanvas() && GetPrimaryCanvas()->GetNotificationsList()) {
     GetPrimaryCanvas()->GetNotificationsList()->RecalculateSize();
   }
