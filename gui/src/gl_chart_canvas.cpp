@@ -3473,10 +3473,14 @@ void glChartCanvas::RenderCharts(ocpnDC &dc, const OCPNRegion &rect_region) {
                       ext.NLAT, ext.ELON, ext.NLAT, ext.WLON};
       chart_region = LLRegion(4, ll);
     }
-  } else
-    chart_region = vp.b_quilt
-                       ? m_pParentCanvas->m_pQuilt->GetFullQuiltRegion()
-                       : m_pParentCanvas->m_singleChart->GetValidRegion();
+  } else {
+    if (vp.b_quilt)
+      chart_region = m_pParentCanvas->m_pQuilt->GetFullQuiltRegion();
+    else {
+      if (m_pParentCanvas->m_singleChart)
+        chart_region = m_pParentCanvas->m_singleChart->GetValidRegion();
+    }
+  }
 
   bool world_view = false;
   for (OCPNRegionIterator upd(rect_region); upd.HaveRects(); upd.NextRect()) {
