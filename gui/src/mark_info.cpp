@@ -67,6 +67,7 @@
 #ifdef __ANDROID__
 #include "androidUTIL.h"
 #include <QtWidgets/QScroller>
+#include <QPushButton>
 #endif
 
 #define EXTENDED_PROP_PAGE 2  // Index of the extended properties page
@@ -181,7 +182,7 @@ BEGIN_EVENT_TABLE(MarkInfoDlg, DIALOG_PARENT)
 EVT_BUTTON(wxID_OK, MarkInfoDlg::OnMarkInfoOKClick)
 EVT_BUTTON(wxID_CANCEL, MarkInfoDlg::OnMarkInfoCancelClick)
 EVT_BUTTON(ID_BTN_DESC_BASIC, MarkInfoDlg::OnExtDescriptionClick)
-EVT_BUTTON(ID_DEFAULT, MarkInfoDlg::DefautlBtnClicked)
+EVT_BUTTON(ID_DEFAULT_BUTTON, MarkInfoDlg::DefautlBtnClicked)
 EVT_BUTTON(ID_BTN_SHOW_TIDES, MarkInfoDlg::ShowTidesBtnClicked)
 EVT_COMBOBOX(ID_BITMAPCOMBOCTRL, MarkInfoDlg::OnBitmapCombClick)
 EVT_CHECKBOX(ID_CHECKBOX_SCAMIN_VIS, MarkInfoDlg::OnSelectScaMinExt)
@@ -684,10 +685,15 @@ void MarkInfoDlg::Create() {
   bSizer1->Add(btnSizer, 0, wxEXPAND, 0);
 
   DefaultsBtn =
-      new wxBitmapButton(this, ID_DEFAULT, _img_MUI_settings_svg,
+      new wxBitmapButton(this, ID_DEFAULT_BUTTON, _img_MUI_settings_svg,
                          wxDefaultPosition, _img_MUI_settings_svg.GetSize(), 0);
   btnSizer->Add(DefaultsBtn, 0, wxALL | wxALIGN_LEFT | wxALIGN_BOTTOM, 5);
   btnSizer->Add(0, 0, 1, wxEXPAND);  // spacer
+
+#ifdef __ANDROID__
+  auto p = static_cast<QPushButton*>(DefaultsBtn->GetHandle());
+  if (p) p->setAutoDefault(false);
+#endif
 
   m_sdbSizerButtons = new wxStdDialogButtonSizer();
   m_buttonOkay = new wxButton(this, wxID_OK);
@@ -1299,6 +1305,7 @@ void MarkInfoDlg::OnCopyPasteLatLon(wxCommandEvent& event) {
 
 void MarkInfoDlg::DefautlBtnClicked(wxCommandEvent& event) {
   m_SaveDefaultDlg = new SaveDefaultsDialog(this);
+  qDebug() << "Bitmap Button Handle: " << DefaultsBtn->GetHandle();
   m_SaveDefaultDlg->Center();
   DimeControl(m_SaveDefaultDlg);
   int retcode = m_SaveDefaultDlg->ShowModal();

@@ -82,6 +82,7 @@ extern MarkInfoDlg* g_pMarkInfoDialog; /**< global instance */
 #define ID_RCLK_MENU_DELETE_LINK 7023
 #define ID_RCLK_MENU_EDIT_LINK 7024
 #define ID_RCLK_MENU_ADD_LINK 7025
+#define ID_DEFAULT_BUTTON 7026
 
 /*!
  * Control identifiers
