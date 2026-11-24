@@ -1305,7 +1305,6 @@ void MarkInfoDlg::OnCopyPasteLatLon(wxCommandEvent& event) {
 
 void MarkInfoDlg::DefautlBtnClicked(wxCommandEvent& event) {
   m_SaveDefaultDlg = new SaveDefaultsDialog(this);
-  qDebug() << "Bitmap Button Handle: " << DefaultsBtn->GetHandle();
   m_SaveDefaultDlg->Center();
   DimeControl(m_SaveDefaultDlg);
   int retcode = m_SaveDefaultDlg->ShowModal();
