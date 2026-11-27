@@ -32,10 +32,10 @@ if (FALSE) #(NOT EXISTS ${_master_base})
   )
 endif ()
 
-set(Qt_Base /home/dsr/Qt/5.15.16-android-arm64) #/home/dsr/Projects/qt5)
-set(_qtlibs  /home/dsr/Qt/5.15.16-android-arm64/lib) #home/dsr/Projects/qt5/build_arm64_26_16k/qtbase/lib)
-message(STATUS "Checking Qt Android library names")
+set(Qt_Base /home/dsr/Qt/5.15.16-android-arm64)
+set(_qtlibs "${Qt_Base}/lib")
 
+message(STATUS "Checking Qt Android library names")
 #------------------------------------------------------------------
 # Normalize Qt 5.15 Android library names.
 #
