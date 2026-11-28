@@ -1484,6 +1484,7 @@ TEST(Loopback, n2k) {
 #ifndef _WIN32
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -1530,6 +1531,10 @@ public:
       dst.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
       sendto(tx, d.data(), d.size(), 0, (const sockaddr*)&dst, sizeof dst);
       close(tx);
+      // Loopback delivery is not synchronous: wait until the datagram can be
+      // read, so the driver does not see an empty socket.
+      pollfd pfd{drv->GetSock()->GetSocket(), POLLIN, 0};
+      ASSERT_EQ(poll(&pfd, 1, 5000), 1);
       wxSocketEvent evt(DS_SOCKET_ID);
       evt.m_event = wxSOCKET_INPUT;
       evt.SetEventObject(drv->GetSock());
