@@ -22,6 +22,7 @@
  * Implement comm_drv_n2k_net.h -- IP network nmea2K driver
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
@@ -70,6 +71,10 @@
 using namespace std::literals::chrono_literals;
 
 static const int kNotFound = -1;
+
+// First and largest interval between PGN 126996 broadcast requests.
+static constexpr auto kProdInfoFirstInterval = 1min;
+static constexpr auto kProdInfoMaxInterval = 30min;
 
 class MrqContainer {
 public:
@@ -152,6 +157,7 @@ CommDriverN2KNet::CommDriverN2KNet(const ConnectionParams* params,
       m_bok(false),
       m_circle(RX_BUFFER_SIZE_NET),
       m_TX_available(false),
+      m_prodinfo_request_interval(kProdInfoFirstInterval),
       m_detect_count(-1) {
   m_addr.Hostname(params->network_address);
   m_addr.Service(params->network_port);
@@ -1358,6 +1364,8 @@ void CommDriverN2KNet::OnSocketEvent(wxSocketEvent& event) {
           (void)SetOutputSocketOptions(GetSock());
         GetSocketTimer()->Stop();
         SetBrxConnectEvent(true);
+        // Reconnected: shorten the backoff while no gateway is recognised.
+        m_prodinfo_request_interval = kProdInfoFirstInterval;
       }
 
       SetConnectTime(wxDateTime::Now());
@@ -1859,11 +1867,16 @@ bool CommDriverN2KNet::PrepareForTX() {
     return true;
   else {
     // Every device on the bus answers this request, and it would otherwise be
-    // sent on every transmit while the gateway is not recognised.
+    // sent on every transmit while the gateway is not recognised. Back off
+    // exponentially: 1, 2, 4, ... minutes, at most kProdInfoMaxInterval.
     auto now = std::chrono::steady_clock::now();
-    if (m_prodinfo_request_time != std::chrono::steady_clock::time_point() &&
-        now - m_prodinfo_request_time < 60s)
-      return false;
+    if (m_prodinfo_request_time != std::chrono::steady_clock::time_point()) {
+      if (now - m_prodinfo_request_time < m_prodinfo_request_interval)
+        return false;
+      m_prodinfo_request_interval =
+          std::min<std::chrono::steady_clock::duration>(
+              2 * m_prodinfo_request_interval, kProdInfoMaxInterval);
+    }
     m_prodinfo_request_time = now;
 
     // Send a broadcast request for PGN 126996, Product Information

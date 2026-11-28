@@ -217,6 +217,8 @@ private:
   wxTimer m_prodinfo_timer;
   /** Last time PrepareForTX() sent the PGN 126996 broadcast request. */
   std::chrono::steady_clock::time_point m_prodinfo_request_time;
+  /** Minimum time until the next PGN 126996 request, doubled each time. */
+  std::chrono::steady_clock::duration m_prodinfo_request_interval;
   int m_detect_count;  //  should we invoke DetectFormat?
 
   obs::Listener resume_listener;
