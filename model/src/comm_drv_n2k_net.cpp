@@ -242,12 +242,13 @@ void CommDriverN2KNet::OnProdInfoTimer(wxTimerEvent& ev) {
   bool b_found = false;
   for (const auto& [key, value] : prod_info_map) {
     auto prod_info = value;
-    if (prod_info.Model_ID.find("YDEN") != std::string::npos) {
-      // Found a YDEN device
-      // If this configured port is actually connector to YDEN,
-      // then the device will have marked the received TCP packet
-      // with "T" indicator.  Check it.
-      if (prod_info.RT_flag == 'T') b_found = true;
+    // Yacht Devices gateways (YDEN, YDWG, YDNR, ...) all use model IDs
+    // starting with "YD". If this configured port is actually connected to
+    // such a gateway, the gateway marks its own answer in the RAW stream
+    // with the "T" indicator. Other Yacht Devices products on the bus answer
+    // with "R", so keep looking.
+    if (prod_info.Model_ID.rfind("YD", 0) == 0 && prod_info.RT_flag == 'T') {
+      b_found = true;
       break;
     }
   }
