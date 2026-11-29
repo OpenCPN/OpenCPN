@@ -33,6 +33,7 @@
 #include <wx/combobox.h>
 #include <wx/log.h>
 #include <wx/msgdlg.h>
+#include <wx/platinfo.h>
 #include <wx/radiobut.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
@@ -93,6 +94,10 @@ const std::vector<std::string> kAdvancedNetViews = {
     kTcpClient,      kUdpInput,        kUdpOutput,
     kGpsdClient,     kSignalkClient,   kTcpServer,
     kUdpInputOutput, kMulticastClient, kMulticastServer};
+
+static bool IsWindows() {
+  return wxPlatformInfo::Get().GetOperatingSystemId() & wxOS_WINDOWS;
+}
 
 static bool CheckPort(wxWindow* parent, const TextCtrlWithHelp& ctrl) {
   if (ctrl.IsPristine() || ctrl.GetValue().empty()) {
@@ -187,6 +192,7 @@ public:
     m_text = new wxStaticText(this, wxID_ANY, text);
     vbox->Add(m_text, wxSizerFlags().Border().Expand());
     SetSizer(vbox);
+    if (IsWindows()) SetInitialSize({-1, 3 * GetCharHeight()});
     wxWindow::FitInside();
   }
 
