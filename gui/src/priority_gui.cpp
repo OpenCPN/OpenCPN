@@ -43,8 +43,29 @@
 
 #include "priority_gui.h"
 
+#include "libgui/help_utils.h"
 #include "model/comm_bridge.h"
 #include "ocpn_plugin.h"
+
+// Make _() return std::string instead of wxString;
+#undef _
+#if wxCHECK_VERSION(3, 2, 0)
+#define _(s) wxGetTranslation(wxASCII_STR(s)).ToStdString()
+#else
+#define _(s) wxGetTranslation((s)).ToStdString()
+#endif
+
+static const std::string kHelp = _(R"(
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
+enim ad minim veniam, quis nostrud exercitation ullamco laboris
+nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
+in reprehenderit in voluptate velit esse cillum dolore eu fugiat
+nulla pariatur. Excepteur sint occaecat cupidatat non proident,
+sunt in culpa qui officia deserunt mollit anim id est laborum.
+)");
+
+static const std::string kHelpTitle = _("Priorities help");
 
 class PriorityEntry : public wxTreeItemData {
 public:
@@ -104,6 +125,8 @@ PriorityDlg::PriorityDlg(wxWindow* parent)
 
   btnEntrySizer->Add(btnRefresh, 0, wxALL, 5);
   btnEntrySizer->Add(btnClear, 0, wxALL, 5);
+  wxButton* help_btn = new libgui::HelpButton(this, kHelpTitle, kHelp);
+  btnEntrySizer->Add(help_btn, 0, wxALL, 5);
 
   wxStdDialogButtonSizer* btnSizer = new wxStdDialogButtonSizer();
   wxButton* btnOK = new wxButton(this, wxID_OK, _("Dismiss"));
