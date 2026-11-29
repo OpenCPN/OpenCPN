@@ -106,10 +106,8 @@ PriorityDlg::PriorityDlg(wxWindow* parent)
   btnEntrySizer->Add(btnClear, 0, wxALL, 5);
 
   wxStdDialogButtonSizer* btnSizer = new wxStdDialogButtonSizer();
-  wxButton* btnOK = new wxButton(this, wxID_OK);
-  wxButton* btnCancel = new wxButton(this, wxID_CANCEL, _("Cancel"));
+  wxButton* btnOK = new wxButton(this, wxID_OK, _("Dismiss"));
   btnSizer->AddButton(btnOK);
-  btnSizer->AddButton(btnCancel);
   btnSizer->Realize();
   mainSizer->Add(btnSizer, 0, wxALL | wxEXPAND, 5);
 
@@ -134,8 +132,6 @@ PriorityDlg::PriorityDlg(wxWindow* parent)
                       this);
   Bind(wxEVT_CLOSE_WINDOW, [&](wxCloseEvent&) { Hide(); });
   btnOK->Bind(wxEVT_COMMAND_BUTTON_CLICKED, [&](wxCommandEvent&) { Hide(); });
-  btnCancel->Bind(wxEVT_COMMAND_BUTTON_CLICKED,
-                  [&](wxCommandEvent&) { Hide(); });
 
   // Get the current status
   m_map = CommBridge::GetInstance().GetPriorityMaps();
