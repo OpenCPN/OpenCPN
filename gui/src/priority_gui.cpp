@@ -132,6 +132,10 @@ PriorityDlg::PriorityDlg(wxWindow* parent)
   m_prioTree->Connect(wxEVT_TREE_SEL_CHANGED,
                       wxCommandEventHandler(PriorityDlg::OnItemSelected), NULL,
                       this);
+  Bind(wxEVT_CLOSE_WINDOW, [&](wxCloseEvent&) { Hide(); });
+  btnOK->Bind(wxEVT_COMMAND_BUTTON_CLICKED, [&](wxCommandEvent&) { Hide(); });
+  btnCancel->Bind(wxEVT_COMMAND_BUTTON_CLICKED,
+                  [&](wxCommandEvent&) { Hide(); });
 
   // Get the current status
   m_map = CommBridge::GetInstance().GetPriorityMaps();

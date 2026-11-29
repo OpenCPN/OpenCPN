@@ -701,12 +701,15 @@ private:
   class PrioritiesBtn final : public wxButton {
   public:
     explicit PrioritiesBtn(wxWindow* parent)
-        : wxButton(parent, wxID_ANY, _("Adjust Nav data priorities...")) {
-      Bind(wxEVT_COMMAND_BUTTON_CLICKED, [&](wxCommandEvent&) {
-        PriorityDlg dialog(this->GetParent());
-        dialog.ShowModal();
-      });
+        : wxButton(parent, wxID_ANY, _("Adjust Nav data priorities...")),
+          m_priority_dlg(new PriorityDlg(parent)) {
+      m_priority_dlg->Hide();
+      Bind(wxEVT_COMMAND_BUTTON_CLICKED,
+           [&](wxCommandEvent&) { m_priority_dlg->Show(); });
     }
+
+  private:
+    PriorityDlg* m_priority_dlg;
   };
 
   /** The select Generic, Garmin or Furuno upload options choice */
