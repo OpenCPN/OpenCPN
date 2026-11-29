@@ -115,18 +115,19 @@ PriorityDlg::PriorityDlg(wxWindow* parent)
   btnMoveUp->Disable();
   btnMoveDown->Disable();
 
-  btnEntrySizer->Add(btnMoveUp, 0, wxALL, 5);
-  btnEntrySizer->Add(btnMoveDown, 0, wxALL, 5);
+  auto btn_flags = wxSizerFlags().Expand().Border();
+  btnEntrySizer->Add(btnMoveUp, btn_flags);
+  btnEntrySizer->Add(btnMoveDown, btn_flags);
 
   btnEntrySizer->AddSpacer(15);
 
   btnRefresh = new wxButton(this, wxID_ANY, _("Refresh"));
   btnClear = new wxButton(this, wxID_ANY, _("Clear All"));
 
-  btnEntrySizer->Add(btnRefresh, 0, wxALL, 5);
-  btnEntrySizer->Add(btnClear, 0, wxALL, 5);
+  btnEntrySizer->Add(btnRefresh, btn_flags);
+  btnEntrySizer->Add(btnClear, btn_flags);
   wxButton* help_btn = new libgui::HelpButton(this, kHelpTitle, kHelp);
-  btnEntrySizer->Add(help_btn, 0, wxALL, 5);
+  btnEntrySizer->Add(help_btn, btn_flags);
 
   wxStdDialogButtonSizer* btnSizer = new wxStdDialogButtonSizer();
   wxButton* btnOK = new wxButton(this, wxID_OK, _("Dismiss"));
