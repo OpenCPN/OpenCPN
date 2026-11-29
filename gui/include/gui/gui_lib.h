@@ -149,10 +149,8 @@ public:
              const std::string& info);
 
 private:
-  class InfoFrame;
-
   StdIcon m_icon;
-  InfoFrame* m_info_frame;
+  wxFrame* m_info_frame;
 };
 
 #endif  // GUI_LIB_H__
