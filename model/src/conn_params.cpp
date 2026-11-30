@@ -90,6 +90,7 @@ ConnectionParams::ConnectionParams()
       is_setup(false),
       is_valid(true),
       no_data_reconnect(false),
+      send_ap_repeater_data(false),
       baudrate(4800),
       last_network_port(0),
       input_sentence_list_type(WHITELIST),
@@ -149,6 +150,12 @@ void ConnectionParams::Deserialize(const wxString& configStr) {
   if (prms.Count() >= 24) {
     auth_token = prms[23];
   }
+  if (prms.Count() >= 25) {
+    send_ap_repeater_data = wxAtoi(prms[24]);
+  } else {
+    send_ap_repeater_data = direction == PortDirection::kOutput ||
+                            direction == PortDirection::kInOut;
+  }
 }
 
 wxString ConnectionParams::Serialize() const {
@@ -163,14 +170,15 @@ wxString ConnectionParams::Serialize() const {
     ostcs.Append(output_sentence_list[i]);
   }
   wxString ret = wxString::Format(
-      "%d;%d;%s;%d;%d;%s;%d;%d;%d;%d;%s;%d;%s;%d;%d;%d;%d;%d;%s;%d;%s;%d;%d;%s",
+      "%d;%d;%s;%d;%d;%s;%d;%d;%d;%d;%s;%d;%s;%d;%d;%d;%d;%d;%s;%d;%s;%d;%d;%s;"
+      "%d",
       type, net_protocol, network_address.c_str(), network_port, data_protocol,
       serial_port.c_str(), baudrate, checksum_check,
       static_cast<int>(direction), input_sentence_list_type, istcs.c_str(),
       output_sentence_list_type, ostcs.c_str(), 0 /* Priority */, is_garmin,
       GarminUpload, FurunoGP3X, is_enabled, user_comment.c_str(),
       auto_sk_discover, socket_can_port.c_str(), no_data_reconnect,
-      disable_echo, auth_token.c_str());
+      disable_echo, auth_token.c_str(), send_ap_repeater_data);
 
   return ret;
 }
