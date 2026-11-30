@@ -755,7 +755,10 @@ void androidUtilHandler::OnJsonNativeEvent(wxThreadEvent &event) {
       if (action == "enc_soundings_toggle") evt.SetId(ID_MENU_ENC_SOUNDINGS);
       if (action == "enc_lights_toggle") evt.SetId(ID_MENU_ENC_LIGHTS);
 
-      if (evt.GetId() >= 0) gFrame->GetEventHandler()->AddPendingEvent(evt);
+      if (evt.GetId() >= 0) {
+        if (gFrame && gFrame->GetEventHandler())
+          gFrame->GetEventHandler()->AddPendingEvent(evt);
+      }
       return;
     }
 
