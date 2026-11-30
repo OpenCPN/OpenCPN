@@ -492,6 +492,8 @@ public:
 
     auto vbox = new wxBoxSizer(wxVERTICAL);
     vbox->Add(grid_sizer, wxSizerFlags().Border());
+    vbox->Add(ApRepeaterDataCheckbox::Create(this, m_params, [] {}),
+              wxSizerFlags().Border());
     SetSizer(vbox);
 
     wxWindowBase::Layout();
@@ -761,7 +763,11 @@ public:
     m_choice = new CanChoice(this, m_params);
     m_choice->Append("foobar");
     hbox->Add(m_choice, wxSizerFlags().Border());
-    SetSizer(hbox);
+    auto vbox = new wxBoxSizer(wxVERTICAL);
+    vbox->Add(hbox, wxSizerFlags().Border());
+    vbox->Add(ApRepeaterDataCheckbox::Create(this, m_params, [] {}),
+              wxSizerFlags().Border());
+    SetSizer(vbox);
     wxWindow::Layout();
     wxWindow::Show();
   }

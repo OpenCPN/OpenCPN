@@ -29,6 +29,7 @@
 #include <string>
 #include <type_traits>
 
+#include <wx/checkbox.h>
 #include <wx/choice.h>
 #include <wx/combobox.h>
 #include <wx/panel.h>
@@ -107,6 +108,18 @@ public:
 protected:
   explicit PortTextCtrl(wxWindow* parent)
       : TextCtrlWithHelp(parent, kPortHelp) {}
+};
+
+/** Checkbox handling " active route autopilot/repeater data". */
+class ApRepeaterDataCheckbox : public wxCheckBox, public Reloadable {
+public:
+  static ApRepeaterDataCheckbox* Create(wxWindow* parent,
+                                        ConnectionParams& params,
+                                        std::function<void()> on_change);
+
+protected:
+  explicit ApRepeaterDataCheckbox(wxWindow* parent)
+      : wxCheckBox(parent, wxID_ANY, "") {}
 };
 
 /** Configure n0183 input and output filters. */
