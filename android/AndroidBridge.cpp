@@ -12,7 +12,7 @@
 extern nlohmann::json dispatchSyncQuery(nlohmann::json query);
 
 extern androidUtilHandler* g_androidUtilHandler;
-extern bool g_isTerminating;
+extern bool g_appIsTerminating;
 
 wxDEFINE_EVENT(wxEVT_ANDROID_JSON, wxThreadEvent);
 
@@ -133,7 +133,7 @@ std::string AndroidBridge::Call(const nlohmann::json& msg){
 //---------------------------------------------------------
 
 nlohmann::json AndroidBridge::CallJson(const nlohmann::json& msg) {
-  if (g_isTerminating) return {};
+  if (g_appIsTerminating) return {};
 
   try {
     std::string payload = msg.dump();
@@ -302,7 +302,7 @@ using json = nlohmann::json;
 //---------------------------------------------------------
 extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
     JNIEnv* env, jobject thiz, jstring payload) {
-  if (g_isTerminating) return;
+  if (g_appIsTerminating) return;
   if (!g_androidUtilHandler) return;
 
   if (!payload) {
@@ -336,7 +336,7 @@ extern "C" JNIEXPORT void JNICALL Java_org_opencpn_OCPNNativeLib_postJsonEvent(
 //   - Must be safe to call from the Java/UI thread.
 extern "C" JNIEXPORT jstring JNICALL Java_org_opencpn_OCPNNativeLib_SyncQuery(
     JNIEnv* env, jobject thiz, jstring payload) {
-  if (g_isTerminating || !payload) return env->NewStringUTF("{}");
+  if (g_appIsTerminating || !payload) return env->NewStringUTF("{}");
 
   const char* utf = env->GetStringUTFChars(payload, nullptr);
   if (!utf) return env->NewStringUTF("{}");

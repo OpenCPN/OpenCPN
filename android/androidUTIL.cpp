@@ -335,7 +335,7 @@ bool g_android_import_active;
 bool g_android_import_islayer;
 bool g_android_import_ispersistent;
 
-bool g_isTerminating;
+extern bool g_appIsTerminating;
 
 //  Global variables and functions related to async callbacks from Java side
 int g_android_sequence = 0;
@@ -1191,13 +1191,9 @@ void androidUtilHandler::onStressTimer(wxTimerEvent &event) {
 void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
   switch (event.GetId()) {
     case SCHEDULED_EVENT_CLEAN_EXIT:
-      g_isTerminating = true;
+      g_appIsTerminating = true;
 
       qDebug() << "######## SCHEDULED_EVENT_CLEAN_EXIT";
-      gFrame->FrameTimer1.Stop();
-      gFrame->FrameTenHzTimer.Stop();
-      gFrame->FrameCOGTimer.Stop();
-
       // Do all things necessary on shutdown
       doAndroidPersistShutdownState();
 
@@ -1545,7 +1541,7 @@ JNIEXPORT jint JNICALL Java_org_opencpn_OCPNNativeLib_onScreenResized(
 void androidOnStop() {
   qDebug() << "onStop";
   wxLogMessage(_T("onStop"));
-  if (g_isTerminating) return;
+  if (g_appIsTerminating) return;
 
   //  App may be summarily killed after this point due to OOM condition.
   //  So we need to persist some dynamic data.
@@ -1593,7 +1589,7 @@ void androidOnStart() {
 void androidOnPause() {
   qDebug() << "onPause";
   wxLogMessage(_T("onPause"));
-  if (g_isTerminating) return;
+  if (g_appIsTerminating) return;
 }
 
 void androidOnResume() {
@@ -1651,7 +1647,7 @@ void androidOnResume() {
 void androidOnDestroy() {
   qDebug() << "onDestroy";
   wxLogMessage(_T("onDestroy"));
-  if (g_isTerminating) return;
+  if (g_appIsTerminating) return;
 
   g_running = false;
 }

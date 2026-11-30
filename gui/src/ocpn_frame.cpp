@@ -187,6 +187,7 @@ static int g_last_ChartScaleFactor;
 static char nmea_tick_chars[] = {'|', '/', '-', '\\', '|', '/', '-', '\\'};
 static int options_subpage = 0;
 static bool b_reloadForPlugins;
+bool g_appIsTerminating;
 
 static wxSize options_lastWindowSize(0, 0);
 static wxPoint options_lastWindowPos(0, 0);
@@ -5356,6 +5357,8 @@ void MyFrame::ProcessUnitTest() {
 double gCog_last;
 
 void MyFrame::OnFrameTenHzTimer(wxTimerEvent &event) {
+  if (g_appIsTerminating) return;
+
   // Check to see if in non-North-Up mode
   bool b_rotate = false;
   for (ChartCanvas *cc : g_canvasArray) {
@@ -5605,6 +5608,8 @@ void MyFrame::ProcessLogAndBells() {
 }
 
 void MyFrame::OnFrameTimer1(wxTimerEvent &event) {
+  if (g_appIsTerminating) return;
+
   ProcessUnitTest();
   g_tick++;
   if (ProcessQuitFlag()) return;
