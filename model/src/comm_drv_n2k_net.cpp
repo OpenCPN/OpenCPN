@@ -224,6 +224,8 @@ bool CommDriverN2KNet::HandleMgntMsg(
     case 126996: {  // Product information
       uint8_t src_addr = payload.at(7);
       if (src_addr == 75) return false;  // skip simulator mgnt messages
+      // Model ID is data bytes 4..35 i.e., payload[17..48]
+      if (payload.size() < 17 + 32) return false;
       product_info pr_info;
       pr_info.Model_ID = std::string((char*)&payload.data()[17], 32);
       pr_info.RT_flag = m_TX_flag;
@@ -637,11 +639,14 @@ bool CommDriverN2KNet::ProcessActisense_N2K(
           // Process packet
           // first 3 bytes are: 1 byte for message type, 2 bytes for rest of
           // message length
+          // 13 header bytes and the checksum must be present before any
+          // header field is read.
           unsigned int msg_length =
-              (uint32_t)data[1] + ((uint32_t)data[2] << 8);
+              data.size() >= 14 ? (uint32_t)data[1] + ((uint32_t)data[2] << 8)
+                                : 0;
 
           // As a sanity check, verify message length
-          if (msg_length == data.size() - 1) {
+          if (data.size() >= 14 && msg_length == data.size() - 1) {
             uint8_t destination = data[3];
             uint8_t source = data[4];
 
@@ -671,7 +676,7 @@ bool CommDriverN2KNet::ProcessActisense_N2K(
             o_payload.push_back(0xFF);
             o_payload.push_back(0xFF);
             o_payload.push_back(0xFF);
-            o_payload.push_back(data.size());
+            o_payload.push_back(data.size() - 14);  // data bytes below
 
             // Data starts at offset 13
             for (size_t n = 13; n < data.size() - 1; n++)
@@ -753,7 +758,7 @@ bool CommDriverN2KNet::ProcessActisense_RAW(
           // Create a can_frame, to assemble fast packets.
 
           // As a sanity check, verify message length
-          if (data.size() >= 8) {
+          if (data.size() >= 16) {  // can_id and 8 data bytes present
             size_t dLen = data[1];
 
             if (dLen + 3 == data.size()) {
@@ -825,11 +830,14 @@ bool CommDriverN2KNet::ProcessActisense_NGT(
           data.push_back(next_byte);
           bGotESC = false;
         } else if (next_byte == ENDOFTEXT) {
-          // Process packet
-          CommDriverN2KNetEvent Nevent(wxEVT_COMMDRIVER_N2K_NET, 0);
-          auto n2k_payload = std::make_shared<std::vector<uint8_t>>(data);
-          Nevent.SetPayload(n2k_payload);
-          AddPendingEvent(Nevent);
+          // Process packet: 13 header bytes with the data length in byte 12,
+          // the data and a checksum. Drop anything else.
+          if (data.size() >= 14 && data[12] + 14u == data.size()) {
+            CommDriverN2KNetEvent Nevent(wxEVT_COMMDRIVER_N2K_NET, 0);
+            auto n2k_payload = std::make_shared<std::vector<uint8_t>>(data);
+            Nevent.SetPayload(n2k_payload);
+            AddPendingEvent(Nevent);
+          }
 
           // reset for next packet
           bInMsg = false;

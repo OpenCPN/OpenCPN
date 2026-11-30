@@ -1480,3 +1480,99 @@ TEST(Loopback, n2k) {
   ASSERT_TRUE(n2kptr->PGN.to_string() == "12");
   ASSERT_TRUE(n2kptr->source->iface == "foo");
 }
+
+#ifndef _WIN32
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include "model/comm_drv_n2k_net.h"
+#include "model/idents.h"
+
+static std::vector<uint8_t> R2Hex(const std::string& s) {
+  std::vector<uint8_t> v;
+  for (size_t i = 0; i + 1 < s.size(); i += 2)
+    v.push_back(static_cast<uint8_t>(std::stoi(s.substr(i, 2), nullptr, 16)));
+  return v;
+}
+
+// Each datagram goes through a fresh UDP NMEA 2000 driver the way the socket
+// event loop delivers it; complete PGN 129025 messages are recorded.
+class N2kNetApp : public BasicTest {
+public:
+  explicit N2kNetApp(std::vector<std::vector<uint8_t>> dgrams)
+      : BasicTest(), m_dgrams(std::move(dgrams)) {
+    Work();
+  }
+  void Work() override {
+    listener.Listen(Nmea2000Msg(static_cast<uint64_t>(129025)), this, EVT_FOO);
+    Bind(EVT_FOO, [&](ObservedEvt ev) {
+      auto m = std::static_pointer_cast<const Nmea2000Msg>(ev.GetSharedPtr());
+      data_len.push_back(m->payload.size() > 12 ? m->payload[12] : -1);
+    });
+    const int port = 47912;
+    for (const auto& d : m_dgrams) {
+      ConnectionParams params;
+      params.type = NETWORK;
+      params.net_protocol = UDP;
+      params.data_protocol = PROTO_NMEA2000;
+      params.network_address = "127.0.0.1";
+      params.network_port = port;
+      params.direction = PortDirection::kInput;
+      auto drv = std::make_unique<CommDriverN2KNet>(&params,
+                                                    NavMsgBus::GetInstance());
+      ASSERT_TRUE(drv->GetSock());
+      int tx = socket(AF_INET, SOCK_DGRAM, 0);
+      sockaddr_in dst{};
+      dst.sin_family = AF_INET;
+      dst.sin_port = htons(port);
+      dst.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+      sendto(tx, d.data(), d.size(), 0, (const sockaddr*)&dst, sizeof dst);
+      close(tx);
+      // Loopback delivery is not synchronous: wait until the datagram can be
+      // read, so the driver does not see an empty socket.
+      pollfd pfd{drv->GetSock()->GetSocket(), POLLIN, 0};
+      ASSERT_EQ(poll(&pfd, 1, 5000), 1);
+      wxSocketEvent evt(DS_SOCKET_ID);
+      evt.m_event = wxSOCKET_INPUT;
+      evt.SetEventObject(drv->GetSock());
+      drv->OnSocketEvent(evt);
+      drv->ProcessPendingEvents();
+      ProcessPendingEvents();
+    }
+  }
+  std::vector<std::vector<uint8_t>> m_dgrams;
+  std::vector<int> data_len;
+  ObservableListener listener;
+};
+
+TEST(N2kNet, ActisenseRawShortFrame) {
+  N2kNetApp app({R2Hex("100295050000000000001003")});
+  EXPECT_TRUE(app.data_len.empty());
+}
+
+TEST(N2kNet, ActisenseN2kShortFrame) {
+  N2kNetApp app({R2Hex("1002d01003")});
+  EXPECT_TRUE(app.data_len.empty());
+}
+
+TEST(N2kNet, ActisenseNgtShortFrames) {
+  N2kNetApp app({R2Hex("100293000001f8011003"), R2Hex("1002931003")});
+  EXPECT_TRUE(app.data_len.empty());
+}
+
+TEST(N2kNet, ProductInfoShort) {
+  std::string s = "A000000.000 04FF6 1F014 00\r\n";
+  N2kNetApp app({std::vector<uint8_t>(s.begin(), s.end())});
+  EXPECT_TRUE(app.data_len.empty());
+}
+
+TEST(N2kNet, ActisenseN2kDataLength) {
+  N2kNetApp app(
+      {R2Hex("1002d01500ff0401f80900684c1b00a074eb14f89052d2881003")});
+  ASSERT_EQ(app.data_len.size(), 1u);
+  EXPECT_EQ(app.data_len[0], 8);  // 8 data bytes, not the 22-byte frame size
+}
+#endif  // _WIN32
