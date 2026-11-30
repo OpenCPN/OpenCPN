@@ -146,6 +146,21 @@ include(GoogleTest)
 gtest_add_tests(TARGET tests)
 gtest_add_tests(TARGET buffer_tests)
 
+# The dashboard plugin carries its own copy of the NMEA 0183 parser, which
+# clashes with libs/nmea0183, so it gets a test program of its own.
+set(_DASH_NMEA_DIR ${CMAKE_SOURCE_DIR}/plugins/dashboard_pi/src/nmea0183)
+file(GLOB _DASH_NMEA_SRC ${_DASH_NMEA_DIR}/*.cpp)
+add_executable(dashboard_nmea_tests dashboard_gsv_tests.cpp ${_DASH_NMEA_SRC})
+target_include_directories(dashboard_nmea_tests
+  PRIVATE ${_DASH_NMEA_DIR} ${wxWidgets_INCLUDE_DIRS})
+target_link_libraries(dashboard_nmea_tests
+  PRIVATE ocpn::gtest ${wxWidgets_LIBRARIES})
+if (NOT "${ENABLE_SANITIZER}" STREQUAL "none")
+  target_link_libraries(dashboard_nmea_tests
+    PRIVATE -fsanitize=${ENABLE_SANITIZER})
+endif ()
+gtest_add_tests(TARGET dashboard_nmea_tests)
+
 if (MSVC)
   add_executable(win_usb_watch_tests win_usb_watch_tests.cpp
                  ${MODEL_SRC_DIR}/win_usb_watch.cpp)
