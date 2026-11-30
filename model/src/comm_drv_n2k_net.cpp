@@ -22,6 +22,7 @@
  * Implement comm_drv_n2k_net.h -- IP network nmea2K driver
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
@@ -70,6 +71,10 @@
 using namespace std::literals::chrono_literals;
 
 static const int kNotFound = -1;
+
+// First and largest interval between PGN 126996 broadcast requests.
+static constexpr auto kProdInfoFirstInterval = 1min;
+static constexpr auto kProdInfoMaxInterval = 30min;
 
 class MrqContainer {
 public:
@@ -152,6 +157,7 @@ CommDriverN2KNet::CommDriverN2KNet(const ConnectionParams* params,
       m_bok(false),
       m_circle(RX_BUFFER_SIZE_NET),
       m_TX_available(false),
+      m_prodinfo_request_interval(kProdInfoFirstInterval),
       m_detect_count(-1) {
   m_addr.Hostname(params->network_address);
   m_addr.Service(params->network_port);
@@ -242,12 +248,13 @@ void CommDriverN2KNet::OnProdInfoTimer(wxTimerEvent& ev) {
   bool b_found = false;
   for (const auto& [key, value] : prod_info_map) {
     auto prod_info = value;
-    if (prod_info.Model_ID.find("YDEN") != std::string::npos) {
-      // Found a YDEN device
-      // If this configured port is actually connector to YDEN,
-      // then the device will have marked the received TCP packet
-      // with "T" indicator.  Check it.
-      if (prod_info.RT_flag == 'T') b_found = true;
+    // Yacht Devices gateways (YDEN, YDWG, YDNR, ...) all use model IDs
+    // starting with "YD". If this configured port is actually connected to
+    // such a gateway, the gateway marks its own answer in the RAW stream
+    // with the "T" indicator. Other Yacht Devices products on the bus answer
+    // with "R", so keep looking.
+    if (prod_info.Model_ID.rfind("YD", 0) == 0 && prod_info.RT_flag == 'T') {
+      b_found = true;
       break;
     }
   }
@@ -1380,6 +1387,8 @@ void CommDriverN2KNet::OnSocketEvent(wxSocketEvent& event) {
           (void)SetOutputSocketOptions(GetSock());
         GetSocketTimer()->Stop();
         SetBrxConnectEvent(true);
+        // Reconnected: shorten the backoff while no gateway is recognised.
+        m_prodinfo_request_interval = kProdInfoFirstInterval;
       }
 
       SetConnectTime(wxDateTime::Now());
@@ -1867,6 +1876,19 @@ bool CommDriverN2KNet::PrepareForTX() {
   if (m_TX_available)
     return true;
   else {
+    // Every device on the bus answers this request, and it would otherwise be
+    // sent on every transmit while the gateway is not recognised. Back off
+    // exponentially: 1, 2, 4, ... minutes, at most kProdInfoMaxInterval.
+    auto now = std::chrono::steady_clock::now();
+    if (m_prodinfo_request_time != std::chrono::steady_clock::time_point()) {
+      if (now - m_prodinfo_request_time < m_prodinfo_request_interval)
+        return false;
+      m_prodinfo_request_interval =
+          std::min<std::chrono::steady_clock::duration>(
+              2 * m_prodinfo_request_interval, kProdInfoMaxInterval);
+    }
+    m_prodinfo_request_time = now;
+
     // Send a broadcast request for PGN 126996, Product Information
     std::vector<unsigned char> payload;
     payload.push_back(0x14);
