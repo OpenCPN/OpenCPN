@@ -551,8 +551,11 @@ class SerialConfigPanel : public wxPanel, public Reloadable {
 
   class SerialParamsGrid : public wxFlexGridSizer {
   public:
-    SerialParamsGrid(wxWindow* parent, ConnectionParams& params)
-        : wxFlexGridSizer(2), m_params(params) {
+    SerialParamsGrid(wxWindow* parent, ConnectionParams& params,
+                     std::function<void()> on_protocol_change)
+        : wxFlexGridSizer(2),
+          m_params(params),
+          m_on_protocol_change(on_protocol_change) {
       AddGrowableCol(1);
       auto flags = wxSizerFlags().Border();
       auto text_flags = wxSizerFlags().Border();
@@ -565,14 +568,8 @@ class SerialConfigPanel : public wxPanel, public Reloadable {
       auto baud_choice = new BaudChoice(parent, m_params.baudrate);
       Add(baud_choice, flags);
       Add(new wxStaticText(parent, wxID_ANY, _("Protocol")), text_flags);
-      auto on_proto_change = [&, baud_choice]() {
-        if (m_params.data_protocol == PROTO_NMEA2000 &&
-            m_params.baudrate == 4800) {
-          m_params.baudrate = 115200;
-          baud_choice->Reload();
-        }
-      };
-      Add(ProtocolChoice::Create(parent, m_params, on_proto_change), flags);
+      auto on_change = [&, baud_choice]() { OnProtocolChange(baud_choice); };
+      Add(ProtocolChoice::Create(parent, m_params, on_change), flags);
       Add(new wxStaticText(parent, wxID_ANY, _("User Comment")), text_flags);
       Add(new CommentText(parent, m_params.user_comment),
           wxSizerFlags(1).Border().Expand());
@@ -580,14 +577,25 @@ class SerialConfigPanel : public wxPanel, public Reloadable {
 
   private:
     ConnectionParams& m_params;
+    std::function<void()> m_on_protocol_change;
+
+    void OnProtocolChange(BaudChoice* baud_choice) {
+      if (m_params.data_protocol == PROTO_NMEA2000 &&
+          m_params.baudrate == 4800) {
+        m_params.baudrate = 115200;
+        baud_choice->Reload();
+      }
+      m_on_protocol_change();
+    };
   };  // SerialParamsGrid
 
   class GridPanel : public wxPanel, public Reloadable {
   public:
-    GridPanel(wxWindow* parent, ConnectionParams& params)
+    GridPanel(wxWindow* parent, ConnectionParams& params,
+              std::function<void()> on_proto_change)
         : wxPanel(parent, wxID_ANY),
           m_params(params),
-          m_grid(new SerialParamsGrid(this, m_params)) {
+          m_grid(new SerialParamsGrid(this, m_params, on_proto_change)) {
       SetSizer(m_grid);
       wxWindow::Layout();
     }
@@ -625,9 +633,14 @@ class SerialConfigPanel : public wxPanel, public Reloadable {
 
 public:
   SerialConfigPanel(wxWindow* parent, ConnectionParams& params)
-      : wxPanel(parent), m_params(params) {
+      : wxPanel(parent),
+        m_params(params),
+        m_in_out_panel(InputOutputPanel::Create(this, params)) {
     auto flags = wxSizerFlags().Border();
-    m_grid = new GridPanel(this, params);
+    auto on_proto_change = [&]() {
+      m_in_out_panel->SetProtocol(m_params.data_protocol);
+    };
+    m_grid = new GridPanel(this, params, on_proto_change);
 
     m_advanced_panel = new AdvancedPanel(this, params);
     auto advanced_ctrl = new ExpandablePanel(this, m_advanced_panel, [&] {
@@ -641,7 +654,7 @@ public:
 
     auto vbox = new wxBoxSizer(wxVERTICAL);
     vbox->Add(m_grid, wxSizerFlags().Border().Expand());
-    vbox->Add(InputOutputPanel::Create(this, params), flags);
+    vbox->Add(m_in_out_panel, flags);
     vbox->Add(hbox, flags);
     vbox->Add(m_advanced_panel, flags);
     SetSizer(vbox);
@@ -672,6 +685,7 @@ public:
 private:
   ConnectionParams& m_params;
   wxWindow* m_advanced_panel;
+  InputOutputPanel* m_in_out_panel;
   GridPanel* m_grid;
 };  // SerialConfigPanel
 
@@ -787,7 +801,7 @@ public:
     auto vbox = new wxBoxSizer(wxVERTICAL);
     m_serial_config_panel = new SerialConfigPanel(this, m_params);
     vbox->Add(m_serial_config_panel, flags);
-    m_net_config_panel = conn_edit::NetConfigPanel::Create(this, m_params);
+    m_net_config_panel = NetConfigPanel::Create(this, m_params);
     vbox->Add(m_net_config_panel, flags);
     m_can_config_panel = new CanConfigPanel(this, m_params);
     vbox->Add(m_can_config_panel, flags);
