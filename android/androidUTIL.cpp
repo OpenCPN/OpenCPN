@@ -1220,6 +1220,7 @@ void androidUtilHandler::OnScheduledEvent(wxCommandEvent &event) {
         //  Persist the config file, especially to capture the viewport
         //  location,scale etc.
         pConfig->UpdateSettings();
+        qDebug() << "CMD_PERSIST_DATA complete";
       }
 
       break;
@@ -1546,15 +1547,6 @@ void androidOnStop() {
   wxLogMessage(_T("onStop"));
   if (g_appIsTerminating) return;
 
-  //  App may be summarily killed after this point due to OOM condition.
-  //  So we need to persist some dynamic data.
-
-  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
-  evt.SetId(ID_CMD_PERSIST_DATA);
-  if (gFrame && gFrame->GetEventHandler()) {
-    g_androidUtilHandler->AddPendingEvent(evt);
-  }
-
   g_running = false;
   g_bSuspended = true;
 }
@@ -1592,7 +1584,17 @@ void androidOnStart() {
 void androidOnPause() {
   qDebug() << "onPause";
   wxLogMessage(_T("onPause"));
+
   if (g_appIsTerminating) return;
+
+  //  App may be summarily killed after this point due to OOM condition.
+  //  So we need to persist some dynamic data.
+
+  wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED);
+  evt.SetId(ID_CMD_PERSIST_DATA);
+  if (gFrame && gFrame->GetEventHandler()) {
+    g_androidUtilHandler->AddPendingEvent(evt);
+  }
 }
 
 void androidOnResume() {
