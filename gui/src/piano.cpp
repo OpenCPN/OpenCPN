@@ -979,7 +979,7 @@ void Piano::onTimerEvent(wxTimerEvent &event) {
     case DEFERRED_KEY_CLICK_UP:
       ShowBusy(false);
       if ((m_hover_last >= 0) || !m_gotPianoDown) {  // turn it off, and return
-        if (!g_btouch) m_parentCanvas->ClearPianoRollover();
+        m_parentCanvas->ClearPianoRollover();
         ResetRollover();
       } else {
         m_parentCanvas->HandlePianoClick(
@@ -989,7 +989,7 @@ void Piano::onTimerEvent(wxTimerEvent &event) {
       }
       break;
     case INFOWIN_TIMEOUT:
-      if (!g_btouch) m_parentCanvas->ClearPianoRollover();
+      m_parentCanvas->ClearPianoRollover();
       ResetRollover();
       break;
     default:
