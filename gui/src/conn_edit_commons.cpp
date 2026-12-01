@@ -357,6 +357,25 @@ public:
     OnChange();
   }
 
+  void SetProtocol(DataProtocol protocol) override {
+    m_input_box->Reload();
+    m_output_box->Reload();
+    switch (protocol) {
+      case DataProtocol::PROTO_NMEA2000:
+      case DataProtocol::PROTO_NMEA0183:
+        m_input_box->Show(protocol == DataProtocol::PROTO_NMEA0183);
+        m_input_box->Enable(protocol == DataProtocol::PROTO_NMEA0183);
+        m_output_box->Show(protocol == DataProtocol::PROTO_NMEA0183);
+        m_output_box->Enable(protocol == DataProtocol::PROTO_NMEA0183);
+        m_params.data_protocol = protocol;
+        break;
+      default:
+        break;
+    }
+    if (auto w = conn_edit::FindParentOfType<wxScrolledWindow>(this))
+      w->Layout();
+  }
+
 protected:
   InputOutputPanelImpl(wxWindow* parent, ConnectionParams& params)
       : InputOutputPanel(parent),
@@ -382,8 +401,8 @@ protected:
 
 private:
   ConnectionParams& m_params;
-  wxCheckBox* m_input_box;
-  wxCheckBox* m_output_box;
+  InputCheckBox* m_input_box;
+  OutputCheckBox* m_output_box;
   wxCheckBox* m_ap_rptr_data_box;
 
   void OnChange() {
@@ -697,15 +716,19 @@ class NetConfigPanelImpl : public conn_edit::NetConfigPanel {
           new wxStaticText(parent, wxID_ANY, _("Connection type"));
       m_connection_type_choice = new ConnectionTypeChoice(parent, [&] {
         OnConnectionTypeChange();
+        m_in_out_panel->SetProtocol(m_params.data_protocol);
         m_on_protocol_change(m_params.data_protocol);
       });
       Add(m_connection_type_label, label_flags);
       Add(m_connection_type_choice, flags);
 
       m_protocol_label = new wxStaticText(parent, wxID_ANY, _("Data Protocol"));
-      m_protocol_choice = conn_edit::ProtocolChoice::Create(
-          parent, m_params,
-          [&] { m_on_protocol_change(m_params.data_protocol); });
+      auto on_proto_change = [&] {
+        m_on_protocol_change(m_params.data_protocol);
+        m_in_out_panel->SetProtocol(m_params.data_protocol);
+      };
+      m_protocol_choice =
+          conn_edit::ProtocolChoice::Create(parent, m_params, on_proto_change);
       Add(m_protocol_label, label_flags);
       Add(m_protocol_choice, flags);
 
@@ -856,6 +879,7 @@ class NetConfigPanelImpl : public conn_edit::NetConfigPanel {
       ConfigureControlsForView(view);
       OnExpertModeChange();
       m_on_protocol_change(m_params.data_protocol);
+      m_in_out_panel->SetProtocol(m_params.data_protocol);
     }
 
     /**
