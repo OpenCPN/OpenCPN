@@ -43,6 +43,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include <wx/config.h>
 #include <wx/log.h>
 #include <wx/string.h>
 #include <wx/utils.h>
@@ -160,7 +161,8 @@ private:
   int m_last_TX_sequence;
   std::future<int> m_AddressClaimFuture;
   wxMutex m_TX_mutex;
-  int m_unique_number;
+  /** Resolved once at construction, read-only afterwards. */
+  N2kIdentity m_identity;
 
   ObservableListener listener_N2K_59904;
   bool HandleN2K_59904(std::shared_ptr<const Nmea2000Msg> n2k_msg);
@@ -176,22 +178,113 @@ std::unique_ptr<CommDriverN2KSocketCAN> CommDriverN2KSocketCAN::Create(
 
 // CommDriverN2KSocketCanImpl implementation
 
+// NMEA 2000 identity
+
+/** Config section holding optional overrides of the bus identity. */
+static const char* const kIdentitySection = "/Settings/NMEA2000";
+
+/** Manufacturer code used when the config does not provide one. */
+static const int kDefaultManufacturerCode = 2046;
+
+/** Size of each string field in PGN 126996. */
+static const size_t kProductInfoStringLen = 32;
+
+/**
+ * Read an identity key as printable ASCII, at most kProductInfoStringLen
+ * characters. Return an empty string if the key is missing or empty.
+ */
+static std::string ReadIdentityString(wxConfigBase* config, const char* key) {
+  if (!config) return "";
+  wxString value;
+  if (!config->Read(wxString(kIdentitySection) + "/" + key, &value)) return "";
+  value.Trim().Trim(false);
+  const wxScopedCharBuffer utf8 = value.ToUTF8();
+  std::string str(utf8.data(), utf8.length());
+  for (auto& ch : str) {
+    if (ch < 0x20 || ch > 0x7e) ch = '?';
+  }
+  if (str.size() > kProductInfoStringLen) {
+    wxLogWarning("NMEA2000 config: %s is longer than %d characters, truncated",
+                 key, static_cast<int>(kProductInfoStringLen));
+    str.resize(kProductInfoStringLen);
+  }
+  return str;
+}
+
+/** The 16 bit hash of the hostname used as default unique number. */
+static uint32_t HostnameUniqueNumber(const std::string& hostname) {
+  uint32_t hash = 0;
+  for (const char ch : hostname) {
+    const auto c = static_cast<uint32_t>(static_cast<int>(ch));
+    hash = hash + (hash << 5) + c + (c << 7);
+  }
+  return (hash ^ (hash >> 16)) & 0xffff;
+}
+
+/** A 21 bit FNV-1a hash of the serial number. */
+static uint32_t SerialUniqueNumber(const std::string& serial) {
+  uint32_t hash = 2166136261u;
+  for (const unsigned char ch : serial) {
+    hash ^= ch;
+    hash *= 16777619u;
+  }
+  return (hash ^ (hash >> 21)) & 0x1fffff;
+}
+
+N2kIdentity ResolveN2kIdentity(wxConfigBase* config,
+                               const std::string& hostname) {
+  N2kIdentity identity;
+
+  // Reading a key creates its section if missing, so look first: a config
+  // without the section must stay without it.
+  if (config && !config->HasGroup(kIdentitySection)) config = nullptr;
+
+  identity.manufacturer_code = kDefaultManufacturerCode;
+  const std::string code = ReadIdentityString(config, "ManufacturerCode");
+  if (!code.empty()) {
+    long value = 0;
+    if (wxString(code).ToLong(&value) && value >= 0 && value <= 0x7ff) {
+      identity.manufacturer_code = static_cast<int>(value);
+    } else {
+      wxLogWarning("NMEA2000 config: invalid ManufacturerCode \"%s\", using %d",
+                   code.c_str(), kDefaultManufacturerCode);
+    }
+  }
+
+  identity.model_id = ReadIdentityString(config, "ModelID");
+  if (identity.model_id.empty()) identity.model_id = "OpenCPN";
+
+  identity.software_version = ReadIdentityString(config, "SoftwareVersion");
+  if (identity.software_version.empty())
+    identity.software_version = PACKAGE_VERSION;
+
+  identity.model_version = ReadIdentityString(config, "ModelVersion");
+  if (identity.model_version.empty()) identity.model_version = PACKAGE_VERSION;
+
+  identity.serial_number = ReadIdentityString(config, "SerialNumber");
+  if (identity.serial_number.empty()) {
+    identity.unique_number = HostnameUniqueNumber(hostname);
+    identity.serial_number = std::to_string(identity.unique_number);
+  } else {
+    identity.unique_number = SerialUniqueNumber(identity.serial_number);
+  }
+  return identity;
+}
+
 void CommDriverN2KSocketCanImpl::SetN2K_Name() {
-  // We choose some "benign" values for OCPN socketCan interface
+  // The identity is resolved here, once, on the main thread. Every message
+  // carrying identity data is built from m_identity.
+  m_identity =
+      ResolveN2kIdentity(TheBaseConfig(), std::string(g_hostname.mb_str()));
+  wxLogMessage(
+      "N2K socketCAN identity: manufacturer code %d, unique number %u, "
+      "model \"%s\", serial \"%s\"",
+      m_identity.manufacturer_code, m_identity.unique_number,
+      m_identity.model_id.c_str(), m_identity.serial_number.c_str());
+
   node_name.value.Name = 0;
-
-  m_unique_number = 1;
-  // Build a simple 16 bit hash of g_hostname, to use as unique "serial number"
-  int hash = 0;
-  std::string str(g_hostname.mb_str());
-  int len = str.size();
-  const char* ch = str.data();
-  for (int i = 0; i < len; i++)
-    hash = hash + ((hash) << 5) + *(ch + i) + ((*(ch + i)) << 7);
-  m_unique_number = ((hash) ^ (hash >> 16)) & 0xffff;
-
-  node_name.SetManufacturerCode(2046);
-  node_name.SetUniqueNumber(m_unique_number);
+  node_name.SetManufacturerCode(m_identity.manufacturer_code);
+  node_name.SetUniqueNumber(m_identity.unique_number);
   node_name.SetDeviceFunction(130);  // Display
   node_name.SetDeviceClass(120);     // Display
   node_name.SetIndustryGroup(4);     // Marine
@@ -251,19 +344,15 @@ bool CommDriverN2KSocketCanImpl::SendAddressClaim(int proposed_source_address) {
   return (sentbytes == 16);
 }
 
-void AddStr(std::vector<uint8_t>& vec, std::string str, size_t max_len) {
-  size_t i;
-  for (i = 0; i < str.size(); i++) {
-    vec.push_back(str[i]);
-    ;
-  }
-  for (; i < max_len; i++) {
-    vec.push_back(0);
+/** Append str as a fixed size field of len bytes, padded with 0x00. */
+static void AddStr(std::vector<uint8_t>& vec, const std::string& str,
+                   size_t len) {
+  for (size_t i = 0; i < len; i++) {
+    vec.push_back(i < str.size() ? str[i] : 0);
   }
 }
 
-bool CommDriverN2KSocketCanImpl::SendProductInfo() {
-  // Create the payload
+std::vector<uint8_t> MakeN2kProductInfoPayload(const N2kIdentity& identity) {
   std::vector<uint8_t> payload;
 
   payload.push_back(2100 & 0xFF);  // N2KVersion
@@ -271,21 +360,18 @@ bool CommDriverN2KSocketCanImpl::SendProductInfo() {
   payload.push_back(0xEC);  // Product Code, 1772
   payload.push_back(0x06);
 
-  std::string ModelID("OpenCPN");  // Model ID
-  AddStr(payload, ModelID, 32);
-
-  std::string ModelSWCode(PACKAGE_VERSION);  // SwCode
-  AddStr(payload, ModelSWCode, 32);
-
-  std::string ModelVersion(PACKAGE_VERSION);  // Model Version
-  AddStr(payload, ModelVersion, 32);
-
-  std::string ModelSerialCode(
-      std::to_string(m_unique_number));  // Model Serial Code
-  AddStr(payload, ModelSerialCode, 32);
+  AddStr(payload, identity.model_id, kProductInfoStringLen);
+  AddStr(payload, identity.software_version, kProductInfoStringLen);
+  AddStr(payload, identity.model_version, kProductInfoStringLen);
+  AddStr(payload, identity.serial_number, kProductInfoStringLen);
 
   payload.push_back(0);  // CertificationLevel
   payload.push_back(0);  // LoadEquivalency
+  return payload;
+}
+
+bool CommDriverN2KSocketCanImpl::SendProductInfo() {
+  auto payload = MakeN2kProductInfoPayload(m_identity);
 
   auto dest_addr = std::make_shared<const NavAddr2000>(iface, 255);
   uint64_t _PGN;

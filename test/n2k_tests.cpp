@@ -31,6 +31,9 @@
 
 #include "model/comm_drv_n2k_socketcan.h"
 
+#include <wx/fileconf.h>
+#include <wx/sstream.h>
+
 #ifdef _MSC_VER
 const static std::string kSEP("\\");
 #else
@@ -235,6 +238,153 @@ class LogProcessing : public N2kTest {
 public:
   LogProcessing() : N2kTest() { app = new N2kRunLog(); }
 };
+
+/** The hostname hash the driver used before identity was configurable. */
+static uint32_t LegacyHostnameHash(const std::string& hostname) {
+  int hash = 0;
+  for (const char ch : hostname) hash = hash + (hash << 5) + ch + (ch << 7);
+  return (hash ^ (hash >> 16)) & 0xffff;
+}
+
+/** Return the i'th 32 byte string field of a PGN 126996 payload. */
+static std::string ProductInfoField(const std::vector<uint8_t>& payload,
+                                    int i) {
+  std::string field(payload.begin() + 4 + i * 32,
+                    payload.begin() + 4 + (i + 1) * 32);
+  return field.substr(0, field.find('\0'));
+}
+
+TEST(N2kIdentity, DefaultsWithoutConfig) {
+  auto identity = ResolveN2kIdentity(nullptr, "nav-laptop");
+  EXPECT_EQ(identity.manufacturer_code, 2046);
+  EXPECT_EQ(identity.model_id, "OpenCPN");
+  EXPECT_EQ(identity.software_version, PACKAGE_VERSION);
+  EXPECT_EQ(identity.model_version, PACKAGE_VERSION);
+  EXPECT_EQ(identity.unique_number, LegacyHostnameHash("nav-laptop"));
+  EXPECT_EQ(identity.serial_number, std::to_string(identity.unique_number));
+}
+
+TEST(N2kIdentity, DefaultsWithoutSection) {
+  wxStringInputStream stream("[Settings]\nSomething=1\n");
+  wxFileConfig config(stream);
+  auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+  auto defaults = ResolveN2kIdentity(nullptr, "nav-laptop");
+  EXPECT_EQ(identity.manufacturer_code, defaults.manufacturer_code);
+  EXPECT_EQ(identity.unique_number, defaults.unique_number);
+  EXPECT_EQ(identity.model_id, defaults.model_id);
+  EXPECT_EQ(identity.software_version, defaults.software_version);
+  EXPECT_EQ(identity.model_version, defaults.model_version);
+  EXPECT_EQ(identity.serial_number, defaults.serial_number);
+
+  // Resolving must not add the section to a config which lacks it.
+  EXPECT_FALSE(config.HasGroup("/Settings/NMEA2000"));
+  EXPECT_EQ(config.GetPath(), "");
+}
+
+TEST(N2kIdentity, ConfigOverridesDefaults) {
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "ManufacturerCode=1714\n"
+      "ModelID=Deeprey MFD\n"
+      "SoftwareVersion=1.1.0\n"
+      "ModelVersion=V1.0\n"
+      "SerialNumber=MFD-26-000001-3\n");
+  wxFileConfig config(stream);
+  auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+  EXPECT_EQ(identity.manufacturer_code, 1714);
+  EXPECT_EQ(identity.model_id, "Deeprey MFD");
+  EXPECT_EQ(identity.software_version, "1.1.0");
+  EXPECT_EQ(identity.model_version, "V1.0");
+  EXPECT_EQ(identity.serial_number, "MFD-26-000001-3");
+  EXPECT_LE(identity.unique_number, 0x1fffffu);
+
+  // The config path in use by the caller is left untouched.
+  EXPECT_EQ(config.GetPath(), "");
+}
+
+TEST(N2kIdentity, UniqueNumberFollowsSerialNotHostname) {
+  wxStringInputStream stream1(
+      "[Settings/NMEA2000]\nSerialNumber=MFD-26-000001-3\n");
+  wxStringInputStream stream2(
+      "[Settings/NMEA2000]\nSerialNumber=MFD-26-000002-1\n");
+  wxFileConfig config1(stream1);
+  wxFileConfig config2(stream2);
+  auto unit1 = ResolveN2kIdentity(&config1, "deeprey-linux-os");
+  auto unit2 = ResolveN2kIdentity(&config2, "deeprey-linux-os");
+  auto unit1_renamed = ResolveN2kIdentity(&config1, "other-host");
+  EXPECT_NE(unit1.unique_number, unit2.unique_number);
+  EXPECT_EQ(unit1.unique_number, unit1_renamed.unique_number);
+}
+
+TEST(N2kIdentity, PartialConfigFallsBackPerField) {
+  wxStringInputStream stream("[Settings/NMEA2000]\nModelID=Deeprey MFD\n");
+  wxFileConfig config(stream);
+  auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+  auto defaults = ResolveN2kIdentity(nullptr, "nav-laptop");
+  EXPECT_EQ(identity.model_id, "Deeprey MFD");
+  EXPECT_EQ(identity.manufacturer_code, defaults.manufacturer_code);
+  EXPECT_EQ(identity.unique_number, defaults.unique_number);
+  EXPECT_EQ(identity.software_version, defaults.software_version);
+  EXPECT_EQ(identity.serial_number, defaults.serial_number);
+}
+
+TEST(N2kIdentity, InvalidValuesFallBack) {
+  wxLogNull no_log;
+  for (const char* code : {"2048", "-1", "abc", "17x4", ""}) {
+    std::string text("[Settings/NMEA2000]\nManufacturerCode=");
+    text += std::string(code) + "\nModelID=   \n";
+    wxStringInputStream stream(text);
+    wxFileConfig config(stream);
+    auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+    EXPECT_EQ(identity.manufacturer_code, 2046) << "code: " << code;
+    EXPECT_EQ(identity.model_id, "OpenCPN");
+  }
+}
+
+TEST(N2kIdentity, StringsAreTruncatedAndAscii) {
+  wxLogNull no_log;
+  wxStringInputStream stream(
+      wxString::FromUTF8("[Settings/NMEA2000]\n"
+                         "ModelID=0123456789012345678901234567890123456789\n"
+                         "ModelVersion=R\xc3\xa9v 2\n"));
+  wxFileConfig config(stream);
+  auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+  EXPECT_EQ(identity.model_id, "01234567890123456789012345678901");
+  for (const char ch : identity.model_version) {
+    EXPECT_TRUE(ch >= 0x20 && ch <= 0x7e);
+  }
+  EXPECT_EQ(identity.model_version.front(), 'R');
+  EXPECT_EQ(identity.model_version.back(), '2');
+}
+
+TEST(N2kIdentity, ProductInfoPayload) {
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "ModelID=Deeprey MFD\n"
+      "SoftwareVersion=1.1.0\n"
+      "ModelVersion=V1.0\n"
+      "SerialNumber=MFD-26-000001-3\n");
+  wxFileConfig config(stream);
+  auto payload =
+      MakeN2kProductInfoPayload(ResolveN2kIdentity(&config, "nav-laptop"));
+  ASSERT_EQ(payload.size(), 134u);
+  EXPECT_EQ(payload[0] | (payload[1] << 8), 2100);  // NMEA 2000 version
+  EXPECT_EQ(payload[2] | (payload[3] << 8), 1772);  // Product code
+  EXPECT_EQ(ProductInfoField(payload, 0), "Deeprey MFD");
+  EXPECT_EQ(ProductInfoField(payload, 1), "1.1.0");
+  EXPECT_EQ(ProductInfoField(payload, 2), "V1.0");
+  EXPECT_EQ(ProductInfoField(payload, 3), "MFD-26-000001-3");
+  EXPECT_EQ(payload[132], 0);  // Certification level
+  EXPECT_EQ(payload[133], 0);  // Load equivalency
+
+  // A field filling all 32 bytes must not spill into the next one.
+  N2kIdentity full = ResolveN2kIdentity(nullptr, "nav-laptop");
+  full.model_id = std::string(32, 'A');
+  auto full_payload = MakeN2kProductInfoPayload(full);
+  ASSERT_EQ(full_payload.size(), 134u);
+  EXPECT_EQ(full_payload[35], 'A');
+  EXPECT_EQ(ProductInfoField(full_payload, 1), PACKAGE_VERSION);
+}
 
 #ifndef OCPN_DISTRO_BUILD
 TEST(DriverRegistry, RegisterDriver) {

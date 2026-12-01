@@ -26,12 +26,55 @@
 #define _COMMDRIVERN2KSOCKETCAN_H
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "model/comm_drv_n2k.h"
 #include "model/comm_drv_stats.h"
 #include "model/conn_params.h"
+
+class wxConfigBase;
+
+/**
+ * The identity a node announces on the NMEA 2000 bus in PGN 60928 (ISO
+ * Address Claim) and PGN 126996 (Product Information).
+ */
+struct N2kIdentity {
+  int manufacturer_code;         ///< 11 bits, assigned by NMEA.
+  uint32_t unique_number;        ///< 21 bits, tells units of one maker apart.
+  std::string model_id;          ///< At most 32 printable ASCII characters.
+  std::string software_version;  ///< At most 32 printable ASCII characters.
+  std::string model_version;     ///< At most 32 printable ASCII characters.
+  std::string serial_number;     ///< At most 32 printable ASCII characters.
+};
+
+/**
+ * Resolve the identity announced on the NMEA 2000 bus.
+ *
+ * Each field is taken from the optional config section [Settings/NMEA2000]
+ * when the key is present and valid, otherwise from the built-in default:
+ *
+ *   Key               Default
+ *   ManufacturerCode  2046
+ *   ModelID           OpenCPN
+ *   SoftwareVersion   the OpenCPN version
+ *   ModelVersion      the OpenCPN version
+ *   SerialNumber      a number derived from the hostname
+ *
+ * The unique number in the address claim is derived from SerialNumber when
+ * that key is set, otherwise from the hostname. The section is read only,
+ * OpenCPN never writes it.
+ *
+ * @param config Config object to read, or nullptr to get the defaults.
+ * @param hostname Used to derive the default serial and unique number.
+ */
+N2kIdentity ResolveN2kIdentity(wxConfigBase* config,
+                               const std::string& hostname);
+
+/** Build the payload of PGN 126996 (Product Information) for an identity. */
+std::vector<uint8_t> MakeN2kProductInfoPayload(const N2kIdentity& identity);
 
 class CommDriverN2KSocketCAN : public CommDriverN2K,
                                public DriverStatsProvider {
