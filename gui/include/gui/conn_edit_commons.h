@@ -144,6 +144,8 @@ public:
 
   virtual void SetInput(bool value) = 0;
 
+  virtual void SetProtocol(DataProtocol protocol) = 0;
+
 protected:
   explicit InputOutputPanel(wxWindow* parent) : wxPanel(parent, wxID_ANY) {}
 };
