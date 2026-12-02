@@ -83,7 +83,7 @@ extern wxLocale* plocale_def_lang;
 
 extern PlugInManager* s_ppim;  // FIXME (leamas) another name for global mgr
 
-extern options* g_pOptions;  // FIXME (leamas) merge to g_options
+extern options* g_pOptions;
 
 extern arrayofCanvasPtr g_canvasArray;  // FIXME (leamas) find new home
 
@@ -470,8 +470,9 @@ int AddChartToDBInPlace(wxString& full_path, bool b_RefreshCanvas) {
       // Update group contents
       if (g_pGroupArray) ChartData->ApplyGroupArray(g_pGroupArray);
 
-      if (g_options && g_options->IsShown())
-        g_options->UpdateDisplayedChartDirList(ChartData->GetChartDirArray());
+      if (g_options.get() && g_options.get()->IsShown())
+        g_options.get()->UpdateDisplayedChartDirList(
+            ChartData->GetChartDirArray());
 
       if (b_RefreshCanvas || !gFrame->GetPrimaryCanvas()->GetQuiltMode()) {
         gFrame->ChartsRefresh();
@@ -500,8 +501,9 @@ int RemoveChartFromDBInPlace(wxString& full_path) {
     // Update group contents
     if (g_pGroupArray) ChartData->ApplyGroupArray(g_pGroupArray);
 
-    if (g_options && g_options->IsShown())
-      g_options->UpdateDisplayedChartDirList(ChartData->GetChartDirArray());
+    if (g_options.get() && g_options.get()->IsShown())
+      g_options.get()->UpdateDisplayedChartDirList(
+          ChartData->GetChartDirArray());
 
     gFrame->ChartsRefresh();
   }
@@ -1409,25 +1411,25 @@ void SetCursor_PlugIn(wxCursor* pCursor) {
 }
 
 void AddChartDirectory(wxString& path) {
-  if (g_options) {
-    g_options->AddChartDir(path);
+  if (g_options.get()) {
+    g_options.get()->AddChartDir(path);
   }
 }
 
 void ForceChartDBUpdate() {
-  if (g_options) {
-    g_options->pScanCheckBox->SetValue(true);
-    g_options->pUpdateCheckBox->SetValue(true);
+  if (g_options.get()) {
+    g_options.get()->pScanCheckBox->SetValue(true);
+    g_options.get()->pUpdateCheckBox->SetValue(true);
   }
 }
 
 void ForceChartDBRebuild() {
-  if (g_options) {
-    g_options->pUpdateCheckBox->SetValue(true);
+  if (g_options.get()) {
+    g_options.get()->pUpdateCheckBox->SetValue(true);
   }
 }
 
-wxDialog* GetActiveOptionsDialog() { return g_options; }
+wxDialog* GetActiveOptionsDialog() { return g_options.get(); }
 
 int PlatformDirSelectorDialog(wxWindow* parent, wxString* file_spec,
                               wxString Title, wxString initDir) {

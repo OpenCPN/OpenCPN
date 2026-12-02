@@ -248,12 +248,11 @@ enum {
 
 WX_DEFINE_ARRAY_PTR(wxGenericDirCtrl *, ArrayOfDirCtrls);
 
-class options;              // forward
-extern options *g_options;  ///< Global instance
-
-class MyConfig;              // circular
-class OCPNColourPickerCtrl;  // circular
-class canvasConfig;          // circular
+class options;                        // forward
+extern wxWeakRef<options> g_options;  ///< Global instance
+class MyConfig;                       // circular
+class OCPNColourPickerCtrl;           // circular
+class canvasConfig;                   // circular
 
 class ChartGroupsUI;        // forward
 class MMSI_Props_Panel;     // forward

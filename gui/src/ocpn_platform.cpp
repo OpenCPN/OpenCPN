@@ -2121,8 +2121,8 @@ bool OCPNPlatform::AllowAlertDialog(const wxString &class_name) {
   }
 
   // qDebug() << "AllowAlertDialog" << g_boptionsactive << g_running << nTLW;
-  if (g_options)
-    return (g_running && !g_options->IsShown() && (nTLW <= 4));
+  if (g_options.get())
+    return (g_running && !g_options.get()->IsShown() && (nTLW <= 4));
   else
     return (g_running && (nTLW <= 4));
 

@@ -178,8 +178,10 @@ static inline wxString ttCoordFormat() {
 
 #define ID_CHOICE_NMEA wxID_HIGHEST + 1
 
-options* g_options;   // global instance
-options* g_pOptions;  // Duplicate to be removed FIXME (leamas)
+wxWeakRef<options> g_options;
+options* g_pOptions;  // A pointer to options dialog valid during initial
+                      // construction Required to support plugin API allowing
+                      // option page adition.
 
 #if wxUSE_XLOCALE
 extern wxLocale* plocale_def_lang;
@@ -471,7 +473,7 @@ void OCPNChartDirPanel::SetSelected(bool selected) {
 
   Refresh(true);
 
-  g_pOptions->SetDirActionButtons();
+  g_options.get()->SetDirActionButtons();
 }
 
 // void OCPNChartDirPanel::OnEraseBackground( wxEraseEvent &event )
@@ -1158,14 +1160,16 @@ void MMSIListCtrl::PopupMenuHandler(wxCommandEvent& event) {
       }
       pd->Destroy();
 
-      if (g_options->pPropsPanel) g_options->pPropsPanel->UpdateMMSIList();
+      if (g_options.get()->pPropsPanel)
+        g_options.get()->pPropsPanel->UpdateMMSIList();
       break;
     }
     case ID_DEF_MENU_MMSI_DELETE:
       g_MMSI_Props_Array.RemoveAt(context_item);
       delete props;
 
-      if (g_options->pPropsPanel) g_options->pPropsPanel->UpdateMMSIList();
+      if (g_options.get()->pPropsPanel)
+        g_options.get()->pPropsPanel->UpdateMMSIList();
       break;
   }
 }
@@ -1446,6 +1450,7 @@ options::options(wxWindow* parent, OptionsCallbacks callbacks, wxWindowID id,
                  const wxString& caption, const wxPoint& pos,
                  const wxSize& size, long style)
     : pTrackRotateTime(0), m_callbacks(callbacks) {
+  g_pOptions = this;
   Init();
 
   pParent = parent;
@@ -1655,9 +1660,6 @@ void options::Init() {
   dialogFont = GetOCPNScaledFont(_("Dialog"));
 
   m_bVectorInit = false;
-
-  // This variable is used by plugin callback function AddOptionsPage
-  g_pOptions = this;
 
   pCmdSoundString = NULL;
 
@@ -4796,6 +4798,7 @@ public:
   void OnButtonSPTestSound(wxCommandEvent& event);
   wxString SelectSoundFile();
   void SetSoundFileLabel(wxString file);
+
   wxCheckBox* GetCheckBox() { return m_pCheck_Sound; }
   wxString GetSoundFile() { return m_sound_file; }
 
@@ -4803,8 +4806,9 @@ public:
   wxSize m_small_button_size;
   wxString m_sound_file;
   wxString* m_pSoundFile;
-  wxStaticText* m_AudioFileNameText;
 
+  wxStaticText* m_AudioFileNameText;
+  wxString m_soundLabel;
   wxButton* SelSound;
   wxButton* TestSound;
   o_sound::Sound* m_sound;
@@ -4824,7 +4828,6 @@ public:
 BEGIN_EVENT_TABLE(OCPNSoundPanel, wxPanel)
 EVT_BUTTON(ID_SELECTSOUND, OCPNSoundPanel::OnButtonSelectSound)
 EVT_BUTTON(ID_TESTSOUND, OCPNSoundPanel::OnButtonSPTestSound)
-
 END_EVENT_TABLE()
 
 OCPNSoundPanel::OCPNSoundPanel(wxWindow* parent, wxWindowID id,
@@ -4896,9 +4899,8 @@ OCPNSoundPanel::OCPNSoundPanel(wxWindow* parent, wxWindowID id,
 }
 
 void OCPNSoundPanel::SetSoundFileLabel(wxString file) {
-  wxString soundLabel = wxString(" " + _("Audio file name:") + "\n " + file);
-
-  ChartDirPanelHardBreakWrapper wrapper(this, soundLabel,
+  m_soundLabel = wxString(" " + _("Audio file name:") + "\n " + file);
+  ChartDirPanelHardBreakWrapper wrapper(this, m_soundLabel,
                                         g_pOptions->GetSize().x * 8 / 10);
   wxArrayString LabelWrappedArray = wrapper.GetLineArray();
   wxString LabelWrapped;
@@ -7995,7 +7997,7 @@ void options::OnButtonParseENC(wxCommandEvent& event) {
 
   extern void ParseAllENC(wxWindow * parent);
 
-  ParseAllENC(g_pOptions);
+  ParseAllENC(g_options.get());
 
   ViewPort vp;
   top_frame::Get()->ChartsRefresh();

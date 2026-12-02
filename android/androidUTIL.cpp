@@ -143,7 +143,7 @@ extern AISTargetListDialog *g_pAISTargetList;
 extern RoutePropDlgImpl *pRoutePropDialog;
 extern TrackPropDlg *pTrackPropDialog;
 extern S57QueryDialog *g_pObjectQueryDialog;
-extern options *g_options;
+extern wxWeakRef<options> g_options;
 extern bool g_bSuspended;
 androidUtilHandler *g_androidUtilHandler;
 extern wxDateTime g_start_time;
@@ -234,8 +234,6 @@ extern std::vector<std::string> TideCurrentDataSet;
 extern wxString g_TCData_Dir;
 
 extern AisDecoder *g_pAIS;
-
-extern options *g_pOptions;
 
 extern bool g_bresponsive;
 extern bool g_bAutoHideToolbar;
@@ -1046,9 +1044,9 @@ void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
         }
       }
 
-      if (g_options) {
-        g_options->RecalculateSize(g_options->GetSize().x,
-                                   g_options->GetSize().y);
+      if (options *options = g_options.get()) {
+        const wxSize size = options->GetSize();
+        options->RecalculateSize(size.x, size.y);
       }
 
       // Notification dialog

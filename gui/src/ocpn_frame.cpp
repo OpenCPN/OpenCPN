@@ -166,7 +166,7 @@ static constexpr long kFrameStyle = wxDEFAULT_FRAME_STYLE | wxWANTS_CHARS;
 //------------------------------------------------------------------------------
 //
 
-extern options *g_pOptions;  // FIXME (leamas) same as g_options, merge
+extern wxWeakRef<options> g_options;
 MyFrame *gFrame;
 
 #ifdef ocpnUSE_GL
@@ -1006,8 +1006,8 @@ void MyFrame::SetAndApplyColorScheme(ColorScheme cs) {
         .SetColorScheme(cs, g_Platform->GetDisplayDPmm());
   if (ChartData) ChartData->ApplyColorSchemeToCachedCharts(cs);
 
-  if (g_options) {
-    g_options->SetColorScheme(cs);
+  if (g_options.get()) {
+    g_options.get()->SetColorScheme(cs);
   }
 
   if (console) {
@@ -1515,14 +1515,6 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   if (!g_bDeferredInitDone) return;
 #endif
 
-#ifndef __WXOSX__
-  if (g_options) {
-    delete g_options;
-    g_options = NULL;
-    g_pOptions = NULL;
-  }
-#endif
-
   //  If the multithread chart compressor engine is running, cancel the close
   //  command
   if (b_inCompressAllCharts) {
@@ -1678,6 +1670,13 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
 
   //    Deactivate the PlugIns
   PluginLoader::GetInstance()->DeactivateAllPlugIns();
+
+#ifndef __WXOSX__
+  if (g_options.get()) {
+    delete g_options.get();
+  }
+#endif
+
   wxLogMessage("opencpn::MyFrame exiting cleanly.");
 
   quitflag++;
@@ -2537,9 +2536,7 @@ void MyFrame::OnToolLeftClick(wxCommandEvent &event) {
     }
 
     case ID_SETTINGS_DELETE: {
-      delete g_options;
-      g_options = nullptr;
-      g_pOptions = nullptr;
+      delete g_options.get();
       break;
     }
 
@@ -2979,9 +2976,7 @@ void MyFrame::setStringVP(wxString VPS) {
 }
 
 void MyFrame::DoSettingsNew() {
-  delete g_options;
-  g_options = nullptr;
-
+  delete g_options.get();
   DoSettings();
 }
 
@@ -4009,7 +4004,7 @@ void MyFrame::PrepareOptionsClose(options *settings,
 void MyFrame::DoOptionsDialog() {
   EnableSettingsTool(false);
 
-  if (NULL == g_options) {
+  if (NULL == g_options.get()) {
     AbstractPlatform::ShowBusySpinner();
 
     int sx, sy;
@@ -4028,37 +4023,37 @@ void MyFrame::DoOptionsDialog() {
     callbacks.process_dialog = [&](int changes, ArrayOfCDI *workdir_list) {
       ProcessOptionsDialog(changes, workdir_list);
     };
-    g_options = new options(optionsParent, callbacks, -1, _("Options"),
-                            wxPoint(-1, -1), wxSize(sx, sy));
-
+    g_options = wxWeakRef<options>(new options(optionsParent, callbacks, -1,
+                                               _("Options"), wxPoint(-1, -1),
+                                               wxSize(sx, sy)));
     AbstractPlatform::HideBusySpinner();
   }
 
   //    Set initial Chart Dir
-  g_options->SetInitChartDir(*pInit_Chart_Dir);
+  g_options.get()->SetInitChartDir(*pInit_Chart_Dir);
 
   //      Pass two working pointers for Chart Dir Dialog
-  g_options->SetCurrentDirList(ChartData->GetChartDirArray());
+  g_options.get()->SetCurrentDirList(ChartData->GetChartDirArray());
   ArrayOfCDI *pWorkDirArray = new ArrayOfCDI;
-  g_options->SetWorkDirListPtr(pWorkDirArray);
+  g_options.get()->SetWorkDirListPtr(pWorkDirArray);
 
   //      Pass a ptr to MyConfig, for updates
-  g_options->SetConfigPtr(pConfig);
-  g_options->SetInitialSettings();
+  g_options.get()->SetConfigPtr(pConfig);
+  g_options.get()->SetInitialSettings();
 
   prev_locale = g_locale;
-  g_options->SetInitialPage(options_lastPage, options_subpage);
+  g_options.get()->SetInitialPage(options_lastPage, options_subpage);
 
 #ifndef __ANDROID__  //    if(!g_bresponsive){
-  g_options->lastWindowPos = options_lastWindowPos;
+  g_options.get()->lastWindowPos = options_lastWindowPos;
   if (options_lastWindowPos != wxPoint(0, 0)) {
-    g_options->Move(options_lastWindowPos);
-    g_options->SetSize(options_lastWindowSize);
+    g_options.get()->Move(options_lastWindowPos);
+    g_options.get()->SetSize(options_lastWindowSize);
   } else {
-    g_options->CenterOnScreen();
+    g_options.get()->CenterOnScreen();
   }
   if (options_lastWindowSize != wxSize(0, 0)) {
-    g_options->SetSize(options_lastWindowSize);
+    g_options.get()->SetSize(options_lastWindowSize);
   }
 #endif
 
@@ -4096,7 +4091,7 @@ void MyFrame::DoOptionsDialog() {
   // Record current chart scale factor
   g_last_ChartScaleFactor = g_ChartScaleFactor;
 
-  g_options->Show();
+  g_options.get()->Show();
   return;
 }
 
@@ -4791,8 +4786,10 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
         callbacks.process_dialog = [&](int changes, ArrayOfCDI *workdir_list) {
           ProcessOptionsDialog(changes, workdir_list);
         };
-        g_options = new options(optionsParent, callbacks, -1, _("Options"),
-                                wxPoint(-1, -1), wxSize(sx, sy));
+        g_options = wxWeakRef<options>(
+            new options(optionsParent, callbacks, -1, _("Options"),
+                        wxPoint(-1, -1), wxSize(sx, sy)));
+
         AbstractPlatform::HideBusySpinner();
       }
       break;
@@ -7218,9 +7215,6 @@ void ApplyLocale() {
   FontMgr::Get().ScrubList();
 
   //  Close and re-init various objects to allow new locale to show.
-  // delete g_options;
-  // g_options = NULL;
-  // g_pOptions = NULL;
 
   if (pRoutePropDialog) {
     pRoutePropDialog->Hide();

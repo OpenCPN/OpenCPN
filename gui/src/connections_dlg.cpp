@@ -1225,7 +1225,7 @@ public:
     top_panel->Hide();  // TopPanel
     Scroll(0, 0);
     DimeControl(m_edit_panel);
-    g_options->ShowOKButtons(false);
+    g_options.get()->ShowOKButtons(false);
 
     Layout();
   }
@@ -1235,7 +1235,7 @@ public:
     top_panel->SetFocusIgnoringChildren();
     m_edit_panel->Hide();
     top_panel->GetConnectionsGrid()->ReloadGrid(TheConnectionParams());
-    g_options->ShowOKButtons(true);
+    g_options.get()->ShowOKButtons(true);
     Layout();
     Scroll(0, 0);
   }
