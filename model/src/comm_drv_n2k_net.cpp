@@ -173,6 +173,8 @@ CommDriverN2KNet::CommDriverN2KNet(const ConnectionParams* params,
   this->attributes["netPort"] = std::string(port_char);
   this->attributes["userComment"] = params->user_comment.ToStdString();
   this->attributes["ioDirection"] = PortDirectionToString(params->direction);
+  this->attributes["sendApRepeaterData"] =
+      params->send_ap_repeater_data ? "true" : "false";
 
   // Prepare the wxEventHandler to accept events from the actual hardware thread
   Bind(wxEVT_COMMDRIVER_N2K_NET, &CommDriverN2KNet::handle_N2K_MSG, this);
