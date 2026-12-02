@@ -228,8 +228,10 @@ bool Routeman::ActivateRoute(Route *pRouteToActivate, RoutePoint *pStartPoint) {
                       "OCPN_RTE_ACTIVATED");
   if (g_bPluginHandleAutopilotRoute) return true;
 
-  // Capture and maintain a list of data connections configured as "output"
-  // This is performed on "Activate()" to allow dynamic re-config of drivers
+  // Capture and maintain a list of data connections configured as either
+  // sendApRepeaterData == true or performing output. The sendApRepeaterData
+  // attribute overrides the data direction. Performed on "Activate()" to
+  // allow dynamic re-config of drivers
   m_have_n0183_out = false;
   m_have_n2000_out = false;
 
@@ -237,27 +239,37 @@ bool Routeman::ActivateRoute(Route *pRouteToActivate, RoutePoint *pStartPoint) {
   for (const auto &handle : GetActiveDrivers()) {
     const auto &attributes = GetAttributes(handle);
     if (attributes.find("protocol") == attributes.end()) continue;
+    std::string direction;
+    if (attributes.find("ioDirection") != attributes.end())
+      direction = attributes.at("ioDirection");
+    std::string send_ap_data;
+    if (attributes.find("sendApRepeaterData") != attributes.end())
+      send_ap_data = attributes.at("sendApRepeaterData");
     if (attributes.at("protocol") == "nmea0183") {
-      if (attributes.find("ioDirection") != attributes.end()) {
-        if ((attributes.at("ioDirection") == "IN/OUT") ||
-            (attributes.at("ioDirection") == "OUT")) {
+      if (!send_ap_data.empty()) {
+        if (send_ap_data == "true") {
           m_output_drivers.push_back(handle);
           m_have_n0183_out = true;
         }
+        continue;
+      } else if (direction == "IN/OUT" || direction == "OUT") {
+        m_output_drivers.push_back(handle);
+        m_have_n0183_out = true;
       }
       continue;
-    }
-    // Check N2K dirvers for OUTPUT configuration
-    if (attributes.find("protocol") == attributes.end()) continue;
-    if (attributes.at("protocol") == "nmea2000") {
-      if (attributes.find("ioDirection") != attributes.end()) {
-        if ((attributes.at("ioDirection") == "IN/OUT") ||
-            (attributes.at("ioDirection") == "OUT")) {
+    } else if (attributes.at("protocol") == "nmea2000") {
+      if (!send_ap_data.empty()) {
+        if (send_ap_data == "true") {
+          m_output_drivers.push_back(handle);
+          m_have_n2000_out = true;
+        }
+        continue;
+      } else if (!direction.empty()) {
+        if (direction == "IN/OUT" || direction == "OUT") {
           m_output_drivers.push_back(handle);
           m_have_n2000_out = true;
         }
       }
-      continue;
     }
   }
 
