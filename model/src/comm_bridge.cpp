@@ -870,7 +870,10 @@ bool CommBridge::HandleN0183_HDG(const N0183MsgPtr& n0183_msg) {
     }
   }
 
-  if (bHDM) MakeHDTFromHDM();
+  if (bHDM) {
+    MakeHDTFromHDM();
+    valid_flag += HDT_UPDATE;
+  }
 
   SendBasicNavdata(valid_flag, m_log_callbacks);
   return true;
