@@ -398,9 +398,20 @@ bool tN2kMsg::GetStr(size_t StrBufSize, char *StrBuf, size_t Length, unsigned ch
 
 //*****************************************************************************
 bool tN2kMsg::GetVarStr(size_t &StrBufSize, char *StrBuf, int &Index) const {
-  size_t Len=GetByte(Index)-2;
+  if ( StrBuf!=0 && StrBufSize>0 ) StrBuf[0]='\0';
+  if ( Index<0 || Index>DataLen || DataLen-Index<2 ) {
+    StrBufSize=0;
+    return false;
+  }
+  uint8_t EncodedLength=GetByte(Index);
   uint8_t Type=GetByte(Index);
-  if ( Type!=0x01 ) { StrBufSize=0; return false; }
+  // The encoded length includes both header bytes. Validate it before
+  // subtracting, otherwise a length of 0 or 1 wraps to a huge size_t.
+  if ( EncodedLength<2 || Type!=0x01 || EncodedLength-2>DataLen-Index ) {
+    StrBufSize=0;
+    return false;
+  }
+  size_t Len=EncodedLength-2;
   if ( StrBuf!=0 ) {
     GetStr(StrBufSize,StrBuf,Len,0xff,Index);
   } else {

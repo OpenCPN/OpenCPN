@@ -76,9 +76,7 @@ bool ParseN2kPGN129802(tN2kMsg &N2kMsg, uint8_t &MessageID, tN2kAISRepeat &Repea
    Repeat=(tN2kAISRepeat)(vb>>6 & 0x03);
    SourceID = N2kMsg.Get4ByteUInt(Index) & 0x3fffffff;
    AISTransceiverInformation = (tN2kAISTransceiverInformation)(N2kMsg.GetByte(Index) & 0x1f);
-   N2kMsg.GetVarStr(SafetyRelatedTextMaxSize, SafetyRelatedText, Index);
-
-   return true;
+   return N2kMsg.GetVarStr(SafetyRelatedTextMaxSize, SafetyRelatedText, Index);
 }
 
 
@@ -1430,9 +1428,7 @@ bool ParseN2kPGN129041(const tN2kMsg &N2kMsg, tN2kAISAtoNReportData &N2kData) {
     N2kData.AtoNStatus=N2kMsg.GetByte(Index);
     N2kData.AISTransceiverInformation = (tN2kAISTransceiverInformation)(N2kMsg.GetByte(Index) & 0x1f);
     size_t AtoNNameSize = sizeof(N2kData.AtoNName);
-    N2kMsg.GetVarStr(AtoNNameSize, (char*)N2kData.AtoNName, Index);
-
-    return true;
+    return N2kMsg.GetVarStr(AtoNNameSize, (char*)N2kData.AtoNName, Index);
 }
 
 //*****************************************************************************
@@ -2007,10 +2003,8 @@ bool ParseN2kPGN130323(const tN2kMsg &N2kMsg, tN2kMeteorlogicalStationData &N2kD
     N2kData.OutsideAmbientAirTemperature=N2kMsg.Get2ByteUDouble(0.01,Index);
     size_t StationIDSize = sizeof(N2kData.StationID);
     size_t StationNameSize = sizeof(N2kData.StationName);
-    N2kMsg.GetVarStr(StationIDSize, (char*)N2kData.StationID, Index);
-    N2kMsg.GetVarStr(StationNameSize, (char*)N2kData.StationName, Index);
-
-    return true;
+    return N2kMsg.GetVarStr(StationIDSize, (char*)N2kData.StationID, Index)
+        && N2kMsg.GetVarStr(StationNameSize, (char*)N2kData.StationName, Index);
 }
 
 //*****************************************************************************
