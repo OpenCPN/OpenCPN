@@ -989,6 +989,7 @@ set(GUI_SRC
     ${GUI_SRC_DIR}/mbtiles/tile_cache.cpp
     ${GUI_SRC_DIR}/mui_bar.cpp
     ${GUI_SRC_DIR}/navutil.cpp
+    ${GUI_SRC_DIR}/s57_object_filter.cpp
     ${GUI_SRC_DIR}/notification_manager_gui.cpp
     ${GUI_SRC_DIR}/ocp_cursor.cpp
     ${GUI_SRC_DIR}/ocpn_app.cpp
@@ -2890,6 +2891,10 @@ if ("${ENABLE_SANITIZER}" STREQUAL "none")
   execute_process(
 	  COMMAND ${test_root}/buffer_tests
 	  COMMAND_ERROR_IS_FATAL ${OCPN_TEST_ERROR_BEHAVIOR}
+  )
+  execute_process(
+	  COMMAND ${test_root}/s57_object_filter_tests
+	  COMMAND_ERROR_IS_FATAL ${OCPN_TEST_ERROR_BEHAVIOR}
   )")
 else ()
   set(_run_tests "message(STATUS \"tests disabled on sanitized builds\")")
@@ -2904,7 +2909,7 @@ if (OCPN_BUILD_TEST)
     COMMAND cmake -P "${CMAKE_BINARY_DIR}/run_tests.cmake"
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/test
   )
-  add_dependencies(run-tests tests)
+  add_dependencies(run-tests tests s57_object_filter_tests)
   if (UNIX AND NOT DEFINED ENV{FLATPAK_ID})
     add_dependencies(run-tests ipc-srv-tests)
   endif ()
