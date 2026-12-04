@@ -1407,6 +1407,9 @@ wxDateTime GRIBUICtrlBar::TimelineTime() {
     return MinTime() + wxTimeSpan(tl * stepmin / 60, (tl * stepmin) % 60);
   }
 
+  // No valid file (none loaded yet, or it held no data): another plugin can
+  // still ask for the timeline time with GRIB_TIMELINE_REQUEST.
+  if (!m_bGRIBActiveFile) return wxDateTime::Now();
   ArrayOfGribRecordSets *rsa = m_bGRIBActiveFile->GetRecordSetArrayPtr();
   unsigned int index = m_cRecordForecast->GetCurrentSelection() < 1
                            ? 0
@@ -1417,6 +1420,7 @@ wxDateTime GRIBUICtrlBar::TimelineTime() {
 }
 
 wxDateTime GRIBUICtrlBar::MinTime() {
+  if (!m_bGRIBActiveFile) return wxDateTime::Now();
   ArrayOfGribRecordSets *rsa = m_bGRIBActiveFile->GetRecordSetArrayPtr();
   if (rsa && rsa->GetCount()) {
     GribRecordSet &first = rsa->Item(0);
