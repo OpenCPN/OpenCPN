@@ -1047,7 +1047,7 @@ public:
     m_edit_panel->Reload();
     m_edit_panel->Show();
     g_options->ShowOKButtons(false);
-    Layout();
+    g_options->Layout();
   }
 
   void SwitchToGrid() {
@@ -1056,7 +1056,7 @@ public:
     m_top_panel->GetConnectionsGrid()->ReloadGrid(TheConnectionParams());
     m_top_panel->Show();
     g_options->ShowOKButtons(true);
-    Layout();
+    g_options->Layout();
     FitInside();
     Scroll(0, 0);
     ShowScrollbars(wxSHOW_SB_DEFAULT, wxSHOW_SB_DEFAULT);

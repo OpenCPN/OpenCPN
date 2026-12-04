@@ -132,6 +132,9 @@ CommDriverN0183AndroidInt::CommDriverN0183AndroidInt(
   this->attributes["commPort"] = params->serial_port.ToStdString();
   this->attributes["userComment"] = params->user_comment.ToStdString();
   this->attributes["ioDirection"] = PortDirectionToString(params->direction);
+  this->attributes["sendApRepeaterData"] =
+      params->send_ap_repeater_data ? "true" : "false";
+
   m_driver_stats.driver_bus = NavAddr::Bus::N0183;
   m_driver_stats.driver_iface = params->GetStrippedDSPort();
 

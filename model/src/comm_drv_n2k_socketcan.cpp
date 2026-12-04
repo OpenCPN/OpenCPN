@@ -389,7 +389,8 @@ CommDriverN2KSocketCAN::CommDriverN2KSocketCAN(const ConnectionParams* params,
   this->attributes["canAddress"] = std::to_string(DEFAULT_N2K_SOURCE_ADDRESS);
   this->attributes["userComment"] = params->user_comment.ToStdString();
   this->attributes["ioDirection"] = std::string("IN/OUT");
-
+  this->attributes["sendApRepeaterData"] =
+      params->send_ap_repeater_data ? "true" : "false";
   m_driver_stats.driver_bus = NavAddr::Bus::N2000;
   m_driver_stats.driver_iface = params->GetStrippedDSPort();
 }

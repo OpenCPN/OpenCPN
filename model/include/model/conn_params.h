@@ -102,6 +102,7 @@ public:
   bool is_setup;
   bool is_valid;
   bool no_data_reconnect;
+  bool send_ap_repeater_data;
   int baudrate;
   int last_network_port;
   ListType input_sentence_list_type;

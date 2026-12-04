@@ -153,6 +153,34 @@ static wxString StringArrayToString(const wxArrayString& arr) {
 }
 
 namespace {
+
+class ApRepeaterDataCheckboxImpl : public conn_edit::ApRepeaterDataCheckbox {
+
+  friend ApRepeaterDataCheckbox* ApRepeaterDataCheckbox::Create(
+      wxWindow* parent, ConnectionParams& params, std::function<void()> f);
+
+public:
+  void Reload() override { SetValue(m_params.send_ap_repeater_data); };
+
+protected:
+  ApRepeaterDataCheckboxImpl(wxWindow* parent, ConnectionParams& params,
+                             std::function<void()> on_change)
+      : ApRepeaterDataCheckbox(parent),
+        m_params(params),
+        m_on_change(std::move(on_change)) {
+    wxCheckBox::SetLabel(_("Generate active route autopilot/repeater data"));
+    Bind(wxEVT_CHECKBOX, [&](wxCommandEvent& ev) {
+      m_params.send_ap_repeater_data = GetValue();
+      ev.Skip();
+      m_on_change();
+    });
+  }
+
+private:
+  ConnectionParams& m_params;
+  std::function<void()> m_on_change;
+};
+
 class ProtocolChoiceImpl : public conn_edit::ProtocolChoice {
   friend ProtocolChoice* ProtocolChoice::Create(wxWindow*, ConnectionParams&,
                                                 std::function<void()>);
@@ -289,8 +317,7 @@ class InputOutputPanelImpl : public conn_edit::InputOutputPanel {
   public:
     OutputCheckBox(wxWindow* parent, ConnectionParams& params,
                    std::function<void()> on_change)
-        : wxCheckBox(parent, wxID_ANY,
-                     _("Output on this port as autopilot or NMEA repeater")),
+        : wxCheckBox(parent, wxID_ANY, _("Output on this port")),
           m_params(params),
           m_on_change(std::move(on_change)) {
       OutputCheckBox::Reload();
@@ -330,23 +357,53 @@ public:
     OnChange();
   }
 
+  void SetProtocol(DataProtocol protocol) override {
+    m_input_box->Reload();
+    m_output_box->Reload();
+    switch (protocol) {
+      case DataProtocol::PROTO_NMEA2000:
+      case DataProtocol::PROTO_NMEA0183:
+        m_input_box->Show(protocol == DataProtocol::PROTO_NMEA0183);
+        m_input_box->Enable(protocol == DataProtocol::PROTO_NMEA0183);
+        m_output_box->Show(protocol == DataProtocol::PROTO_NMEA0183);
+        m_output_box->Enable(protocol == DataProtocol::PROTO_NMEA0183);
+        m_params.data_protocol = protocol;
+        break;
+      default:
+        break;
+    }
+    if (auto w = conn_edit::FindParentOfType<wxScrolledWindow>(this))
+      w->Layout();
+  }
+
 protected:
   InputOutputPanelImpl(wxWindow* parent, ConnectionParams& params)
-      : InputOutputPanel(parent), m_params(params) {
+      : InputOutputPanel(parent),
+        m_params(params),
+        m_input_box(nullptr),
+        m_output_box(nullptr),
+        m_ap_rptr_data_box(nullptr) {
     auto vbox = new wxBoxSizer(wxVERTICAL);
     auto flags = wxSizerFlags().Border();
     m_input_box = new InputCheckBox(this, m_params, [&] { OnChange(); });
     m_output_box = new OutputCheckBox(this, m_params, [&] { OnChange(); });
     vbox->Add(m_input_box, flags);
     vbox->Add(m_output_box, flags);
+    m_ap_rptr_data_box =
+        conn_edit::ApRepeaterDataCheckbox::Create(this, m_params, [&] {
+          if (m_ap_rptr_data_box && m_ap_rptr_data_box->GetValue())
+            m_output_box->SetValue(true);
+        });
+    vbox->Add(m_ap_rptr_data_box, flags);
     SetSizer(vbox);
     wxWindow::Layout();
   }
 
 private:
   ConnectionParams& m_params;
-  wxCheckBox* m_input_box;
-  wxCheckBox* m_output_box;
+  InputCheckBox* m_input_box;
+  OutputCheckBox* m_output_box;
+  wxCheckBox* m_ap_rptr_data_box;
 
   void OnChange() {
     if (m_input_box->GetValue() && m_output_box->GetValue())
@@ -659,15 +716,19 @@ class NetConfigPanelImpl : public conn_edit::NetConfigPanel {
           new wxStaticText(parent, wxID_ANY, _("Connection type"));
       m_connection_type_choice = new ConnectionTypeChoice(parent, [&] {
         OnConnectionTypeChange();
+        m_in_out_panel->SetProtocol(m_params.data_protocol);
         m_on_protocol_change(m_params.data_protocol);
       });
       Add(m_connection_type_label, label_flags);
       Add(m_connection_type_choice, flags);
 
       m_protocol_label = new wxStaticText(parent, wxID_ANY, _("Data Protocol"));
-      m_protocol_choice = conn_edit::ProtocolChoice::Create(
-          parent, m_params,
-          [&] { m_on_protocol_change(m_params.data_protocol); });
+      auto on_proto_change = [&] {
+        m_on_protocol_change(m_params.data_protocol);
+        m_in_out_panel->SetProtocol(m_params.data_protocol);
+      };
+      m_protocol_choice =
+          conn_edit::ProtocolChoice::Create(parent, m_params, on_proto_change);
       Add(m_protocol_label, label_flags);
       Add(m_protocol_choice, flags);
 
@@ -818,6 +879,7 @@ class NetConfigPanelImpl : public conn_edit::NetConfigPanel {
       ConfigureControlsForView(view);
       OnExpertModeChange();
       m_on_protocol_change(m_params.data_protocol);
+      m_in_out_panel->SetProtocol(m_params.data_protocol);
     }
 
     /**
@@ -1129,6 +1191,11 @@ FilterConfigPanel* FilterConfigPanel::Create(wxWindow* parent,
 
 PortCombo* PortCombo::Create(wxWindow* parent, wxString& port) {
   return new PortComboImpl(parent, port);
+}
+
+ApRepeaterDataCheckbox* ApRepeaterDataCheckbox::Create(
+    wxWindow* parent, ConnectionParams& params, std::function<void()> f) {
+  return new ApRepeaterDataCheckboxImpl(parent, params, std::move(f));
 }
 
 }  // namespace conn_edit
