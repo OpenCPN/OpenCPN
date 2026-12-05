@@ -1,7 +1,7 @@
 /**************************************************************************
  *   Copyright (C) 2022 by David S. Register                               *
  *   Copyright (C) 2062 Alec Leamas                                        *
- *                                                                         *
+ *                                                                 *        *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
  *   the Free Software Foundation; either version 2 of the License, or     *
@@ -46,6 +46,7 @@
 #include "model/sys_events.h"
 
 #include "filter_sentence_dlg.h"
+#include "gui_lib.h"
 
 // Make _() return std::string instead of wxString;
 #undef _
@@ -154,6 +155,21 @@ static wxString StringArrayToString(const wxArrayString& arr) {
 
 namespace {
 
+const std::string kApDataHelpTitle = _("Active route synthetic messages");
+
+const std::string kApDataHelp = _(R"(
+When there is an active route OpenCPN can synthesize messages
+like distance and bearing to waypoint, etc typically used by
+autopilots and NMEA repeaters.
+
+For NMEA 0183 connections this includes RMB, RMC, APB and XTE
+messages, by default with a EC talker prefix
+
+For NMEA2000 connections this includes the PGNs 29283, 29284
+and 29285
+
+In many (most?) cases output data needs to be filtered when
+OpenCPN is creating these messages. )");
 class ApRepeaterDataCheckboxImpl : public conn_edit::ApRepeaterDataCheckbox {
 
   friend ApRepeaterDataCheckbox* ApRepeaterDataCheckbox::Create(
@@ -394,7 +410,11 @@ protected:
           if (m_ap_rptr_data_box && m_ap_rptr_data_box->GetValue())
             m_output_box->SetValue(true);
         });
-    vbox->Add(m_ap_rptr_data_box, flags);
+    auto hbox = new wxBoxSizer(wxHORIZONTAL);
+    hbox->Add(m_ap_rptr_data_box, flags);
+    hbox->Add(new InfoButton(this, g_btouch, kApDataHelpTitle, kApDataHelp),
+              flags);
+    vbox->Add(hbox, flags);
     SetSizer(vbox);
     wxWindow::Layout();
   }
