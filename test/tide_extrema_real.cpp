@@ -11,6 +11,39 @@ int OCPNMessageBox(wxWindow*, const wxString&, const wxString&, int, int, int,
                    int) {
   std::abort();
 }
+struct TideExtrema {
+  float high, low;
+  time_t highTime, lowTime;
+};
+// Same query times, step directions and flow decisions as
+// ChartCanvas::DrawAllTidesInBBox.
+TideExtrema ChartExtrema(TCMgr& mgr, int station, time_t now) {
+  float level, val;
+  bool rising;
+  time_t at;
+  TideExtrema r{};
+  assert(mgr.GetTideFlowSens(now, -600, station, level, val, rising));
+  mgr.GetHightOrLowTide(now - 600, 600, 60, val, rising, station, val, at);
+  if (rising) {
+    r.high = val;
+    r.highTime = at;
+  } else {
+    r.low = val;
+    r.lowTime = at;
+  }
+  rising = !rising;
+  int step = at > now ? -600 : 600;
+  mgr.GetHightOrLowTide(now, step, step / 10, level, rising, station, val, at);
+  if (rising) {
+    r.high = val;
+    r.highTime = at;
+  } else {
+    r.low = val;
+    r.lowTime = at;
+  }
+  return r;
+}
+
 int main(int argc, char** argv) {
   assert(argc == 2);
   wxInitializer init;
@@ -48,4 +81,42 @@ int main(int argc, char** argv) {
              expectedTime == actualTime);
     }
   }
+
+  TCMgr shared;
+  shared.LoadDataSources(sources);
+  int station = shared.GetStationIDXbyNameType("Portsmouth", 50.8, -1.1, 'T');
+  assert(station > 0);
+  int comparisons = 0, mismatches = 0;
+  // Three consecutive days: query every ten minutes and repaint immediately.
+  for (time_t now = 1794787200; now < 1794787200 + 3 * 86400; now += 600) {
+    TCMgr fresh;
+    fresh.LoadDataSources(sources);
+    int freshStation =
+        fresh.GetStationIDXbyNameType("Portsmouth", 50.8, -1.1, 'T');
+    assert(freshStation > 0);
+    TideExtrema expected = ChartExtrema(fresh, freshStation, now);
+    for (int repeat = 0; repeat < 2; ++repeat) {
+      TideExtrema actual = ChartExtrema(shared, station, now);
+      ++comparisons;
+      assert(std::isfinite(actual.high) && std::isfinite(actual.low));
+      assert(std::isfinite(expected.high) && std::isfinite(expected.low));
+      if (std::fabs(actual.high - expected.high) > 0.00001 ||
+          std::fabs(actual.low - expected.low) > 0.00001 ||
+          actual.highTime != expected.highTime ||
+          actual.lowTime != expected.lowTime) {
+        if (mismatches++ < 8)
+          std::printf(
+              "mismatch now=%ld repeated=%d actual %.6f/%ld %.6f/%ld fresh "
+              "%.6f/%ld %.6f/%ld\n",
+              (long)now, repeat, actual.high, (long)actual.highTime, actual.low,
+              (long)actual.lowTime, expected.high, (long)expected.highTime,
+              expected.low, (long)expected.lowTime);
+      }
+    }
+  }
+
+  std::printf("Chart sequence: %d comparisons, %d mismatches\n", comparisons,
+              mismatches);
+  fflush(stdout);
+  assert(mismatches == 0);
 }

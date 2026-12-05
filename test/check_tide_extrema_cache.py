@@ -17,6 +17,7 @@ struct IDX_entry {
  bool IDX_Useable=true;
  Source* pDataSource=nullptr;
  time_t recent_highlow_calc_time=0, recent_high_calc_time=0, recent_low_calc_time=0;
+ int recent_high_step_1=0, recent_high_step_2=0, recent_low_step_1=0, recent_low_step_2=0;
  float recent_high_level=0, recent_low_level=0;
  time_t recent_high_time=0, recent_low_time=0;
  double max_amplitude=0;

@@ -17,7 +17,8 @@ source = Path(__file__).resolve().parents[1]
 build = Path(sys.argv[1]).resolve()
 wx_config = sys.argv[2] if len(sys.argv) > 2 else "wx-config"
 flags = (build / "CMakeFiles/opencpn.dir/flags.make").read_text()
-args = []
+args = ["-I" + str(source / "gui/include"),
+        "-I" + str(source / "gui/include/gui")]
 for key in ("CXX_DEFINES", "CXX_INCLUDES"):
     args += shlex.split(re.search(r"^" + key + r" = (.*)$", flags, re.M)[1])
 args += ["-std=c++17", "-O1", "-g", "-ffunction-sections", "-fdata-sections"]
