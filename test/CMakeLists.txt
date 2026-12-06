@@ -215,3 +215,20 @@ PATH=%PATH%\;${_cache_dir}\\\\wxWidgets-3.2.5\\\\lib\\\\vc14x_dll\")
 endif ()
 
 add_dependencies(tests cli-server ipc-client)
+
+# S-57 filter persistence uses wxFileConfig but does not require a display.
+add_executable(s57_object_filter_tests
+  s57_object_filter_tests.cpp
+  ${CMAKE_SOURCE_DIR}/gui/src/s57_object_filter.cpp
+)
+target_include_directories(s57_object_filter_tests PRIVATE
+  ${CMAKE_SOURCE_DIR}/gui/include/gui
+  ${wxWidgets_INCLUDE_DIRS}
+)
+target_link_libraries(s57_object_filter_tests PRIVATE
+  ocpn::gtest ocpn::s52plib ocpn::geoprim ${wxWidgets_LIBRARIES}
+)
+if (NOT "${ENABLE_SANITIZER}" STREQUAL "none")
+  target_link_libraries(s57_object_filter_tests PRIVATE -fsanitize=${ENABLE_SANITIZER})
+endif ()
+add_test(NAME s57_object_filter_tests COMMAND s57_object_filter_tests)
