@@ -995,6 +995,8 @@ static void PlugInFromRoutePoint(PlugIn_Waypoint* dst,
 }
 
 bool GetSingleWaypoint(wxString GUID, PlugIn_Waypoint* pwaypoint) {
+  if (!pWayPointMan) return false;
+
   //  Find the RoutePoint
   RoutePoint* prp = pWayPointMan->FindRoutePointByGUID(GUID);
 
