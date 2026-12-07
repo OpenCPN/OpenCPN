@@ -2425,7 +2425,9 @@ if (WIN32 AND NOT UNIX)
             libarchivedll_files
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/archive.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/liblzma.dll"
+            # zlib: z.dll from vcpkg zlib <= 1.3, libz.dll from zlib 1.4.
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/z.dll"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/libz.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/bz2.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/lz4.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/zstd.dll"
