@@ -30,9 +30,15 @@ if (CMAKE_HOST_WIN32)
 
   add_library(WIN32_ZLIB1 SHARED IMPORTED)
   if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+    # buildwin/win_deps_x64.bat copies the zlib import library as z.lib; the
+    # DLL is libz.dll from vcpkg zlib 1.4, z.dll from older versions.
+    set(_zlib_dll ${PROJECT_SOURCE_DIR}/cache/buildwin/libz.dll)
+    if (NOT EXISTS ${_zlib_dll})
+      set(_zlib_dll ${PROJECT_SOURCE_DIR}/cache/buildwin/z.dll)
+    endif ()
     set_target_properties(WIN32_ZLIB1 PROPERTIES
           IMPORTED_IMPLIB ${PROJECT_SOURCE_DIR}/cache/buildwin/z.lib
-          IMPORTED_LOCATION ${PROJECT_SOURCE_DIR}/cache/buildwin/z.dll
+          IMPORTED_LOCATION ${_zlib_dll}
           )
   else ()
     set_target_properties(WIN32_ZLIB1 PROPERTIES
