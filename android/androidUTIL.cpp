@@ -420,6 +420,48 @@ EVT_COMMAND(wxID_ANY, wxEVT_COMMAND_MENU_SELECTED,
 
 END_EVENT_TABLE()
 
+extern options *g_pOptions;
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_opencpn_OCPNNativeLib_BestEffortPluginClose(JNIEnv *env, jobject thiz,
+                                                     jstring payload) {
+  qDebug() << "BestEffort Plugin DeInit() BEGIN";
+
+  g_pOptions = 0;  //  This will disable DeleteOptionsPage() call from plugins
+  auto array = PluginLoader::GetInstance()->GetPlugInArray();
+  for (auto *pic : *array) {
+    if (pic && pic->m_enabled && pic->m_init_state) {
+      // Send PreShutdown to requesting plugins
+      if (pic->m_cap_flag & WANTS_PRESHUTDOWN_HOOK) {
+        switch (pic->m_api_version) {
+          case 119:
+          case 120:
+          case 121:
+          case 122: {
+            auto *ppi = dynamic_cast<opencpn_plugin_119 *>(pic->m_pplugin);
+            qDebug() << "preShutdownHook BEGIN: "
+                     << pic->m_common_name.ToStdString().c_str();
+            if (ppi) ppi->PreShutdownHook();
+            qDebug() << "preShutdownHook END "
+                     << pic->m_common_name.ToStdString().c_str();
+            continue;
+            break;
+          }
+          default:
+            break;
+        }
+      }
+
+      qDebug() << "Deactivate plugin BEGIN: "
+               << pic->m_common_name.ToStdString().c_str();
+      pic->m_pplugin->DeInit();
+      qDebug() << "Deactivate plugin FINISH: "
+               << pic->m_common_name.ToStdString().c_str();
+    }
+  }
+  qDebug() << "BestEffort Plugin DeInit() EXIT";
+}
+
 androidUtilHandler::androidUtilHandler(DriverListener &listener)
     : m_listener(listener) {
   m_eventTimer.SetOwner(this, ANDROID_EVENT_TIMER);
@@ -923,10 +965,7 @@ void androidUtilHandler::LoadAuxClasses() {
 
   wxSplitterWindow *swin = new wxSplitterWindow();
 }
-
 void androidUtilHandler::onTimerEvent(wxTimerEvent &event) {
-  qDebug() << "onTimerEvent" << m_action;
-
   switch (m_action) {
     case ACTION_RESIZE_PERSISTENTS:  //  Handle rotation/resizing of persistent
                                      //  dialogs
