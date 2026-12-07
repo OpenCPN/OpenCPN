@@ -487,7 +487,7 @@ wxString MakeName() { return _T("DASH_") + GetUUID(); }
 //---------------------------------------------------------------------------------------------------------
 
 dashboard_pi::dashboard_pi(void *ppimgr)
-    : wxTimer(this), opencpn_plugin_18(ppimgr) {
+    : wxTimer(this), opencpn_plugin_119(ppimgr) {
   // Create the PlugIn icons
   initialize_images();
   // Initialize the infinite impulse response (IIR) filters
@@ -701,7 +701,8 @@ int dashboard_pi::Init(void) {
 
   return (WANTS_CURSOR_LATLON | WANTS_TOOLBAR_CALLBACK | INSTALLS_TOOLBAR_TOOL |
           WANTS_PREFERENCES | WANTS_CONFIG | WANTS_NMEA_SENTENCES |
-          WANTS_NMEA_EVENTS | USES_AUI_MANAGER | WANTS_PLUGIN_MESSAGING);
+          WANTS_NMEA_EVENTS | USES_AUI_MANAGER | WANTS_PLUGIN_MESSAGING |
+          WANTS_PRESHUTDOWN_HOOK);
 }
 
 bool dashboard_pi::DeInit(void) {
@@ -970,6 +971,12 @@ wxString dashboard_pi::GetLongDescription() {
   return _(
       "Dashboard PlugIn for OpenCPN\n\
 Provides navigation instrument display from NMEA source.");
+}
+
+void dashboard_pi::PreShutdownHook() {
+  SaveConfig();
+  if (IsRunning())  // Timer started?
+    Stop();         // Stop timer
 }
 
 void dashboard_pi::SendSentenceToAllInstruments(DASH_CAP st, double value,

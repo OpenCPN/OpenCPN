@@ -39,7 +39,7 @@
 #define PLUGIN_VERSION_MINOR 2
 
 #define MY_API_VERSION_MAJOR 1
-#define MY_API_VERSION_MINOR 8
+#define MY_API_VERSION_MINOR 19
 
 #include <wx/notebook.h>
 #include <wx/fileconf.h>
@@ -206,7 +206,7 @@ WX_DEFINE_ARRAY(DashboardInstrumentContainer *, wxArrayOfInstrument);
 //    The PlugIn Class Definition
 //----------------------------------------------------------------------------------------------------------
 
-class dashboard_pi : public wxTimer, opencpn_plugin_18 {
+class dashboard_pi : public wxTimer, opencpn_plugin_119 {
 public:
   dashboard_pi(void *ppimgr);
   ~dashboard_pi(void);
@@ -243,6 +243,7 @@ public:
   int GetDashboardWindowShownCount();
   void SetPluginMessage(wxString &message_id, wxString &message_body);
   void UpdateSumLog(bool);
+  void PreShutdownHook();
 
 private:
   bool LoadConfig(void);
