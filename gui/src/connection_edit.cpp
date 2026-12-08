@@ -319,7 +319,7 @@ public:
     src_box->Add(m_src_choice, flags);
     src_box->Add(m_scan_btn, flags);
     vbox->Add(src_box, flags);
-    vbox->Add(conn_edit::InputOutputPanel::Create(this, m_params));
+    vbox->Add(conn_edit::InputOutputPanel::Create(this, m_params, [] {}));
 
     auto advanced_panel = new AdvancedPanel(this, m_params);
     auto adv_box = new wxBoxSizer(wxHORIZONTAL);
@@ -622,20 +622,27 @@ class SerialConfigPanel : public wxPanel, public Reloadable {
       auto vbox = new wxBoxSizer(wxVERTICAL);
       auto flags = wxSizerFlags().Border();
       vbox->Add(new GarminCheckBoxImpl(this, m_params), flags);
-      vbox->Add(FilterConfigPanel::Create(this, m_params), flags);
+      m_filter_panel = FilterConfigPanel::Create(this, m_params),
+      vbox->Add(m_filter_panel, flags);
       SetSizer(vbox);
       wxWindowBase::Layout();
     }
 
+    void OfferDefaultOutputFilter(const std::string& filter) {
+      m_filter_panel->OfferDefaultOutputFilter(filter);
+    }
+
   private:
     ConnectionParams& m_params;
+    FilterConfigPanel* m_filter_panel;
   };
 
 public:
   SerialConfigPanel(wxWindow* parent, ConnectionParams& params)
       : wxPanel(parent),
         m_params(params),
-        m_in_out_panel(InputOutputPanel::Create(this, params)) {
+        m_in_out_panel(
+            InputOutputPanel::Create(this, params, [&] { OnSendApData(); })) {
     auto flags = wxSizerFlags().Border();
     auto on_proto_change = [&]() {
       m_in_out_panel->SetProtocol(m_params.data_protocol);
@@ -648,6 +655,7 @@ public:
       if (auto* scrollwin = FindParentOfType<wxScrolledWindow>(this))
         scrollwin->FitInside();
     });
+
     auto hbox = new wxBoxSizer(wxHORIZONTAL);
     hbox->Add(new wxStaticText(this, wxID_ANY, _("Advanced")), flags);
     hbox->Add(advanced_ctrl, flags);
@@ -684,9 +692,15 @@ public:
 
 private:
   ConnectionParams& m_params;
-  wxWindow* m_advanced_panel;
+  AdvancedPanel* m_advanced_panel;
   InputOutputPanel* m_in_out_panel;
   GridPanel* m_grid;
+
+  void OnSendApData() {
+    if (m_params.data_protocol != DataProtocol::PROTO_NMEA0183) return;
+    m_advanced_panel->OfferDefaultOutputFilter(kDefaultOutputFilter);
+  }
+
 };  // SerialConfigPanel
 
 /** Configure Linux socketcan connection */
