@@ -347,6 +347,18 @@ class InputOutputPanelImpl : public conn_edit::InputOutputPanel {
       SetValue(m_params.direction != PortDirection::kInput);
     }
 
+    void SetValue(bool value) override {
+      if (value) {
+        if (m_params.direction == PortDirection::kInput)
+          m_params.direction = PortDirection::kInOut;
+        else
+          m_params.direction = PortDirection::kOutput;
+      } else {
+        m_params.direction = PortDirection::kInput;
+      }
+      wxCheckBox::SetValue(value);
+    }
+
   private:
     ConnectionParams& m_params;
     std::function<void()> m_on_change;
