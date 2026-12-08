@@ -319,7 +319,7 @@ public:
     src_box->Add(m_src_choice, flags);
     src_box->Add(m_scan_btn, flags);
     vbox->Add(src_box, flags);
-    vbox->Add(conn_edit::InputOutputPanel::Create(this, m_params));
+    vbox->Add(conn_edit::InputOutputPanel::Create(this, m_params, [] {}));
 
     auto advanced_panel = new AdvancedPanel(this, m_params);
     auto adv_box = new wxBoxSizer(wxHORIZONTAL);
@@ -635,7 +635,8 @@ public:
   SerialConfigPanel(wxWindow* parent, ConnectionParams& params)
       : wxPanel(parent),
         m_params(params),
-        m_in_out_panel(InputOutputPanel::Create(this, params)) {
+        m_in_out_panel(
+            InputOutputPanel::Create(this, params, [] {})) {  // FIXME (leamas)
     auto flags = wxSizerFlags().Border();
     auto on_proto_change = [&]() {
       m_in_out_panel->SetProtocol(m_params.data_protocol);
