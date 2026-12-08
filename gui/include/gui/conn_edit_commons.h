@@ -127,6 +127,9 @@ class FilterConfigPanel : public wxPanel, public Reloadable {
 public:
   static FilterConfigPanel* Create(wxWindow* parent, ConnectionParams& params);
 
+  /** Install given output filter if user approves. */
+  virtual void OfferDefaultOutputFilter(const std::string& filter) const = 0;
+
 protected:
   explicit FilterConfigPanel(wxWindow* parent) : wxPanel(parent, wxID_ANY) {}
 };
@@ -134,7 +137,8 @@ protected:
 /** Two checkboxes for enabling port input and/or output. */
 class InputOutputPanel : public wxPanel {
 public:
-  static InputOutputPanel* Create(wxWindow* parent, ConnectionParams& params);
+  static InputOutputPanel* Create(wxWindow* parent, ConnectionParams& params,
+                                  std::function<void()> on_ap_data_enabled);
 
   virtual void EnableOutput(bool enable) = 0;
 
