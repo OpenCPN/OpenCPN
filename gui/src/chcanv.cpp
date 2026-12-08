@@ -13488,12 +13488,13 @@ void ChartCanvas::DrawAllTidesInBBox(ocpnDC &dc, LLBBox &BBox) {
   if (cur_time) this_now = wxDateTime::Now();
   time_t t_this_now = this_now.GetTicks();
 
-  wxPen *pblack_pen = wxThePenList->FindOrCreatePen(GetGlobalColor("UINFD"), 1,
-                                                    wxPENSTYLE_SOLID);
-  wxPen *pyelo_pen = wxThePenList->FindOrCreatePen(
-      GetGlobalColor(cur_time ? "YELO1" : "YELO2"), 1, wxPENSTYLE_SOLID);
-  wxPen *pblue_pen = wxThePenList->FindOrCreatePen(
-      GetGlobalColor(cur_time ? "BLUE2" : "BLUE3"), 1, wxPENSTYLE_SOLID);
+  // Our own pens, not wxThePenList's: the code below changes their widths,
+  // and widening a shared pen makes the next lookup miss and add another.
+  wxPen black_pen(GetGlobalColor("UINFD"), 1, wxPENSTYLE_SOLID);
+  wxPen yelo_pen(GetGlobalColor(cur_time ? "YELO1" : "YELO2"), 1,
+                 wxPENSTYLE_SOLID);
+  wxPen blue_pen(GetGlobalColor(cur_time ? "BLUE2" : "BLUE3"), 1,
+                 wxPENSTYLE_SOLID);
 
   wxBrush *pgreen_brush = wxTheBrushList->FindOrCreateBrush(
       GetGlobalColor("GREEN1"), wxBRUSHSTYLE_SOLID);
@@ -13510,7 +13511,7 @@ void ChartCanvas::DrawAllTidesInBBox(ocpnDC &dc, LLBBox &BBox) {
       font_size, dFont->GetFamily(), dFont->GetStyle(), dFont->GetWeight(),
       false, dFont->GetFaceName());
 
-  dc.SetPen(*pblack_pen);
+  dc.SetPen(black_pen);
   dc.SetBrush(*pgreen_brush);
 
   wxBitmap bm;
@@ -13663,14 +13664,14 @@ void ChartCanvas::DrawAllTidesInBBox(ocpnDC &dc, LLBBox &BBox) {
                   int ht_y = (int)(height * ts);
 
                   // draw yellow tide rectangle outlined in black
-                  pblack_pen->SetWidth(linew);
-                  dc.SetPen(*pblack_pen);
+                  black_pen.SetWidth(linew);
+                  dc.SetPen(black_pen);
                   dc.SetBrush(*pyelo_brush);
                   dc.DrawRectangle(xDraw, yDraw, width, height);
 
                   // draw blue rectangle as water height, smaller in width than
                   // yellow rectangle
-                  dc.SetPen(*pblue_pen);
+                  dc.SetPen(blue_pen);
                   dc.SetBrush(*pblue_brush);
                   dc.DrawRectangle((xDraw + 2 * linew), yDraw + ht_y,
                                    (width - (4 * linew)), height - ht_y);
@@ -13682,8 +13683,8 @@ void ChartCanvas::DrawAllTidesInBBox(ocpnDC &dc, LLBBox &BBox) {
                   arrow[0].x = xDraw + 2 * linew;
                   arrow[1].x = xDraw + width / 2;
                   arrow[2].x = xDraw + width - 2 * linew;
-                  pyelo_pen->SetWidth(linew);
-                  pblue_pen->SetWidth(linew);
+                  yelo_pen.SetWidth(linew);
+                  blue_pen.SetWidth(linew);
                   if (ts > 0.35 || ts < 0.15)  // one arrow at 3/4 hight tide
                   {
                     hl = (int)(height * 0.25) + yDraw;
@@ -13691,9 +13692,9 @@ void ChartCanvas::DrawAllTidesInBBox(ocpnDC &dc, LLBBox &BBox) {
                     arrow[1].y = hl + hs;
                     arrow[2].y = hl;
                     if (ts < 0.15)
-                      dc.SetPen(*pyelo_pen);
+                      dc.SetPen(yelo_pen);
                     else
-                      dc.SetPen(*pblue_pen);
+                      dc.SetPen(blue_pen);
                     dc.DrawLines(3, arrow);
                   }
                   if (ts > 0.60 || ts < 0.40)  // one arrow at 1/2 hight tide
@@ -13703,9 +13704,9 @@ void ChartCanvas::DrawAllTidesInBBox(ocpnDC &dc, LLBBox &BBox) {
                     arrow[1].y = hl + hs;
                     arrow[2].y = hl;
                     if (ts < 0.40)
-                      dc.SetPen(*pyelo_pen);
+                      dc.SetPen(yelo_pen);
                     else
-                      dc.SetPen(*pblue_pen);
+                      dc.SetPen(blue_pen);
                     dc.DrawLines(3, arrow);
                   }
                   if (ts < 0.65 || ts > 0.85)  // one arrow at 1/4 Hight tide
@@ -13715,9 +13716,9 @@ void ChartCanvas::DrawAllTidesInBBox(ocpnDC &dc, LLBBox &BBox) {
                     arrow[1].y = hl + hs;
                     arrow[2].y = hl;
                     if (ts < 0.65)
-                      dc.SetPen(*pyelo_pen);
+                      dc.SetPen(yelo_pen);
                     else
-                      dc.SetPen(*pblue_pen);
+                      dc.SetPen(blue_pen);
                     dc.DrawLines(3, arrow);
                   }
                   // Convert nowlev to preferred height units (it comes from
@@ -13794,10 +13795,11 @@ void ChartCanvas::DrawAllCurrentsInBBox(ocpnDC &dc, LLBBox &BBox) {
   double true_scale_display = floor(VPoint.chart_scale / 100.) * 100.;
   bDrawCurrentValues = true_scale_display < g_Show_Target_Name_Scale;
 
-  wxPen *pblack_pen = wxThePenList->FindOrCreatePen(GetGlobalColor("UINFD"), 1,
-                                                    wxPENSTYLE_SOLID);
-  wxPen *porange_pen = wxThePenList->FindOrCreatePen(
-      GetGlobalColor(cur_time ? "UINFO" : "UINFB"), 1, wxPENSTYLE_SOLID);
+  // Our own pens, not wxThePenList's: the code below changes their widths,
+  // and widening a shared pen makes the next lookup miss and add another.
+  wxPen black_pen(GetGlobalColor("UINFD"), 1, wxPENSTYLE_SOLID);
+  wxPen orange_pen(GetGlobalColor(cur_time ? "UINFO" : "UINFB"), 1,
+                   wxPENSTYLE_SOLID);
   wxBrush *porange_brush = wxTheBrushList->FindOrCreateBrush(
       GetGlobalColor(cur_time ? "UINFO" : "UINFB"), wxBRUSHSTYLE_SOLID);
   wxBrush *pgray_brush = wxTheBrushList->FindOrCreateBrush(
@@ -13861,8 +13863,8 @@ void ChartCanvas::DrawAllCurrentsInBBox(ocpnDC &dc, LLBBox &BBox) {
           d[3].y = r.y;
 
           if (1) {
-            pblack_pen->SetWidth(wxMax(2, (int)(scale_factor + 0.5)));
-            dc.SetPen(*pblack_pen);
+            black_pen.SetWidth(wxMax(2, (int)(scale_factor + 0.5)));
+            dc.SetPen(black_pen);
             dc.SetBrush(*porange_brush);
             dc.DrawPolygon(4, d);
 
@@ -13893,8 +13895,8 @@ void ChartCanvas::DrawAllCurrentsInBBox(ocpnDC &dc, LLBBox &BBox) {
 
                 float cscale = scale_factor * a2 * 0.3;
 
-                porange_pen->SetWidth(wxMax(2, (int)(scale_factor + 0.5)));
-                dc.SetPen(*porange_pen);
+                orange_pen.SetWidth(wxMax(2, (int)(scale_factor + 0.5)));
+                dc.SetPen(orange_pen);
                 DrawArrow(dc, pixxc, pixyc, dir - 90 + (skew_angle * 180. / PI),
                           cscale);
                 // Draw text, if enabled
@@ -13911,7 +13913,7 @@ void ChartCanvas::DrawAllCurrentsInBBox(ocpnDC &dc, LLBBox &BBox) {
           /*          This is useful for debugging the TC database
            else
            {
-           dc.SetPen ( *porange_pen );
+           dc.SetPen ( orange_pen );
            dc.SetBrush ( *pgray_brush );
            dc.DrawPolygon ( 4, d );
            }
