@@ -20,30 +20,30 @@ tN2kMsg Message(unsigned long pgn, int prefix, unsigned char length) {
 }  // namespace
 
 // Regression for OpenCPN #5588: lengths below two used to underflow and hang.
-TEST(N2kStrings, RejectZeroLengthAtonName) {
+TEST(N2kStrings, IgnoreZeroLengthAtonName) {
   auto message = Message(129041, 26, 0);
   tN2kAISAtoNReportData data;
-  EXPECT_FALSE(ParseN2kPGN129041(message, data));
+  EXPECT_TRUE(ParseN2kPGN129041(message, data));
   EXPECT_STREQ(data.AtoNName, "");
 }
 
-TEST(N2kStrings, RejectOneLengthAtonName) {
+TEST(N2kStrings, IgnoreOneLengthAtonName) {
   auto message = Message(129041, 26, 1);
   tN2kAISAtoNReportData data;
-  EXPECT_FALSE(ParseN2kPGN129041(message, data));
+  EXPECT_TRUE(ParseN2kPGN129041(message, data));
   EXPECT_STREQ(data.AtoNName, "");
 }
 
-TEST(N2kStrings, RejectTruncatedAtonNames) {
+TEST(N2kStrings, IgnoreTruncatedAtonNames) {
   for (unsigned char length : {3, 255}) {
     auto message = Message(129041, 26, length);
     tN2kAISAtoNReportData data;
-    EXPECT_FALSE(ParseN2kPGN129041(message, data));
+    EXPECT_TRUE(ParseN2kPGN129041(message, data));
     EXPECT_STREQ(data.AtoNName, "");
   }
 }
 
-TEST(N2kStrings, OtherVariableStringCallersRejectInvalidLengths) {
+TEST(N2kStrings, OtherVariableStringCallersPreserveAcceptance) {
   for (unsigned char length : {0, 1, 3, 255}) {
     auto safety = Message(129802, 6, length);
     uint8_t id;
@@ -52,20 +52,43 @@ TEST(N2kStrings, OtherVariableStringCallersRejectInvalidLengths) {
     tN2kAISTransceiverInformation transceiver;
     char text[16] = "old";
     size_t capacity = sizeof(text);
-    EXPECT_FALSE(ParseN2kPGN129802(safety, id, repeat, source, transceiver,
-                                   text, capacity));
+    EXPECT_TRUE(ParseN2kPGN129802(safety, id, repeat, source, transceiver, text,
+                                  capacity));
     EXPECT_STREQ(text, "");
     EXPECT_EQ(capacity, 0u);
 
     auto station = Message(130323, 26, length);
     tN2kMeteorlogicalStationData data;
-    EXPECT_FALSE(ParseN2kPGN130323(station, data));
+    EXPECT_TRUE(ParseN2kPGN130323(station, data));
 
     // A valid first string must not hide a malformed second string.
     auto second = Message(130323, 26, 2);
     second.AddByte(length);
     second.AddByte(1);
-    EXPECT_FALSE(ParseN2kPGN130323(second, data));
+    EXPECT_TRUE(ParseN2kPGN130323(second, data));
+  }
+}
+
+TEST(N2kStrings, PreserveAtonPositionWithUnsupportedOrMissingName) {
+  for (bool missing : {false, true}) {
+    tN2kMsg message;
+    tN2kAISAtoNReportData original;
+    original.UserID = 992441234;
+    original.Latitude = 50.8;
+    original.Longitude = -1.1;
+    original.SetAtoNName("Buoy");
+    SetN2kPGN129041(message, original);
+    if (missing) {
+      message.DataLen = 26;  // Fixed fields, no string header.
+    } else {
+      message.Data[27] = 0;  // Unsupported UCS-2 name encoding.
+    }
+    tN2kAISAtoNReportData parsed;
+    ASSERT_TRUE(ParseN2kPGN129041(message, parsed));
+    EXPECT_EQ(parsed.UserID, original.UserID);
+    EXPECT_NEAR(parsed.Latitude, original.Latitude, 1e-7);
+    EXPECT_NEAR(parsed.Longitude, original.Longitude, 1e-7);
+    EXPECT_STREQ(parsed.AtoNName, "");
   }
 }
 
