@@ -7449,5 +7449,18 @@ public:
 class HostApi123 : public HostApi122 {
 public:
   HostApi123(Api122Impl *support) : HostApi122(support) {}
+
+  struct PiPointContextEx : PiPointContext {
+    // The selected route's GUID for a route waypoint, empty otherwise.
+    std::string route_ident;
+  };
+
+  /**
+   * Return the object at the given canvas pixel and its identifier.
+   * Route waypoints also return the route chosen by the canvas selection:
+   * the active route takes precedence, otherwise the first visible route.
+   */
+  virtual std::shared_ptr<PiPointContextEx> GetContextAtPointEx(
+      int x, int y, int canvas_index);
 };
 #endif  //_PLUGIN_H_
