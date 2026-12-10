@@ -15,12 +15,16 @@ The helper requires only Python 3's standard library and creates artificial tile
 
 Before the fix, duplicate chart entries allow repeated attempts and SQLite
 warning notifications accumulate. After the fix, each missing file is attempted
-once per session and the checker exits successfully. A run with zero attempts
-fails the checker too: it has not exercised the affected code.
+once per session and the checker exits successfully. The checker requires one
+initialization failure for each expected missing file. Zero attempts or successful
+opens without the expected failures do not exercise the affected code and fail
+the check.
 
 Controls: restore only one file and verify that its tile displays while the other
-file is attempted once. Restore both and restart: both should load without
-missing-file errors. Repeat with the directory listed once. The fix must also
+file is attempted once. Check that run with `--missing b.mbtiles` if only
+`a.mbtiles` was restored. Restore both and restart: both should load without
+missing-file errors; check with `--missing` (no filenames). Preserve a separate
+log for each run. Repeat with the directory listed once. The fix must also
 work with a pre-existing duplicate database, without requiring a rebuild.
 
 The reported Windows log lists the same missing-chart directory at indices 11

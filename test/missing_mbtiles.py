@@ -35,17 +35,24 @@ def create_charts(directory):
     print(f"Created test charts in {directory}; not for navigation.")
 
 
-def check_log(directory, log):
+def check_log(directory, log, missing):
     paths = {str(directory / name) for name in ("a.mbtiles", "b.mbtiles")}
     counts = Counter()
+    failures = Counter()
     for line in log.read_text(errors="replace").splitlines():
         _, found, chart = line.partition("Initializing Chart ")
         if found and chart in paths:
             counts[chart] += 1
+        _, found, chart = line.partition("Problem initializing Chart ")
+        if found and chart in paths:
+            failures[chart] += 1
     for path in sorted(paths):
-        print(f"{path}: {counts[path]} attempts")
+        print(f"{path}: {counts[path]} attempts, {failures[path]} failures")
     # Zero would be an invalid reproduction, not a successful regression test.
-    return all(counts[path] == 1 for path in paths)
+    # Successful opens alone do not exercise the missing-chart failure either.
+    return all(counts[path] == 1
+               and failures[path] == int(Path(path).name in missing)
+               for path in paths)
 
 
 if __name__ == "__main__":
@@ -53,6 +60,9 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "check"))
     parser.add_argument("directory", type=Path)
     parser.add_argument("--log", type=Path)
+    parser.add_argument("--missing", nargs="*", choices=("a.mbtiles", "b.mbtiles"),
+                        default=["a.mbtiles", "b.mbtiles"],
+                        help="Expected missing files; use --missing alone after restoring both")
     args = parser.parse_args()
     directory = args.directory.absolute()
     if args.action == "create":
@@ -60,4 +70,4 @@ if __name__ == "__main__":
     else:
         if args.log is None:
             parser.error("check requires --log")
-        raise SystemExit(0 if check_log(directory, args.log) else 1)
+        raise SystemExit(0 if check_log(directory, args.log, args.missing) else 1)
