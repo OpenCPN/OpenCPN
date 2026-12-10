@@ -6901,13 +6901,6 @@ void ChartCanvas::JaggyCircle(ocpnDC &dc, wxPen pen, int x, int y, int radius) {
   dc.SetPen(pen_save);
 }
 
-static bool bAnchorSoundPlaying = false;
-
-static void onAnchorSoundFinished(void *ptr) {
-  o_sound::g_anchorwatch_sound->UnLoad();
-  bAnchorSoundPlaying = false;
-}
-
 void ChartCanvas::AlertDraw(ocpnDC &dc) {
   using namespace o_sound;
   // Visual and audio alert for anchorwatch goes here
@@ -6935,19 +6928,6 @@ void ChartCanvas::AlertDraw(ocpnDC &dc) {
     }
   } else
     AnchorAlertOn2 = false;
-
-  if (play_sound) {
-    if (!bAnchorSoundPlaying) {
-      auto cmd_sound = dynamic_cast<SystemCmdSound *>(g_anchorwatch_sound);
-      if (cmd_sound) cmd_sound->SetCmd(g_CmdSoundString.mb_str(wxConvUTF8));
-      g_anchorwatch_sound->Load(g_anchorwatch_sound_file);
-      if (g_anchorwatch_sound->IsOk()) {
-        bAnchorSoundPlaying = true;
-        g_anchorwatch_sound->SetFinishedCallback(onAnchorSoundFinished, NULL);
-        g_anchorwatch_sound->Play();
-      }
-    }
-  }
 }
 
 void ChartCanvas::UpdateShips() {

@@ -93,6 +93,7 @@
 #include "model/sys_events.h"
 #include "model/track.h"
 #include "model/usb_watch_daemon.h"
+#include "o_sound/o_sound.h"
 
 #include "ais_info_gui.h"
 #include "dialog_alert.h"
@@ -201,6 +202,7 @@ static o_sound::Sound *_bells_sounds[] = {o_sound::Factory(),
                                           o_sound::Factory()};
 static std::vector<o_sound::Sound *> bells_sound(_bells_sounds,
                                                  _bells_sounds + 2);
+extern o_sound::Sound *g_anchorwatch_sound;  ///< Global instance
 
 #ifdef __WXMSW__
 // System color control support
@@ -5464,7 +5466,7 @@ void MyFrame::ProcessDeferredTrackOn() {
   }
 }
 
-void MyFrame::ProcessAnchorWatch() {
+bool MyFrame::ProcessAnchorWatch() {
   //   Check for anchorwatch alarms                                 // pjotrc
   //   2010.02.15
   if (pAnchorWatchPoint1) {
@@ -5510,6 +5512,8 @@ void MyFrame::ProcessAnchorWatch() {
 
   if ((pAnchorWatchPoint1 || pAnchorWatchPoint2) && !bGPSValid)
     AnchorAlertOn1 = true;
+
+  return (AnchorAlertOn1 | AnchorAlertOn2);
 }
 
 void MyFrame::SendFixToPlugins() {
@@ -5595,11 +5599,33 @@ void MyFrame::ProcessLogAndBells() {
       if (minuteLOC != 0) bells++;    // + 1 bell on 30 minutes
       if (!bells) bells = 8;          // 0 is 8 bells
 
-      if (g_bPlayShipsBells && ((minuteLOC == 0) || (minuteLOC == 30))) {
+      if (!g_bSuspended && g_bPlayShipsBells &&
+          ((minuteLOC == 0) || (minuteLOC == 30))) {
         m_BellsToPlay = bells;
         wxCommandEvent ev(BELLS_PLAYED_EVTYPE);
         wxPostEvent(this, ev);
       }
+    }
+  }
+}
+
+static bool bAnchorSoundPlaying = false;
+static void onAnchorSoundFinished(void *ptr) {
+  o_sound::g_anchorwatch_sound->UnLoad();
+  bAnchorSoundPlaying = false;
+}
+
+void MyFrame::PlayAnchorwatchAlertSound() {
+  if (!bAnchorSoundPlaying) {
+    auto cmd_sound =
+        dynamic_cast<o_sound::SystemCmdSound *>(o_sound::g_anchorwatch_sound);
+    if (cmd_sound) cmd_sound->SetCmd(g_CmdSoundString.mb_str(wxConvUTF8));
+    o_sound::g_anchorwatch_sound->Load(g_anchorwatch_sound_file);
+    if (o_sound::g_anchorwatch_sound->IsOk()) {
+      bAnchorSoundPlaying = true;
+      o_sound::g_anchorwatch_sound->SetFinishedCallback(onAnchorSoundFinished,
+                                                        NULL);
+      o_sound::g_anchorwatch_sound->Play();
     }
   }
 }
@@ -5618,13 +5644,14 @@ void MyFrame::OnFrameTimer1(wxTimerEvent &event) {
 
   ProcessDeferredTrackOn();
   SendFixToPlugins();
-  ProcessAnchorWatch();
+  if (ProcessAnchorWatch()) PlayAnchorwatchAlertSound();
+
   ProcessLogAndBells();
 
   if (ShouldRestartTrack()) TrackDailyRestart();
 
-  // If no alerts are on, then safe to resume sleeping
-  if (g_bSuspended && !AnchorAlertOn1 && !AnchorAlertOn2) {
+  // Skip GUI processing if in suspended state (i.e. Android onStop())
+  if (g_bSuspended) {
     FrameTimer1.Start(TIMER_GFRAME_1, wxTIMER_CONTINUOUS);
     FrameTenHzTimer.Start(100, wxTIMER_CONTINUOUS);
     return;

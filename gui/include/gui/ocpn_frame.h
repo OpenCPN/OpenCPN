@@ -521,10 +521,10 @@ private:
   bool ProcessQuitFlag();
   void ProcessDeferredTrackOn();
   void SendFixToPlugins();
-  void ProcessAnchorWatch();
+  bool ProcessAnchorWatch();
   void ProcessLogAndBells();
   void CalculateCOGAverage();
-
+  void PlayAnchorwatchAlertSound();
   void ODoSetSize(void);
   void DoCOGSet(void);
 
