@@ -7558,7 +7558,7 @@ void ChartCanvas::FindRoutePointsAtCursor(float selectRadius,
     }
   }  // for (SelectItem...
 }
-std::shared_ptr<HostApi121::PiPointContext>
+std::shared_ptr<HostApi123::PiPointContextEx>
 ChartCanvas::GetCanvasContextAtPoint(int x, int y) {
   // General Right Click
   // Look for selectable objects
@@ -7746,7 +7746,7 @@ ChartCanvas::GetCanvasContextAtPoint(int x, int y) {
   if (0 == seltype) seltype |= SELTYPE_UNKNOWN;
 
   // Populate the return struct
-  auto rstruct = std::make_shared<HostApi121::PiPointContext>();
+  auto rstruct = std::make_shared<HostApi123::PiPointContextEx>();
   rstruct->object_type = HostApi121::PiContextObjectType::kObjectChart;
   rstruct->object_ident = "";
 
@@ -7759,6 +7759,8 @@ ChartCanvas::GetCanvasContextAtPoint(int x, int y) {
     if (FoundRoutePoint) {
       rstruct->object_type = HostApi121::PiContextObjectType::kObjectRoutepoint;
       rstruct->object_ident = FoundRoutePoint->m_GUID.ToStdString();
+      if ((seltype & SELTYPE_ROUTEPOINT) && SelectedRoute)
+        rstruct->route_ident = SelectedRoute->m_GUID.ToStdString();
     }
   } else if (seltype & SELTYPE_ROUTESEGMENT) {
     if (SelectedRoute) {

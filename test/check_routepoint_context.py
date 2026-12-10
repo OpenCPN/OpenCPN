@@ -30,21 +30,24 @@ namespace HostApi121 {
 enum class PiContextObjectType {kObjectChart,kObjectAisTarget,kObjectRoutepoint,kObjectRoutesegment,kObjectTracksegment};
 struct PiPointContext { PiContextObjectType object_type; std::string object_ident; };
 }
+namespace HostApi123 {
+struct PiPointContextEx : HostApi121::PiPointContext { std::string route_ident; };
+}
 // Non-overlapping selection flags, as in the production selector.
 enum {SELTYPE_AISTARGET=1,SELTYPE_MARKPOINT=2,SELTYPE_ROUTEPOINT=4,SELTYPE_ROUTESEGMENT=8,SELTYPE_TRACKSEGMENT=16};
 struct Object { wxString m_GUID; } point{{"point-guid"}},route{{"route-guid"}},track{{"track-guid"}};
-std::shared_ptr<HostApi121::PiPointContext> Context(int seltype,Object* FoundRoutePoint,
+std::shared_ptr<HostApi123::PiPointContextEx> Context(int seltype,Object* FoundRoutePoint,
     Object* SelectedRoute,Object* m_pSelectedTrack,int FoundAIS_MMSI=123456789) {
 '''
 main = r'''
 int main() {
   using T=HostApi121::PiContextObjectType;
-  auto check=[](int flags,Object* p,Object* r,Object* t,T type,const char* id) {
+  auto check=[](int flags,Object* p,Object* r,Object* t,T type,const char* id,const char* route_id="") {
     auto result=Context(flags,p,r,t);
-    assert(result->object_type==type && result->object_ident==id);
+    assert(result->object_type==type && result->object_ident==id && result->route_ident==route_id);
   };
-  check(SELTYPE_ROUTEPOINT,&point,&route,nullptr,T::kObjectRoutepoint,"point-guid");
-  check(SELTYPE_ROUTEPOINT|SELTYPE_ROUTESEGMENT,&point,&route,nullptr,T::kObjectRoutepoint,"point-guid");
+  check(SELTYPE_ROUTEPOINT,&point,&route,nullptr,T::kObjectRoutepoint,"point-guid","route-guid");
+  check(SELTYPE_ROUTEPOINT|SELTYPE_ROUTESEGMENT,&point,&route,nullptr,T::kObjectRoutepoint,"point-guid","route-guid");
   check(SELTYPE_MARKPOINT,&point,nullptr,nullptr,T::kObjectRoutepoint,"point-guid");
   check(SELTYPE_ROUTESEGMENT,nullptr,&route,nullptr,T::kObjectRoutesegment,"route-guid");
   check(SELTYPE_TRACKSEGMENT,nullptr,nullptr,&track,T::kObjectTracksegment,"track-guid");

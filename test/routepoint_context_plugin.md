@@ -1,10 +1,11 @@
 # Loaded-plugin context regression (Linux)
 
-This creates a temporary route and isolated mark through the public plugin APIs,
+This creates two temporary routes sharing a waypoint and an isolated mark through the public plugin APIs,
 then queries the actual host's pixel-to-position conversion and selection logic.
 It does not inject selection flags or replace the host's route/waypoint classes.
-It calls the reported `HostApi121::GetContextAtPoint` API from the overlay callback;
-it does not synthesize mouse clicks or test menus.
+The overlay callback queries both `HostApi121::GetContextAtPoint` and the
+development API `HostApi123::GetContextAtPointEx`. It does not synthesize mouse
+clicks or test menus.
 
 Use a disposable OpenCPN **portable installation/profile**, not a live navigation
 profile. Build the plugin against the same wxWidgets as the host, from the source
@@ -40,17 +41,13 @@ xvfb-run -a -s '-screen 0 1280x1024x24 -extension GLX' \
   --args /path/to/portable/opencpn -p -G -c /path/to/portable
 ```
 
-The plugin waits for `LateInit`, creates a route and mark, and tests five points
-inside the actual viewport. On the original host, both route endpoints fail
-(type2/routeGUID instead of type1/waypointGUID); the route-segment, standalone-mark
-and empty-chart controls pass. The fixed host passes all five. GDB stops after the
-checks and exits1 for a nonzero failure count,0 for success. It kills the test
-application at this breakpoint; this is not a clean-shutdown test. A missing
-result/timeout is a test setup failure, not a pass. Do not install this test plugin
-in a real navigation profile.
+The shared waypoint returns the first visible route when neither route is
+active. Activating the second route makes the extended API return its GUID
+for the same waypoint. Other checks cover a waypoint unique to each route, a
+route segment, an isolated mark, empty chart, and invalid indices on API 1.23.
+The legacy API returns the same object type and identifier for valid canvases.
 
-Validation used Linux wxGTK3.2.4, software rendering and the combined audit host,
-with the exact original/fixed context-function bodies checked against the PR.
-It did not validate native Windows/macOS, hardware, AIS selection, track
-selection, or returning both route and point GUIDs (the last is a separate API
-request).
+GDB stops after the checks and reports the failure count. Require the
+`CONTEXT_RESULT failures=0` line and nine passing cases. GDB stops the test
+application at this breakpoint. Use an isolated profile with no connected
+navigation equipment because the probe activates a test route.

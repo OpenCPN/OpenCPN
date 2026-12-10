@@ -9,7 +9,7 @@ extern "C" __attribute__((noinline)) void finish_context_probe(int failures) {
 class ContextProbe : public opencpn_plugin_121 {
   wxBitmap icon{16, 16};
   bool ready = false, done = false;
-  std::shared_ptr<HostApi121> api;
+  std::shared_ptr<HostApi123> api;
 
 public:
   explicit ContextProbe(void* p) : opencpn_plugin_121(p) {}
@@ -27,7 +27,7 @@ public:
   wxString GetLongDescription() override { return GetShortDescription(); }
   void LateInit() override {
     std::shared_ptr<HostApi> host = std::move(GetHostApi());
-    api = std::dynamic_pointer_cast<HostApi121>(host);
+    api = std::dynamic_pointer_cast<HostApi123>(host);
     PlugIn_Waypoint a(50.80, -1.10, "circle", "A", "probe-point-a");
     PlugIn_Waypoint b(50.84, -1.10, "circle", "B", "probe-point-b");
     PlugIn_Route route;
@@ -39,40 +39,70 @@ public:
     mark.m_IsVisible = true;
     bool routeAdded = AddPlugInRoute(&route, false),
          markAdded = AddSingleWaypoint(&mark, false);
-    std::printf("SETUP route=%d mark=%d api=%d\n", routeAdded, markAdded,
-                bool(api));
+    PlugIn_Route_ExV2 shared;
+    shared.m_GUID = "probe-shared-route";
+    shared.m_NameString = "Second route";
+    shared.pWaypointList->Append(
+        new PlugIn_Waypoint_ExV2(50.80, -1.10, "circle", "A", "probe-point-a"));
+    shared.pWaypointList->Append(
+        new PlugIn_Waypoint_ExV2(50.80, -1.04, "circle", "C", "probe-point-c"));
+    const bool shared_added = AddPlugInRouteExV2(&shared, false);
+    std::printf("SETUP route=%d mark=%d shared=%d api=%d\n", routeAdded,
+                markAdded, shared_added, bool(api));
     std::fflush(stdout);
-    ready = routeAdded && markAdded && bool(api);
+    ready = routeAdded && markAdded && shared_added && bool(api);
   }
   bool RenderOverlayMultiCanvas(wxDC&, PlugIn_ViewPort* vp, int canvas,
                                 int) override {
     if (!ready || done || canvas != 0) return false;
     done = true;
-    struct Test {
-      const char* label;
-      double lat, lon;
-      int type;
-      const char* id;
-    };
-    Test tests[] = {{"route-start", 50.80, -1.10, 1, "probe-point-a"},
-                    {"route-end", 50.84, -1.10, 1, "probe-point-b"},
-                    {"route-segment", 50.82, -1.10, 2, "probe-route"},
-                    {"isolated-mark", 50.78, -1.14, 1, "probe-mark"},
-                    {"empty", 50.75, -1.18, 0, ""}};
+    using Type = HostApi121::PiContextObjectType;
     int failures = 0;
-    for (const auto& t : tests) {
+    auto check = [&](const char* label, double lat, double lon, Type type,
+                     const char* object_id, const char* route_id) {
       wxPoint p;
-      GetCanvasPixLL(vp, &p, t.lat, t.lon);
-      auto actual = api->GetContextAtPoint(p.x, p.y, canvas);
-      bool inview =
+      GetCanvasPixLL(vp, &p, lat, lon);
+      auto legacy = api->GetContextAtPoint(p.x, p.y, canvas);
+      auto actual = api->GetContextAtPointEx(p.x, p.y, canvas);
+      const bool in_view =
           p.x >= 0 && p.y >= 0 && p.x < vp->pix_width && p.y < vp->pix_height;
-      bool ok = inview && int(actual->object_type) == t.type &&
-                actual->object_ident == t.id;
+      const bool ok =
+          in_view && legacy->object_type == type &&
+          legacy->object_ident == object_id && actual->object_type == type &&
+          actual->object_ident == object_id && actual->route_ident == route_id;
       failures += !ok;
-      std::printf(
-          "CONTEXT %s pixel=%d,%d inview=%d actual=%d/%s expected=%d/%s %s\n",
-          t.label, p.x, p.y, inview, int(actual->object_type),
-          actual->object_ident.c_str(), t.type, t.id, ok ? "PASS" : "FAIL");
+      std::printf("CONTEXT %s legacy=%d/%s extended=%d/%s/%s %s\n", label,
+                  int(legacy->object_type), legacy->object_ident.c_str(),
+                  int(actual->object_type), actual->object_ident.c_str(),
+                  actual->route_ident.c_str(), ok ? "PASS" : "FAIL");
+    };
+    check("shared-point-first-visible", 50.80, -1.10, Type::kObjectRoutepoint,
+          "probe-point-a", "probe-route");
+    check("route-end", 50.84, -1.10, Type::kObjectRoutepoint, "probe-point-b",
+          "probe-route");
+    check("second-route-end", 50.80, -1.04, Type::kObjectRoutepoint,
+          "probe-point-c", "probe-shared-route");
+    check("route-segment", 50.82, -1.10, Type::kObjectRoutesegment,
+          "probe-route", "");
+    check("isolated-mark", 50.78, -1.14, Type::kObjectRoutepoint, "probe-mark",
+          "");
+    check("empty-chart", 50.75, -1.18, Type::kObjectChart, "", "");
+    if (api->ActivateRoutePI("probe-shared-route", true)) {
+      check("shared-point-active-route", 50.80, -1.10, Type::kObjectRoutepoint,
+            "probe-point-a", "probe-shared-route");
+      api->ActivateRoutePI("probe-shared-route", false);
+    } else {
+      ++failures;
+      std::printf("CONTEXT activate-second-route FAIL\n");
+    }
+    for (int invalid_canvas : {-1, 99}) {
+      auto context = api->GetContextAtPointEx(0, 0, invalid_canvas);
+      const bool ok = context->object_type == Type::kObjectUnknown &&
+                      context->object_ident.empty() &&
+                      context->route_ident.empty();
+      failures += !ok;
+      std::printf("CONTEXT invalid-canvas-%d %s\n", invalid_canvas,
+                  ok ? "PASS" : "FAIL");
     }
     std::printf("CONTEXT_RESULT failures=%d\n", failures);
     std::fflush(stdout);
