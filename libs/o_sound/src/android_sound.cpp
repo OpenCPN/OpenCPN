@@ -60,26 +60,20 @@ bool AndroidSound::CanPlay() {
 bool AndroidSound::Stop() { return false; }
 
 void AndroidSound::OnSoundDone() {
-  std::unique_lock<std::mutex> lock(mtx);
+  //qDebug() << "sound::OnSoundDone";
   if (m_on_finished) m_on_finished(m_callback_data);
   m_on_finished = 0;
   m_is_playing = false;
-  done.notify_one();
 }
 
 bool AndroidSound::Play() {
-  std::unique_lock<std::mutex> lock(mtx);
   wxLogDebug("AndroidSound::Play()");
   if (m_is_playing) {
     wxLogWarning("AndroidSound: cannot play: already playing");
     return false;
   }
-  m_is_playing = true;
+  m_is_playing = false;
   androidPlaySound(m_soundfile, this);
-  if (!m_on_finished) {
-    wxLogDebug("AndroidSound: waiting for completion");
-    done.wait(lock);
-  }
   return true;
 }
 

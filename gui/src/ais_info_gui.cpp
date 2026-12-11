@@ -105,6 +105,7 @@ AisInfoGui::AisInfoGui() {
     auto ptr = ev.GetSharedPtr();
     auto palert_target = std::static_pointer_cast<const AisTargetData>(ptr);
     ShowAisInfo(palert_target);
+    PlayAISAlertSound(palert_target);
   });
 
   ais_touch_listener.Listen(g_pAIS->touch_state, this, EVT_AIS_TOUCH);
@@ -140,10 +141,8 @@ AisInfoGui::AisInfoGui() {
 }
 
 void AisInfoGui::OnSoundFinishedAISAudio(wxCommandEvent &event) {
-  // By clearing this flag the main event loop will trigger repeated
-  // sounds for as long as the alert condition remains.
-
-  // Unload/reset OcpnSound object.
+  // qDebug() << "OnSoundFinishedAISAudio";
+  //  Unload/reset OcpnSound object.
   m_AIS_Sound->UnLoad();
 
   m_bAIS_AlertPlaying = false;
@@ -152,20 +151,7 @@ void AisInfoGui::OnSoundFinishedAISAudio(wxCommandEvent &event) {
 void AisInfoGui::ShowAisInfo(
     std::shared_ptr<const AisTargetData> palert_target) {
   if (!palert_target) return;
-
-  int audioType = AISAUDIO_NONE;
-
-  switch (palert_target->Class) {
-    case AIS_DSC:
-      audioType = AISAUDIO_DSC;
-      break;
-    case AIS_SART:
-      audioType = AISAUDIO_SART;
-      break;
-    default:
-      audioType = AISAUDIO_CPA;
-      break;
-  }
+  qDebug() << "ShowAISInfo " << m_alarm_defer_count;
 
   // Maybe Reset deferral counter
   // Arrange to reset deferral counter if 5 seconds have passed without an alarm
@@ -185,6 +171,17 @@ void AisInfoGui::ShowAisInfo(
   // Display all SART/MOB Alerts immediately.
   if (palert_target->Class == AIS_SART) m_alarm_defer_count = 1;
 
+#ifdef __ANDROID__
+  if (g_bSuspended) {
+    m_bAIS_Audio_Alert_On = true;  // always enabled when suspended
+    if (m_alarm_defer_count >= 1) {
+      m_alarm_defer_count--;
+    }
+    return;
+  }
+#endif
+
+  // Proceed wil GUI Alert Dialog
   // If no alert dialog shown yet...
   if (!g_pais_alert_dialog_active) {
     // Manage deferred Alarm dialog and sound
@@ -211,12 +208,8 @@ void AisInfoGui::ShowAisInfo(
       //      the visual alert will pop up soon after the user selects the OCPN
       //      icon from the taskbar. (on the next timer tick, probably)
 
-#ifndef __ANDROID__
-//      if (gFrame->IsIconized() || !gFrame->IsActive())
-//        gFrame->RequestUserAttention();
-#endif
-
       if (!top_frame::Get()->IsIconized()) {
+        // qDebug() << ">>>>>>>>>>>>>>>>>>>>>>>>>>>new AlertDialog";
         AISTargetAlertDialog *pAISAlertDialog = new AISTargetAlertDialog();
         pAISAlertDialog->Create(palert_target->MMSI, wxTheApp->GetTopWindow(),
                                 g_pAIS, b_jumpto, b_createWP, b_ack, -1,
@@ -242,7 +235,8 @@ void AisInfoGui::ShowAisInfo(
   //    The AIS Alert dialog is already shown.  If the  dialog MMSI number is
   //    still alerted, update the dialog otherwise, destroy the dialog
   else {
-    // Find the target with shortest CPA, ignoring DSC and SART targets
+    // qDebug() << "Dialog active";
+    //  Find the target with shortest CPA, ignoring DSC and SART targets
     double tcpa_min = 1e6;  // really long
     AisTargetData *palert_target_lowestcpa = NULL;
     const auto &current_targets = g_pAIS->GetTargetList();
@@ -305,6 +299,10 @@ void AisInfoGui::ShowAisInfo(
         m_bAIS_Audio_Alert_On = false;
       else
         m_bAIS_Audio_Alert_On = true;
+
+      // Be sure the alert dialog is visible.if(alert_dlg_active)
+      alert_dlg_active->Show();
+
     } else {  // this should not happen, however...
       alert_dlg_active->Close();
       m_bAIS_Audio_Alert_On = false;
@@ -319,43 +317,6 @@ void AisInfoGui::ShowAisInfo(
   // Ensure that an Alert dialog in visible before activating sound
   auto alert_dlg_active_audio_check =
       dynamic_cast<AISTargetAlertDialog *>(g_pais_alert_dialog_active);
-  if (alert_dlg_active_audio_check && alert_dlg_active_audio_check->IsShown()) {
-    if (m_bAIS_Audio_Alert_On) {
-      if (!m_AIS_Sound) {
-        m_AIS_Sound = o_sound::Factory();
-      }
-      if (!AIS_AlertPlaying()) {
-        m_bAIS_AlertPlaying = true;
-        wxString soundFile;
-        switch (audioType) {
-          case AISAUDIO_DSC:
-            if (g_bAIS_DSC_Alert_Audio) soundFile = g_DSC_sound_file;
-            break;
-          case AISAUDIO_SART:
-            if (g_bAIS_SART_Alert_Audio) soundFile = g_SART_sound_file;
-            break;
-          case AISAUDIO_CPA:
-          default:
-            if (g_bAIS_GCPA_Alert_Audio) soundFile = g_AIS_sound_file;
-            break;
-        }
-
-        m_AIS_Sound->Load(soundFile, g_iSoundDeviceIndex);
-        if (m_AIS_Sound->IsOk()) {
-          m_AIS_Sound->SetFinishedCallback(onSoundFinished, this);
-          if (!m_AIS_Sound->Play()) {
-            delete m_AIS_Sound;
-            m_AIS_Sound = 0;
-            m_bAIS_AlertPlaying = false;
-          }
-        } else {
-          delete m_AIS_Sound;
-          m_AIS_Sound = 0;
-          m_bAIS_AlertPlaying = false;
-        }
-      }
-    }
-  }
 
   //  If a SART Alert is active, check to see if the MMSI has special properties
   //  set indicating that this Alert is a MOB for THIS ship.
@@ -370,4 +331,62 @@ void AisInfoGui::ShowAisInfo(
       }
     }
   }
+}
+
+void AisInfoGui::PlayAISAlertSound(
+    std::shared_ptr<const AisTargetData> palert_target) {
+  // qDebug() << "PlayAISAlertSound ";
+  if (!palert_target) return;
+
+  int audioType = AISAUDIO_NONE;
+  switch (palert_target->Class) {
+    case AIS_DSC:
+      audioType = AISAUDIO_DSC;
+      break;
+    case AIS_SART:
+      audioType = AISAUDIO_SART;
+      break;
+    default:
+      audioType = AISAUDIO_CPA;
+      break;
+  }
+
+  if (m_bAIS_Audio_Alert_On && (m_alarm_defer_count == 0)) {
+    // qDebug() << "   Playing";
+    if (!m_AIS_Sound) {
+      m_AIS_Sound = o_sound::Factory();
+    }
+    if (!AIS_AlertPlaying()) {
+      m_bAIS_AlertPlaying = true;
+      wxString soundFile;
+      switch (audioType) {
+        case AISAUDIO_DSC:
+          if (g_bAIS_DSC_Alert_Audio) soundFile = g_DSC_sound_file;
+          break;
+        case AISAUDIO_SART:
+          if (g_bAIS_SART_Alert_Audio) soundFile = g_SART_sound_file;
+          break;
+        case AISAUDIO_CPA:
+        default:
+          if (g_bAIS_GCPA_Alert_Audio) soundFile = g_AIS_sound_file;
+          break;
+      }
+
+      m_AIS_Sound->Load(soundFile, g_iSoundDeviceIndex);
+      if (m_AIS_Sound->IsOk()) {
+        m_AIS_Sound->SetFinishedCallback(onSoundFinished, this);
+        if (!m_AIS_Sound->Play()) {
+          delete m_AIS_Sound;
+          m_AIS_Sound = 0;
+          m_bAIS_AlertPlaying = false;
+        }
+      } else {
+        delete m_AIS_Sound;
+        m_AIS_Sound = 0;
+        m_bAIS_AlertPlaying = false;
+      }
+    } else
+      qDebug() << "----------------CANNOT PLAY";
+  }
+  // else qDebug() << "    NOPLAY";
 }

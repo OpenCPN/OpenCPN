@@ -39,8 +39,9 @@ public:
   AisInfoGui();
 
   void ShowAisInfo(std::shared_ptr<const AisTargetData> palert_target);
-  bool AIS_AlertPlaying(void) { return m_bAIS_AlertPlaying; };
+  void PlayAISAlertSound(std::shared_ptr<const AisTargetData> palert_target);
 
+  bool AIS_AlertPlaying(void) { return m_bAIS_AlertPlaying; };
   void OnSoundFinishedAISAudio(wxCommandEvent& event);
 
   bool m_bAIS_Audio_Alert_On;
