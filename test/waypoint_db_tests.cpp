@@ -47,9 +47,10 @@ protected:
   }
 
   void LoadAndCheck(const char* first_time, const char* second_time,
-                    bool valid) {
+                    bool valid, const char* gpx_time = "") {
     RoutePoint first(50, -1, "circle", "First", "time-first", false);
     RoutePoint second(51, -2, "circle", "Second", "time-second", false);
+    first.m_timestring = wxString::FromUTF8(gpx_time);
     auto& db = NavObj_dB::GetInstance();
     if (GetParam()) {
       Route route;
@@ -94,6 +95,7 @@ protected:
       ASSERT_NE(point, nullptr);
       EXPECT_DOUBLE_EQ(point->m_lat, 50.0 + i);
       EXPECT_DOUBLE_EQ(point->m_lon, -1.0 - i);
+      EXPECT_EQ(point->m_timestring, wxString::FromUTF8(i == 0 ? gpx_time : ""));
       EXPECT_EQ(point->m_CreateTimeX.IsValid(), valid);
       if (valid && point->m_CreateTimeX.IsValid())
         EXPECT_EQ(point->m_CreateTimeX.GetTicks(), expected[i]);
@@ -109,6 +111,11 @@ protected:
 
 TEST_P(WaypointTimestampTest, WinterAndSummerTimesAreUtc) {
   LoadAndCheck("2026-01-16 12:00:00", "2026-07-16 12:00:00", true);
+}
+
+TEST_P(WaypointTimestampTest, RestoresOriginalGpxTime) {
+  LoadAndCheck("2026-01-16 12:00:00", "2026-07-16 12:00:00", true,
+               "2025-07-15T12:34:56.123+05:30");
 }
 
 TEST_P(WaypointTimestampTest, NullTimesStayUnknown) {

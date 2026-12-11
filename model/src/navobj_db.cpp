@@ -1734,7 +1734,7 @@ bool NavObj_dB::LoadAllRoutes() {
       time_t etd_epoch = sqlite3_column_int(stmt_rp, col++);
       std::string type =
           reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
-      std::string time =
+      const auto* gpx_time =
           reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
       double arrival_radius = sqlite3_column_double(stmt_rp, col++);
 
@@ -1814,6 +1814,7 @@ bool NavObj_dB::LoadAllRoutes() {
         point->SetNameShown(viz_name == 1);
         point->SetShared(shared == 1);
         point->m_bIsolatedMark = (isolated == 1);
+        if (gpx_time) point->m_timestring = wxString::FromUTF8(gpx_time);
 
         if (sqlite3_column_type(stmt_rp, created_at_col) != SQLITE_NULL) {
           const auto seconds = sqlite3_column_int64(stmt_rp, created_at_col);
@@ -1987,7 +1988,7 @@ bool NavObj_dB::LoadAllPoints() {
     time_t etd = sqlite3_column_int(stmt_point, col++);
     std::string type =
         reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
-    std::string point_time_string =
+    const auto* gpx_time =
         reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
     double arrival_radius = sqlite3_column_double(stmt_point, col++);
 
@@ -2032,6 +2033,7 @@ bool NavObj_dB::LoadAllPoints() {
       point->SetNameShown(viz_name == 1);
       point->SetShared(shared == 1);
       point->m_bIsolatedMark = (isolated == 1);
+      if (gpx_time) point->m_timestring = wxString::FromUTF8(gpx_time);
 
       if (sqlite3_column_type(stmt_point, created_at_col) != SQLITE_NULL) {
         const auto seconds = sqlite3_column_int64(stmt_point, created_at_col);
