@@ -1848,8 +1848,14 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   wxTheApp->OnExit();
 #endif
 #endif
-  // wxTheApp->ExitMainLoop();
+#ifdef __ANDROID__
   wxTheApp->OnExit();
+#else
+  // Leave the main loop, wxWidgets then calls OnExit(). Calling OnExit() here
+  // instead leaves the process running as long as any top level window, for
+  // example one owned by a plugin, is still alive.
+  wxTheApp->ExitMainLoop();
+#endif
 }
 
 void MyFrame::OnMove(wxMoveEvent &event) {
