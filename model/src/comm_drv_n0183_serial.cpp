@@ -64,6 +64,7 @@ CommDriverN0183Serial::CommDriverN0183Serial(const ConnectionParams* params,
       params->send_ap_repeater_data ? "true" : "false";
 
   Open();
+  m_stats_timer.Start();
 }
 
 CommDriverN0183Serial::~CommDriverN0183Serial() { Close(); }
