@@ -98,6 +98,66 @@ N2kName MakeN2kNodeName(const N2kIdentity& identity);
 /** Build the payload of PGN 126996 (Product Information) for an identity. */
 std::vector<uint8_t> MakeN2kProductInfoPayload(const N2kIdentity& identity);
 
+/**
+ * Optional network management data, read from the same config section
+ * [Settings/NMEA2000]. Nothing here is sent unless its key is present.
+ */
+struct N2kNetworkConfig {
+  /** Send PGN 126993 (Heartbeat) every 60 s. */
+  bool heartbeat = false;
+
+  /** Answer requests for PGN 126464 with the transmit PGN list. */
+  bool has_tx_pgns = false;
+  std::vector<uint32_t> tx_pgns;
+
+  /** Answer requests for PGN 126464 with the receive PGN list. */
+  bool has_rx_pgns = false;
+  std::vector<uint32_t> rx_pgns;
+
+  /** Answer requests for PGN 126998 (Configuration Information). */
+  bool has_config_info = false;
+  std::string installation_description1;  ///< At most 70 ASCII characters.
+  std::string installation_description2;  ///< At most 70 ASCII characters.
+  std::string manufacturer_information;   ///< At most 70 ASCII characters.
+};
+
+/**
+ * Resolve the optional network management data.
+ *
+ *   Key                       Effect when present
+ *   Heartbeat                 1: send PGN 126993 every 60 s
+ *   TxPgns                    PGN 126464 transmit list, comma separated
+ *   RxPgns                    PGN 126464 receive list, comma separated
+ *   InstallationDescription1  Text in PGN 126998
+ *   InstallationDescription2  Text in PGN 126998
+ *   ManufacturerInformation   Text in PGN 126998
+ *
+ * A request for PGN 126998 is answered when at least one of its three keys
+ * is present. Without these keys no new message is sent. The section is read
+ * only, OpenCPN never writes it.
+ *
+ * @param config Config object to read, or nullptr to get the defaults.
+ */
+N2kNetworkConfig ResolveN2kNetworkConfig(wxConfigBase* config);
+
+/**
+ * Build the payload of PGN 126993 (Heartbeat).
+ * @param interval_ms Interval between two heartbeats.
+ * @param sequence Counter incremented for each heartbeat, 0..252.
+ */
+std::vector<uint8_t> MakeN2kHeartbeatPayload(unsigned interval_ms,
+                                             uint8_t sequence);
+
+/**
+ * Build the payload of PGN 126464 (PGN List).
+ * @param transmit True for the transmit list, false for the receive list.
+ */
+std::vector<uint8_t> MakeN2kPgnListPayload(bool transmit,
+                                           const std::vector<uint32_t>& pgns);
+
+/** Build the payload of PGN 126998 (Configuration Information). */
+std::vector<uint8_t> MakeN2kConfigInfoPayload(const N2kNetworkConfig& config);
+
 class CommDriverN2KSocketCAN : public CommDriverN2K,
                                public DriverStatsProvider {
 public:

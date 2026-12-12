@@ -486,6 +486,140 @@ TEST(N2kIdentity, OutOfRangeNumbersFallBack) {
             MakeN2kNodeName(defaults).GetName());
 }
 
+TEST(N2kNetwork, NothingEnabledByDefault) {
+  for (const char* text : {"", "[Settings]\nSomething=1\n",
+                           "[Settings/NMEA2000]\nManufacturerCode=1714\n"}) {
+    wxStringInputStream stream(text);
+    wxFileConfig config(stream);
+    auto network = ResolveN2kNetworkConfig(&config);
+    EXPECT_FALSE(network.heartbeat) << text;
+    EXPECT_FALSE(network.has_tx_pgns) << text;
+    EXPECT_FALSE(network.has_rx_pgns) << text;
+    EXPECT_FALSE(network.has_config_info) << text;
+    EXPECT_EQ(config.GetPath(), "");
+  }
+  auto network = ResolveN2kNetworkConfig(nullptr);
+  EXPECT_FALSE(network.heartbeat);
+  EXPECT_FALSE(network.has_tx_pgns);
+  EXPECT_FALSE(network.has_rx_pgns);
+  EXPECT_FALSE(network.has_config_info);
+
+  // Resolving must not add the section to a config which lacks it.
+  wxStringInputStream stream("[Settings]\nSomething=1\n");
+  wxFileConfig config(stream);
+  ResolveN2kNetworkConfig(&config);
+  EXPECT_FALSE(config.HasGroup("/Settings/NMEA2000"));
+}
+
+TEST(N2kNetwork, HeartbeatKey) {
+  wxLogNull no_log;
+  for (const char* value : {"1"}) {
+    wxStringInputStream stream(std::string("[Settings/NMEA2000]\nHeartbeat=") +
+                               value + "\n");
+    wxFileConfig config(stream);
+    EXPECT_TRUE(ResolveN2kNetworkConfig(&config).heartbeat) << value;
+  }
+  for (const char* value : {"0", "", "2", "yes"}) {
+    wxStringInputStream stream(std::string("[Settings/NMEA2000]\nHeartbeat=") +
+                               value + "\n");
+    wxFileConfig config(stream);
+    EXPECT_FALSE(ResolveN2kNetworkConfig(&config).heartbeat) << value;
+  }
+}
+
+TEST(N2kNetwork, HeartbeatPayload) {
+  auto payload = MakeN2kHeartbeatPayload(60000, 7);
+  ASSERT_EQ(payload.size(), 8u);
+  EXPECT_EQ(payload[0] | (payload[1] << 8), 60000);  // Interval, ms
+  EXPECT_EQ(payload[2], 7);                          // Sequence counter
+  for (size_t i = 3; i < payload.size(); i++) EXPECT_EQ(payload[i], 0xFF);
+}
+
+TEST(N2kNetwork, PgnLists) {
+  wxLogNull no_log;
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "TxPgns=59392, 59904,60928;126996 126464,59904,abc,0,131072\n");
+  wxFileConfig config(stream);
+  auto network = ResolveN2kNetworkConfig(&config);
+  EXPECT_TRUE(network.has_tx_pgns);
+  EXPECT_EQ(network.tx_pgns,
+            std::vector<uint32_t>({59392, 59904, 60928, 126996, 126464}));
+  EXPECT_FALSE(network.has_rx_pgns);
+  EXPECT_TRUE(network.rx_pgns.empty());
+
+  // A key without value gives an empty list which is still answered.
+  wxStringInputStream stream2("[Settings/NMEA2000]\nRxPgns=\n");
+  wxFileConfig config2(stream2);
+  auto network2 = ResolveN2kNetworkConfig(&config2);
+  EXPECT_FALSE(network2.has_tx_pgns);
+  EXPECT_TRUE(network2.has_rx_pgns);
+  EXPECT_TRUE(network2.rx_pgns.empty());
+}
+
+TEST(N2kNetwork, PgnListIsLimitedToOneFastMessage) {
+  wxLogNull no_log;
+  std::string text("[Settings/NMEA2000]\nRxPgns=");
+  for (int i = 0; i < 100; i++) text += std::to_string(127000 + i) + ",";
+  wxStringInputStream stream(text + "\n");
+  wxFileConfig config(stream);
+  auto network = ResolveN2kNetworkConfig(&config);
+  EXPECT_EQ(network.rx_pgns.size(), 74u);
+  EXPECT_LE(MakeN2kPgnListPayload(false, network.rx_pgns).size(), 223u);
+}
+
+TEST(N2kNetwork, PgnListPayload) {
+  auto tx = MakeN2kPgnListPayload(true, {59904, 126996});
+  ASSERT_EQ(tx.size(), 7u);
+  EXPECT_EQ(tx[0], 0);  // Transmit list
+  EXPECT_EQ(tx[1] | (tx[2] << 8) | (tx[3] << 16), 59904);
+  EXPECT_EQ(tx[4] | (tx[5] << 8) | (tx[6] << 16), 126996);
+
+  auto rx = MakeN2kPgnListPayload(false, {});
+  ASSERT_EQ(rx.size(), 1u);
+  EXPECT_EQ(rx[0], 1);  // Receive list
+}
+
+TEST(N2kNetwork, ConfigInfo) {
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "InstallationDescription1=Helm\n"
+      "ManufacturerInformation=Deeprey\n");
+  wxFileConfig config(stream);
+  auto network = ResolveN2kNetworkConfig(&config);
+  EXPECT_TRUE(network.has_config_info);
+  EXPECT_EQ(network.installation_description1, "Helm");
+  EXPECT_EQ(network.installation_description2, "");
+  EXPECT_EQ(network.manufacturer_information, "Deeprey");
+
+  // Each text is sent as length, type (ASCII) and characters.
+  auto payload = MakeN2kConfigInfoPayload(network);
+  const std::vector<uint8_t> expected = {6, 1,   'H', 'e', 'l', 'm', 2,   1,  9,
+                                         1, 'D', 'e', 'e', 'p', 'r', 'e', 'y'};
+  EXPECT_EQ(payload, expected);
+}
+
+TEST(N2kNetwork, ConfigInfoFitsOneFastMessage) {
+  wxLogNull no_log;
+  const std::string long_text(100, 'x');
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "InstallationDescription1=" +
+      long_text +
+      "\n"
+      "InstallationDescription2=" +
+      long_text +
+      "\n"
+      "ManufacturerInformation=" +
+      long_text + "\n");
+  wxFileConfig config(stream);
+  auto network = ResolveN2kNetworkConfig(&config);
+  EXPECT_EQ(network.installation_description1.size(), 70u);
+  EXPECT_EQ(network.installation_description2.size(), 70u);
+  EXPECT_EQ(network.manufacturer_information.size(), 70u);
+  EXPECT_LE(MakeN2kConfigInfoPayload(network).size(), 223u);
+}
+
 #ifndef OCPN_DISTRO_BUILD
 TEST(DriverRegistry, RegisterDriver) {
   N2kTestDriverRegistry app;

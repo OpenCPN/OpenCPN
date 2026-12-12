@@ -37,6 +37,7 @@
 #include <future>
 
 #include <net/if.h>
+#include <poll.h>
 #include <serial/serial.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
@@ -48,6 +49,7 @@
 #include <wx/string.h>
 #include <wx/utils.h>
 #include <wx/thread.h>
+#include <wx/tokenzr.h>
 
 #include "model/comm_can_util.h"
 #include "model/comm_drv_n2k_socketcan.h"
@@ -150,6 +152,9 @@ public:
   int DoAddressClaim();
   bool SendAddressClaim(int proposed_source_address);
   bool SendProductInfo();
+  bool SendHeartbeat();
+  bool SendPgnLists(int destination);
+  bool SendConfigInfo();
 
   Worker& GetWorker() { return m_worker; }
   void UpdateAttrCanAddress();
@@ -163,6 +168,13 @@ private:
   wxMutex m_TX_mutex;
   /** Resolved once at construction, read-only afterwards. */
   N2kIdentity m_identity;
+  /** Resolved once at construction, read-only afterwards. */
+  N2kNetworkConfig m_network_config;
+  /** Counter sent in the heartbeat, used by the worker thread only. */
+  uint8_t m_heartbeat_sequence = 0;
+
+  bool SendNetworkMessage(uint64_t pgn, const std::vector<uint8_t>& payload,
+                          int destination, int priority);
 
   ObservableListener listener_N2K_59904;
   bool HandleN2K_59904(std::shared_ptr<const Nmea2000Msg> n2k_msg);
@@ -194,11 +206,24 @@ static const int kDefaultProductCode = 1772;
 /** Size of each string field in PGN 126996. */
 static const size_t kProductInfoStringLen = 32;
 
+/** Longest text in PGN 126998, the three of them fit one fast message. */
+static const size_t kConfigInfoStringLen = 70;
+
+/** Most PGNs in one PGN 126464 fast message: one byte, then three each. */
+static const size_t kMaxPgnListSize = 74;
+
+/** Time between two PGN 126993 heartbeats. */
+static const auto kHeartbeatInterval = 60s;
+
+/** Time from opening the socket to the first heartbeat. */
+static const auto kHeartbeatOffset = 10s;
+
 /**
- * Read an identity key as printable ASCII, at most kProductInfoStringLen
- * characters. Return an empty string if the key is missing or empty.
+ * Read an identity key as printable ASCII, at most max_len characters.
+ * Return an empty string if the key is missing or empty.
  */
-static std::string ReadIdentityString(wxConfigBase* config, const char* key) {
+static std::string ReadIdentityString(wxConfigBase* config, const char* key,
+                                      size_t max_len = kProductInfoStringLen) {
   if (!config) return "";
   wxString value;
   if (!config->Read(wxString(kIdentitySection) + "/" + key, &value)) return "";
@@ -208,10 +233,10 @@ static std::string ReadIdentityString(wxConfigBase* config, const char* key) {
   for (auto& ch : str) {
     if (ch < 0x20 || ch > 0x7e) ch = '?';
   }
-  if (str.size() > kProductInfoStringLen) {
+  if (str.size() > max_len) {
     wxLogWarning("NMEA2000 config: %s is longer than %d characters, truncated",
-                 key, static_cast<int>(kProductInfoStringLen));
-    str.resize(kProductInfoStringLen);
+                 key, static_cast<int>(max_len));
+    str.resize(max_len);
   }
   return str;
 }
@@ -316,6 +341,66 @@ N2kName MakeN2kNodeName(const N2kIdentity& identity) {
   return name;
 }
 
+/** Return true if the identity section has the given key. */
+static bool HasIdentityKey(wxConfigBase* config, const char* key) {
+  return config && config->HasEntry(wxString(kIdentitySection) + "/" + key);
+}
+
+/**
+ * Read an identity key as a list of PGNs separated by commas or spaces.
+ * Invalid and repeated values are dropped.
+ */
+static std::vector<uint32_t> ReadPgnList(wxConfigBase* config,
+                                         const char* key) {
+  std::vector<uint32_t> pgns;
+  wxString value;
+  config->Read(wxString(kIdentitySection) + "/" + key, &value);
+  wxStringTokenizer tokens(value, ",; \t", wxTOKEN_STRTOK);
+  while (tokens.HasMoreTokens()) {
+    const wxString token = tokens.GetNextToken();
+    unsigned long pgn = 0;
+    if (!token.ToULong(&pgn) || pgn == 0 || pgn > 0x1ffff) {
+      wxLogWarning("NMEA2000 config: invalid PGN \"%s\" in %s, ignored",
+                   token.c_str(), key);
+      continue;
+    }
+    if (std::find(pgns.begin(), pgns.end(), pgn) != pgns.end()) continue;
+    if (pgns.size() == kMaxPgnListSize) {
+      wxLogWarning("NMEA2000 config: %s has more than %d PGNs, truncated", key,
+                   static_cast<int>(kMaxPgnListSize));
+      break;
+    }
+    pgns.push_back(static_cast<uint32_t>(pgn));
+  }
+  return pgns;
+}
+
+N2kNetworkConfig ResolveN2kNetworkConfig(wxConfigBase* config) {
+  N2kNetworkConfig network;
+
+  // As for the identity: do not create the section by looking into it.
+  if (!config || !config->HasGroup(kIdentitySection)) return network;
+
+  network.heartbeat = ReadIdentityInt(config, "Heartbeat", 0, 1, 0) == 1;
+
+  network.has_tx_pgns = HasIdentityKey(config, "TxPgns");
+  if (network.has_tx_pgns) network.tx_pgns = ReadPgnList(config, "TxPgns");
+  network.has_rx_pgns = HasIdentityKey(config, "RxPgns");
+  if (network.has_rx_pgns) network.rx_pgns = ReadPgnList(config, "RxPgns");
+
+  network.has_config_info =
+      HasIdentityKey(config, "InstallationDescription1") ||
+      HasIdentityKey(config, "InstallationDescription2") ||
+      HasIdentityKey(config, "ManufacturerInformation");
+  network.installation_description1 = ReadIdentityString(
+      config, "InstallationDescription1", kConfigInfoStringLen);
+  network.installation_description2 = ReadIdentityString(
+      config, "InstallationDescription2", kConfigInfoStringLen);
+  network.manufacturer_information = ReadIdentityString(
+      config, "ManufacturerInformation", kConfigInfoStringLen);
+  return network;
+}
+
 void CommDriverN2KSocketCanImpl::SetN2K_Name() {
   // The identity is resolved here, once, on the main thread. Every message
   // carrying identity data is built from m_identity.
@@ -328,6 +413,18 @@ void CommDriverN2KSocketCanImpl::SetN2K_Name() {
       m_identity.model_id.c_str(), m_identity.serial_number.c_str());
 
   node_name = MakeN2kNodeName(m_identity);
+
+  m_network_config = ResolveN2kNetworkConfig(TheBaseConfig());
+  if (m_network_config.heartbeat || m_network_config.has_tx_pgns ||
+      m_network_config.has_rx_pgns || m_network_config.has_config_info) {
+    wxLogMessage(
+        "N2K socketCAN network management: heartbeat %s, %d TX PGNs, "
+        "%d RX PGNs, configuration information %s",
+        m_network_config.heartbeat ? "on" : "off",
+        static_cast<int>(m_network_config.tx_pgns.size()),
+        static_cast<int>(m_network_config.rx_pgns.size()),
+        m_network_config.has_config_info ? "on" : "off");
+  }
 }
 
 void CommDriverN2KSocketCanImpl::UpdateAttrCanAddress() {
@@ -409,17 +506,90 @@ std::vector<uint8_t> MakeN2kProductInfoPayload(const N2kIdentity& identity) {
   return payload;
 }
 
+std::vector<uint8_t> MakeN2kHeartbeatPayload(unsigned interval_ms,
+                                             uint8_t sequence) {
+  std::vector<uint8_t> payload;
+
+  payload.push_back(interval_ms & 0xFF);
+  payload.push_back((interval_ms >> 8) & 0xFF);
+  payload.push_back(sequence);
+  // CAN controller states and equipment status are not available, the rest
+  // is reserved.
+  payload.insert(payload.end(), 5, 0xFF);
+  return payload;
+}
+
+std::vector<uint8_t> MakeN2kPgnListPayload(bool transmit,
+                                           const std::vector<uint32_t>& pgns) {
+  std::vector<uint8_t> payload;
+
+  payload.push_back(transmit ? 0 : 1);  // Function code
+  for (const uint32_t pgn : pgns) {
+    payload.push_back(pgn & 0xFF);
+    payload.push_back((pgn >> 8) & 0xFF);
+    payload.push_back((pgn >> 16) & 0xFF);
+  }
+  return payload;
+}
+
+/** Append str as a variable length ASCII string: length, type, text. */
+static void AddVarStr(std::vector<uint8_t>& vec, const std::string& str) {
+  vec.push_back(static_cast<uint8_t>(str.size() + 2));
+  vec.push_back(0x01);  // ASCII
+  vec.insert(vec.end(), str.begin(), str.end());
+}
+
+std::vector<uint8_t> MakeN2kConfigInfoPayload(const N2kNetworkConfig& config) {
+  std::vector<uint8_t> payload;
+
+  AddVarStr(payload, config.installation_description1);
+  AddVarStr(payload, config.installation_description2);
+  AddVarStr(payload, config.manufacturer_information);
+  return payload;
+}
+
+bool CommDriverN2KSocketCanImpl::SendNetworkMessage(
+    uint64_t pgn, const std::vector<uint8_t>& payload, int destination,
+    int priority) {
+  auto dest_addr = std::make_shared<const NavAddr2000>(iface, destination);
+  auto msg =
+      std::make_shared<const Nmea2000Msg>(pgn, payload, dest_addr, priority);
+  return SendMessage(msg, dest_addr);
+}
+
 bool CommDriverN2KSocketCanImpl::SendProductInfo() {
-  auto payload = MakeN2kProductInfoPayload(m_identity);
-
-  auto dest_addr = std::make_shared<const NavAddr2000>(iface, 255);
-  uint64_t _PGN;
-  _PGN = 126996;
-
-  auto msg = std::make_shared<const Nmea2000Msg>(_PGN, payload, dest_addr);
-  SendMessage(msg, dest_addr);
-
+  SendNetworkMessage(126996, MakeN2kProductInfoPayload(m_identity), 255, 6);
   return true;
+}
+
+bool CommDriverN2KSocketCanImpl::SendHeartbeat() {
+  const auto interval_ms =
+      std::chrono::milliseconds(kHeartbeatInterval).count();
+  auto payload = MakeN2kHeartbeatPayload(static_cast<unsigned>(interval_ms),
+                                         m_heartbeat_sequence);
+  if (!SendNetworkMessage(126993, payload, 255, 7)) return false;
+  m_heartbeat_sequence =
+      m_heartbeat_sequence >= 252 ? 0 : m_heartbeat_sequence + 1;
+  return true;
+}
+
+bool CommDriverN2KSocketCanImpl::SendPgnLists(int destination) {
+  bool ok = true;
+  if (m_network_config.has_tx_pgns) {
+    auto payload = MakeN2kPgnListPayload(true, m_network_config.tx_pgns);
+    ok = SendNetworkMessage(126464, payload, destination, 6) && ok;
+  }
+  if (m_network_config.has_rx_pgns) {
+    auto payload = MakeN2kPgnListPayload(false, m_network_config.rx_pgns);
+    ok = SendNetworkMessage(126464, payload, destination, 6) && ok;
+  }
+  return ok;
+}
+
+bool CommDriverN2KSocketCanImpl::SendConfigInfo() {
+  if (!m_network_config.has_config_info) return false;
+  auto payload = MakeN2kConfigInfoPayload(m_network_config);
+  return SendNetworkMessage(126998, payload, 255, 6);
 }
 
 bool CommDriverN2KSocketCanImpl::SendMessage(
@@ -713,6 +883,13 @@ void Worker::ProcessRxMessages(std::shared_ptr<const Nmea2000Msg> n2k_msg) {
       case 126996:
         m_parent_driver->SendProductInfo();
         break;
+      case 126464:
+        // Answer the requesting node
+        m_parent_driver->SendPgnLists(n2k_msg->payload.at(7));
+        break;
+      case 126998:
+        m_parent_driver->SendConfigInfo();
+        break;
       default:
         break;
     }
@@ -766,8 +943,27 @@ void Worker::Entry() {
     m_parent_driver->UpdateAttrCanAddress();
   }
 
+  const bool send_heartbeat = m_parent_driver->m_network_config.heartbeat;
+  auto next_heartbeat = std::chrono::steady_clock::now() + kHeartbeatOffset;
+
   // The main loop
   while (m_run_flag > 0) {
+    if (send_heartbeat) {
+      const auto now = std::chrono::steady_clock::now();
+      if (now >= next_heartbeat) {
+        m_parent_driver->SendHeartbeat();
+        next_heartbeat += kHeartbeatInterval;
+      }
+      // Wait for a frame, but not past the time of the next heartbeat: the
+      // read below would otherwise block up to kSocketTimeoutSeconds.
+      const auto wait = std::chrono::duration_cast<std::chrono::milliseconds>(
+          next_heartbeat - now);
+      const int wait_ms = static_cast<int>(
+          std::clamp<long long>(wait.count(), 0, kSocketTimeoutSeconds * 1000));
+      struct pollfd pfd = {socket, POLLIN, 0};
+      if (poll(&pfd, 1, wait_ms) == 0) continue;
+    }
+
     recvbytes = read(socket, &frame, sizeof(frame));
     if (recvbytes == -1) {
       if (errno == EAGAIN || errno == EWOULDBLOCK) continue;  // timeout
