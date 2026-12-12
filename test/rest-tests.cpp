@@ -441,8 +441,10 @@ protected:
       EXPECT_EQ(result, "{\"result\": 0}");  // Ok
     }
     {
-      // Set "find duplicate guid" callback to return true;
+      // Set "find duplicate guid" callback to find only our guid
       m_rest_server.m_route_ctx.find_route_by_guid = [](wxString guid) {
+        if (guid != "6a76a7e6-dc39-4a7d-964e-1eff3462c06c")
+          return static_cast<Route*>(nullptr);
         auto r = new Route;
         r->m_GUID = guid;
         return r;
@@ -452,8 +454,7 @@ protected:
       ss << curl_prog.make_preferred() << " --insecure --silent --data @"
          << datapath << " -o " << outpath << " -H \"Content-Type: text/xml\""
          << " \"https://localhost:8443/api/writable?source=1.2.3.4"
-         << "&apikey=" << key
-         << "&guid=apikey6a76a7e6-dc39-4a7d-964e-1eff3462c06c\"";
+         << "&apikey=" << key << "&guid=6a76a7e6-dc39-4a7d-964e-1eff3462c06c\"";
       system(CmdString(ss.str()).c_str());
       std::this_thread::sleep_for(50ms);
       ProcessPendingEvents();
