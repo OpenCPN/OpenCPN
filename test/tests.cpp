@@ -898,6 +898,49 @@ public:
   }
 };
 
+/** HDG with magnetic heading and variation should update true heading. */
+class HdgApp : public BasicTest {
+public:
+  class Sink : public wxEvtHandler {
+  public:
+    Sink() {
+      listener.Listen(AppMsg(AppMsg::Type::BasicNavData), this, EVT_FOO);
+      Bind(EVT_FOO, [&](ObservedEvt ev) {
+        auto msg = obs::UnpackEvtPointer<const AppMsg>(ev);
+        auto navdata = std::static_pointer_cast<const BasicNavDataMsg>(msg);
+        vflag = navdata->vflag;
+        hdt = navdata->hdt;
+      });
+    }
+
+    int vflag = 0;
+    double hdt = 0.0;
+    ObservableListener listener;
+  };
+
+  HdgApp() : BasicTest() {}
+  void Work() override {
+    // Heading 98.3 magnetic, variation 12.6 W => 85.7 true
+    const char* const HCHDG = "$HCHDG,98.3,0.0,E,12.6,W*57";
+    auto& msgbus = NavMsgBus::GetInstance();
+    auto& comm_bridge = CommBridge::GetInstance();
+    // Other tests in this process may have claimed the heading and
+    // variation priorities; make sure this source is accepted.
+    comm_bridge.GetPriorityContainer("heading").active_priority = 99;
+    comm_bridge.GetPriorityContainer("variation").active_priority = 99;
+
+    Sink sink;
+    auto addr = std::make_shared<NavAddr>(NavAddr0183("interface1"));
+    auto m =
+        std::make_shared<const Nmea0183Msg>(Nmea0183Msg("HCHDG", HCHDG, addr));
+    msgbus.Notify(m);
+    ProcessPendingEvents();
+    EXPECT_EQ(sink.vflag & HDT_UPDATE, HDT_UPDATE);
+    EXPECT_NEAR(sink.hdt, 85.7, 0.0001);
+    EXPECT_NEAR(gHdt, 85.7, 0.0001);
+  }
+};
+
 class AisVdoApp : public BasicTest {
 public:
   AisVdoApp() : BasicTest() {
@@ -1242,6 +1285,8 @@ TEST(Position, ParseGGA) { PositionApp app; };
 TEST(Priority, Framework) { PriorityApp app("stupan.se-10112-tcp.log.input"); }
 
 TEST(Priority, DifferentSource) { PriorityApp2 app; }
+
+TEST(Heading, HdgSetsHdtUpdate) { HdgApp app; }
 
 TEST(AIS, Decoding) { AisDecodeApp app; }
 
