@@ -33,6 +33,7 @@
 
 #include "model/comm_drv_n2k.h"
 #include "model/comm_drv_stats.h"
+#include "model/comm_navmsg.h"
 #include "model/conn_params.h"
 
 class wxConfigBase;
@@ -44,10 +45,19 @@ class wxConfigBase;
 struct N2kIdentity {
   int manufacturer_code;         ///< 11 bits, assigned by NMEA.
   uint32_t unique_number;        ///< 21 bits, tells units of one maker apart.
+  int device_instance;           ///< 8 bits, NAME device instance.
+  int device_function;           ///< 8 bits, NAME device function.
+  int device_class;              ///< 7 bits, NAME device class.
+  int system_instance;           ///< 4 bits, NAME system instance.
+  int industry_group;            ///< 3 bits, NAME industry group.
+  int n2k_version;               ///< 16 bits, 2100 means version 2.100.
+  int product_code;              ///< 16 bits, assigned by NMEA.
   std::string model_id;          ///< At most 32 printable ASCII characters.
   std::string software_version;  ///< At most 32 printable ASCII characters.
   std::string model_version;     ///< At most 32 printable ASCII characters.
   std::string serial_number;     ///< At most 32 printable ASCII characters.
+  int certification_level;       ///< 8 bits.
+  int load_equivalency;          ///< 8 bits, units of 50 mA.
 };
 
 /**
@@ -56,12 +66,21 @@ struct N2kIdentity {
  * Each field is taken from the optional config section [Settings/NMEA2000]
  * when the key is present and valid, otherwise from the built-in default:
  *
- *   Key               Default
- *   ManufacturerCode  2046
- *   ModelID           OpenCPN
- *   SoftwareVersion   the OpenCPN version
- *   ModelVersion      the OpenCPN version
- *   SerialNumber      a number derived from the hostname
+ *   Key                 Default
+ *   ManufacturerCode    2046
+ *   DeviceInstance      0
+ *   DeviceFunction      130 (display)
+ *   DeviceClass         120 (display)
+ *   SystemInstance      0
+ *   IndustryGroup       4 (marine)
+ *   NMEA2000Version     2100
+ *   ProductCode         1772
+ *   ModelID             OpenCPN
+ *   SoftwareVersion     the OpenCPN version
+ *   ModelVersion        the OpenCPN version
+ *   SerialNumber        a number derived from the hostname
+ *   CertificationLevel  0
+ *   LoadEquivalency     0
  *
  * The unique number in the address claim is derived from SerialNumber when
  * that key is set, otherwise from the hostname. The section is read only,
@@ -72,6 +91,9 @@ struct N2kIdentity {
  */
 N2kIdentity ResolveN2kIdentity(wxConfigBase* config,
                                const std::string& hostname);
+
+/** Build the NAME sent in PGN 60928 (ISO Address Claim) for an identity. */
+N2kName MakeN2kNodeName(const N2kIdentity& identity);
 
 /** Build the payload of PGN 126996 (Product Information) for an identity. */
 std::vector<uint8_t> MakeN2kProductInfoPayload(const N2kIdentity& identity);

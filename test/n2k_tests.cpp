@@ -262,6 +262,15 @@ TEST(N2kIdentity, DefaultsWithoutConfig) {
   EXPECT_EQ(identity.model_version, PACKAGE_VERSION);
   EXPECT_EQ(identity.unique_number, LegacyHostnameHash("nav-laptop"));
   EXPECT_EQ(identity.serial_number, std::to_string(identity.unique_number));
+  EXPECT_EQ(identity.device_instance, 0);
+  EXPECT_EQ(identity.device_function, 130);
+  EXPECT_EQ(identity.device_class, 120);
+  EXPECT_EQ(identity.system_instance, 0);
+  EXPECT_EQ(identity.industry_group, 4);
+  EXPECT_EQ(identity.n2k_version, 2100);
+  EXPECT_EQ(identity.product_code, 1772);
+  EXPECT_EQ(identity.certification_level, 0);
+  EXPECT_EQ(identity.load_equivalency, 0);
 }
 
 TEST(N2kIdentity, DefaultsWithoutSection) {
@@ -384,6 +393,97 @@ TEST(N2kIdentity, ProductInfoPayload) {
   ASSERT_EQ(full_payload.size(), 134u);
   EXPECT_EQ(full_payload[35], 'A');
   EXPECT_EQ(ProductInfoField(full_payload, 1), PACKAGE_VERSION);
+}
+
+TEST(N2kIdentity, DefaultNodeName) {
+  auto identity = ResolveN2kIdentity(nullptr, "nav-laptop");
+  auto name = MakeN2kNodeName(identity);
+  EXPECT_EQ(name.value.UnicNumberAndManCode,
+            (2046u << 21) | identity.unique_number);
+  EXPECT_EQ(name.value.DeviceInstance, 0);
+  EXPECT_EQ(name.value.DeviceFunction, 130);
+  EXPECT_EQ(name.value.DeviceClass, 120 << 1);
+  // Arbitrary address capable, industry group 4, system instance 0.
+  EXPECT_EQ(name.value.IndustryGroupAndSystemInstance, 0xC0);
+}
+
+TEST(N2kIdentity, ConfigOverridesNameFields) {
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "ManufacturerCode=1714\n"
+      "SerialNumber=MFD-26-000001-3\n"
+      "DeviceInstance=3\n"
+      "DeviceFunction=140\n"
+      "DeviceClass=25\n"
+      "SystemInstance=2\n"
+      "IndustryGroup=1\n");
+  wxFileConfig config(stream);
+  auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+  EXPECT_EQ(identity.device_instance, 3);
+  EXPECT_EQ(identity.device_function, 140);
+  EXPECT_EQ(identity.device_class, 25);
+  EXPECT_EQ(identity.system_instance, 2);
+  EXPECT_EQ(identity.industry_group, 1);
+
+  auto name = MakeN2kNodeName(identity);
+  EXPECT_EQ(name.value.UnicNumberAndManCode,
+            (1714u << 21) | identity.unique_number);
+  EXPECT_EQ(name.value.DeviceInstance, 3);
+  EXPECT_EQ(name.value.DeviceFunction, 140);
+  EXPECT_EQ(name.value.DeviceClass, 25 << 1);
+  EXPECT_EQ(name.value.IndustryGroupAndSystemInstance, 0x80 | (1 << 4) | 2);
+}
+
+TEST(N2kIdentity, ConfigOverridesProductInfoFields) {
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "NMEA2000Version=3000\n"
+      "ProductCode=12345\n"
+      "CertificationLevel=1\n"
+      "LoadEquivalency=2\n");
+  wxFileConfig config(stream);
+  auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+  EXPECT_EQ(identity.n2k_version, 3000);
+  EXPECT_EQ(identity.product_code, 12345);
+  EXPECT_EQ(identity.certification_level, 1);
+  EXPECT_EQ(identity.load_equivalency, 2);
+
+  auto payload = MakeN2kProductInfoPayload(identity);
+  ASSERT_EQ(payload.size(), 134u);
+  EXPECT_EQ(payload[0] | (payload[1] << 8), 3000);
+  EXPECT_EQ(payload[2] | (payload[3] << 8), 12345);
+  EXPECT_EQ(ProductInfoField(payload, 0), "OpenCPN");
+  EXPECT_EQ(payload[132], 1);
+  EXPECT_EQ(payload[133], 2);
+}
+
+TEST(N2kIdentity, OutOfRangeNumbersFallBack) {
+  wxLogNull no_log;
+  wxStringInputStream stream(
+      "[Settings/NMEA2000]\n"
+      "DeviceInstance=256\n"
+      "DeviceFunction=-1\n"
+      "DeviceClass=128\n"
+      "SystemInstance=16\n"
+      "IndustryGroup=8\n"
+      "NMEA2000Version=65536\n"
+      "ProductCode=abc\n"
+      "CertificationLevel=256\n"
+      "LoadEquivalency=1.5\n");
+  wxFileConfig config(stream);
+  auto identity = ResolveN2kIdentity(&config, "nav-laptop");
+  auto defaults = ResolveN2kIdentity(nullptr, "nav-laptop");
+  EXPECT_EQ(identity.device_instance, defaults.device_instance);
+  EXPECT_EQ(identity.device_function, defaults.device_function);
+  EXPECT_EQ(identity.device_class, defaults.device_class);
+  EXPECT_EQ(identity.system_instance, defaults.system_instance);
+  EXPECT_EQ(identity.industry_group, defaults.industry_group);
+  EXPECT_EQ(identity.n2k_version, defaults.n2k_version);
+  EXPECT_EQ(identity.product_code, defaults.product_code);
+  EXPECT_EQ(identity.certification_level, defaults.certification_level);
+  EXPECT_EQ(identity.load_equivalency, defaults.load_equivalency);
+  EXPECT_EQ(MakeN2kNodeName(identity).GetName(),
+            MakeN2kNodeName(defaults).GetName());
 }
 
 #ifndef OCPN_DISTRO_BUILD

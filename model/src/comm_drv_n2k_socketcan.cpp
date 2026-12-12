@@ -183,8 +183,13 @@ std::unique_ptr<CommDriverN2KSocketCAN> CommDriverN2KSocketCAN::Create(
 /** Config section holding optional overrides of the bus identity. */
 static const char* const kIdentitySection = "/Settings/NMEA2000";
 
-/** Manufacturer code used when the config does not provide one. */
+// Values used when the config does not provide one.
 static const int kDefaultManufacturerCode = 2046;
+static const int kDefaultDeviceFunction = 130;  // Display
+static const int kDefaultDeviceClass = 120;     // Display
+static const int kDefaultIndustryGroup = 4;     // Marine
+static const int kDefaultN2kVersion = 2100;
+static const int kDefaultProductCode = 1772;
 
 /** Size of each string field in PGN 126996. */
 static const size_t kProductInfoStringLen = 32;
@@ -209,6 +214,23 @@ static std::string ReadIdentityString(wxConfigBase* config, const char* key) {
     str.resize(kProductInfoStringLen);
   }
   return str;
+}
+
+/**
+ * Read an identity key as a number in the range [min, max]. Return fallback
+ * if the key is missing, empty or not a number in that range.
+ */
+static int ReadIdentityInt(wxConfigBase* config, const char* key, int min,
+                           int max, int fallback) {
+  const std::string text = ReadIdentityString(config, key);
+  if (text.empty()) return fallback;
+  long value = 0;
+  if (wxString(text).ToLong(&value) && value >= min && value <= max) {
+    return static_cast<int>(value);
+  }
+  wxLogWarning("NMEA2000 config: invalid %s \"%s\", using %d", key,
+               text.c_str(), fallback);
+  return fallback;
 }
 
 /** The 16 bit hash of the hostname used as default unique number. */
@@ -239,17 +261,27 @@ N2kIdentity ResolveN2kIdentity(wxConfigBase* config,
   // without the section must stay without it.
   if (config && !config->HasGroup(kIdentitySection)) config = nullptr;
 
-  identity.manufacturer_code = kDefaultManufacturerCode;
-  const std::string code = ReadIdentityString(config, "ManufacturerCode");
-  if (!code.empty()) {
-    long value = 0;
-    if (wxString(code).ToLong(&value) && value >= 0 && value <= 0x7ff) {
-      identity.manufacturer_code = static_cast<int>(value);
-    } else {
-      wxLogWarning("NMEA2000 config: invalid ManufacturerCode \"%s\", using %d",
-                   code.c_str(), kDefaultManufacturerCode);
-    }
-  }
+  identity.manufacturer_code = ReadIdentityInt(config, "ManufacturerCode", 0,
+                                               0x7ff, kDefaultManufacturerCode);
+  identity.device_instance =
+      ReadIdentityInt(config, "DeviceInstance", 0, 0xff, 0);
+  identity.device_function = ReadIdentityInt(config, "DeviceFunction", 0, 0xff,
+                                             kDefaultDeviceFunction);
+  identity.device_class =
+      ReadIdentityInt(config, "DeviceClass", 0, 0x7f, kDefaultDeviceClass);
+  identity.system_instance =
+      ReadIdentityInt(config, "SystemInstance", 0, 0x0f, 0);
+  identity.industry_group =
+      ReadIdentityInt(config, "IndustryGroup", 0, 7, kDefaultIndustryGroup);
+
+  identity.n2k_version =
+      ReadIdentityInt(config, "NMEA2000Version", 0, 0xffff, kDefaultN2kVersion);
+  identity.product_code =
+      ReadIdentityInt(config, "ProductCode", 0, 0xffff, kDefaultProductCode);
+  identity.certification_level =
+      ReadIdentityInt(config, "CertificationLevel", 0, 0xff, 0);
+  identity.load_equivalency =
+      ReadIdentityInt(config, "LoadEquivalency", 0, 0xff, 0);
 
   identity.model_id = ReadIdentityString(config, "ModelID");
   if (identity.model_id.empty()) identity.model_id = "OpenCPN";
@@ -271,6 +303,19 @@ N2kIdentity ResolveN2kIdentity(wxConfigBase* config,
   return identity;
 }
 
+N2kName MakeN2kNodeName(const N2kIdentity& identity) {
+  N2kName name;
+  name.value.Name = 0;
+  name.SetManufacturerCode(identity.manufacturer_code);
+  name.SetUniqueNumber(identity.unique_number);
+  name.SetDeviceInstance(identity.device_instance);
+  name.SetDeviceFunction(identity.device_function);
+  name.SetDeviceClass(identity.device_class);
+  name.SetIndustryGroup(identity.industry_group);
+  name.SetSystemInstance(identity.system_instance);
+  return name;
+}
+
 void CommDriverN2KSocketCanImpl::SetN2K_Name() {
   // The identity is resolved here, once, on the main thread. Every message
   // carrying identity data is built from m_identity.
@@ -282,13 +327,7 @@ void CommDriverN2KSocketCanImpl::SetN2K_Name() {
       m_identity.manufacturer_code, m_identity.unique_number,
       m_identity.model_id.c_str(), m_identity.serial_number.c_str());
 
-  node_name.value.Name = 0;
-  node_name.SetManufacturerCode(m_identity.manufacturer_code);
-  node_name.SetUniqueNumber(m_identity.unique_number);
-  node_name.SetDeviceFunction(130);  // Display
-  node_name.SetDeviceClass(120);     // Display
-  node_name.SetIndustryGroup(4);     // Marine
-  node_name.SetSystemInstance(0);
+  node_name = MakeN2kNodeName(m_identity);
 }
 
 void CommDriverN2KSocketCanImpl::UpdateAttrCanAddress() {
@@ -355,18 +394,18 @@ static void AddStr(std::vector<uint8_t>& vec, const std::string& str,
 std::vector<uint8_t> MakeN2kProductInfoPayload(const N2kIdentity& identity) {
   std::vector<uint8_t> payload;
 
-  payload.push_back(2100 & 0xFF);  // N2KVersion
-  payload.push_back(2100 >> 8);
-  payload.push_back(0xEC);  // Product Code, 1772
-  payload.push_back(0x06);
+  payload.push_back(identity.n2k_version & 0xFF);
+  payload.push_back(identity.n2k_version >> 8);
+  payload.push_back(identity.product_code & 0xFF);
+  payload.push_back(identity.product_code >> 8);
 
   AddStr(payload, identity.model_id, kProductInfoStringLen);
   AddStr(payload, identity.software_version, kProductInfoStringLen);
   AddStr(payload, identity.model_version, kProductInfoStringLen);
   AddStr(payload, identity.serial_number, kProductInfoStringLen);
 
-  payload.push_back(0);  // CertificationLevel
-  payload.push_back(0);  // LoadEquivalency
+  payload.push_back(identity.certification_level);
+  payload.push_back(identity.load_equivalency);
   return payload;
 }
 
