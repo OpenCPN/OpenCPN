@@ -1,4 +1,6 @@
 usr/bin/opencpn
+usr/bin/opencpn-chart-tile-worker
+usr/bin/opencpn-open-water-verifier
 usr/bin/opencpn-cmd
 usr/lib/opencpn/*.so
 usr/libexec/opencpn-glutil
