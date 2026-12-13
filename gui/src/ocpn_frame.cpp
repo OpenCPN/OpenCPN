@@ -5629,9 +5629,12 @@ void MyFrame::OnFrameTimer1(wxTimerEvent &event) {
   }
 
   // Update the chart database and displayed chart
-  // bnew_view is true if Refresh(false) was called
-  bool bnew_view = false;
-  if (!g_btenhertz) bnew_view = DoChartUpdate();
+  bool bnew_view;
+  if (!g_btenhertz)
+    bnew_view =
+        DoChartUpdate();  // true if Refresh(false) was called on any canvas
+  else
+    bnew_view = true;
 
   g_blinker_tick++;
 
@@ -5713,7 +5716,9 @@ void MyFrame::OnFrameTimer1(wxTimerEvent &event) {
             if ((!g_btenhertz)) {
               if (cc->m_bFollow) {
                 cc->DoCanvasUpdate();
-                if (!bnew_view)
+                // DoChartUpdate() reports a refresh on any canvas. In split
+                // view the other canvas may be the only one that moved.
+                if (!bnew_view || g_canvasArray.GetCount() > 1)
                   cc->Refresh(false);  // honor ownship state update
               } else
                 cc->Refresh(false);
