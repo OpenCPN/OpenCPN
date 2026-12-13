@@ -151,7 +151,9 @@ void AisInfoGui::OnSoundFinishedAISAudio(wxCommandEvent &event) {
 void AisInfoGui::ShowAisInfo(
     std::shared_ptr<const AisTargetData> palert_target) {
   if (!palert_target) return;
+#ifdef __ANDROID__
   qDebug() << "ShowAISInfo " << m_alarm_defer_count;
+#endif
 
   // Maybe Reset deferral counter
   // Arrange to reset deferral counter if 5 seconds have passed without an alarm
@@ -385,8 +387,11 @@ void AisInfoGui::PlayAISAlertSound(
         m_AIS_Sound = 0;
         m_bAIS_AlertPlaying = false;
       }
-    } else
+    } else {
+#ifdef __ANDROID__
       qDebug() << "----------------CANNOT PLAY";
+#endif
+    }
   }
   // else qDebug() << "    NOPLAY";
 }
