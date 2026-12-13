@@ -918,7 +918,7 @@ public:
     ObservableListener listener;
   };
 
-  HdgApp() : BasicTest() {}
+  HdgApp() : BasicTest() { Work(); }
   void Work() override {
     // Heading 98.3 magnetic, variation 12.6 W => 85.7 true
     const char* const HCHDG = "$HCHDG,98.3,0.0,E,12.6,W*57";
