@@ -60,6 +60,8 @@ CommDriverN0183Serial::CommDriverN0183Serial(const ConnectionParams* params,
   this->attributes["commPort"] = params->serial_port.ToStdString();
   this->attributes["userComment"] = params->user_comment.ToStdString();
   this->attributes["ioDirection"] = PortDirectionToString(params->direction);
+  this->attributes["sendApRepeaterData"] =
+      params->send_ap_repeater_data ? "true" : "false";
 
   Open();
 }

@@ -445,6 +445,8 @@ CommDriverN2KCanable::CommDriverN2KCanable(const ConnectionParams* params,
   this->attributes["bitrate"] = std::string("250000");
   this->attributes["canAddress"] = std::to_string(kDefaultSourceAddress);
   this->attributes["ioDirection"] = PortDirectionToString(params->direction);
+  this->attributes["sendApRepeaterData"] =
+      params->send_ap_repeater_data ? "true" : "false";
 
   // Generate our NMEA 2000 NAME
   SetN2kName();
