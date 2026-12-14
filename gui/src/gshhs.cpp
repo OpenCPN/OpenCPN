@@ -802,7 +802,18 @@ bool GshhsPolyReader::crossing1(wxLineF trajectWorld) {
 
   clatmin = (int)floor(GSSH_SUBM * wxMin(y1, y2));
   clatmax = (int)ceil(GSSH_SUBM * wxMax(y1, y2));
-  wxASSERT(clatmin >= -GSSH_SUBM * 90 && clatmax <= GSSH_SUBM * 89);
+  // The loops below use half-open intervals. A horizontal or vertical
+  // leg exactly on a subcell boundary otherwise visits no cells. Check
+  // both neighbours since coastline fragments can be in either cell.
+  if (clonmin == clonmax) {
+    --clonmin;
+    ++clonmax;
+  }
+  if (clatmin == clatmax) {
+    if (clatmin > -GSSH_SUBM * 90) --clatmin;
+    if (clatmax < GSSH_SUBM * 90) ++clatmax;
+  }
+  wxASSERT(clatmin >= -GSSH_SUBM * 90 && clatmax <= GSSH_SUBM * 90);
 
   // TODO: optimize by traversing only the cells the segment passes through,
   //       rather than all of the cells which fit in the bounding box,
