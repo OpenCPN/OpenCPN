@@ -540,34 +540,34 @@ void Route::UpdateSegmentDistances(double planspeed) {
 }
 
 /*
- Update the arrival radius for all points in the route which have not been
- edited manually
+ Update the arrival radius for all points in the route
+ When called with arr_radius == 0., for all points with an
+ arrival radius > 0.2 * leg distance, the arrival distance will be reduced
+ to 0.2 * leg distance.
  */
 void Route::UpdateWaypointsArrivalRadius(double arr_radius) {
   auto it = pRoutePointList->begin();
 
   if (it != pRoutePointList->end()) {
     //  Route start point
-
-    double route_default = GetRouteArrivalRadius();
-    RoutePoint *prp = *it;
     for (; it != pRoutePointList->end(); it++) {
       RoutePoint *prp = *it;
       double arr_rad = arr_radius;
       if (arr_rad == 0.) {
         if (it != pRoutePointList->begin() && prp) {
           double dist = prp->GetDistance();
-          if (dist * g_n_arrival_circle_factor < route_default) {
+          if (dist * g_n_arrival_circle_factor <
+              prp->GetWaypointArrivalRadius()) {
             arr_rad = dist * g_n_arrival_circle_factor;
-            if (arr_rad < g_n_arrival_circle_minimum)
+            if (arr_rad < g_n_arrival_circle_minimum) {
               arr_rad = g_n_arrival_circle_minimum;
+            }
           }
         }
       }
-      if (arr_rad == 0.) {
-        arr_rad = route_default;
+      if (arr_rad >= 0.001) {
+        prp->SetWaypointArrivalRadius(arr_rad);
       }
-      prp->SetWaypointArrivalRadius(arr_rad);
     }
   }
 }
