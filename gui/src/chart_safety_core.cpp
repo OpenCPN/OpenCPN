@@ -2862,6 +2862,7 @@ bool EnsureSegmentSafetyGridTile(long lat_tile, long lon_tile,
     }
   }
 
+  if (stats && (stats->yielded || stats->awaiting_senc)) return false;
   CachedPointSafetyGridTile tile = BuildSegmentSafetyGridTile(
       lat_tile * kGridTileDegrees, lon_tile * kGridTileDegrees, lat_tile,
       lon_tile, stats, require_depth);

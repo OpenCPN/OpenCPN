@@ -283,6 +283,9 @@ struct CachedSegmentSafetyResult {
 
 struct SegmentSafetyCoreStats {
   bool awaiting_senc{false};
+  bool yielded{false};
+  std::chrono::steady_clock::time_point deadline{
+      std::chrono::steady_clock::time_point::max()};
   int chart_stack_entries{0};
   int candidate_chart_count{0};
   int raster_chart_count{0};

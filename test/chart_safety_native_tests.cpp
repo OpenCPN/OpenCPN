@@ -106,13 +106,12 @@ public:
 };
 SegmentSafetyResult Classify(FixtureChart &chart) {
   auto rules = CollectCm93SafetyTileRules(&chart, 0, 0);
-  ViewPort vp;
   SegmentSafetyResult result{};
   result.struct_size = sizeof(result);
   InitSegmentSafetyResult(&result);
   SegmentSafetySource source;
-  auto cls = ChartPointSafetyClassAtPreparedCm93(
-      &chart, 123, .025, .025, &vp, &source, nullptr, &result, rules);
+  auto cls = ChartPointSafetyClassAtPreparedVector(
+      &chart, 123, .025, .025, kSourceCm93, &source, nullptr, &result, rules);
   result.status = cls;
   return result;
 }

@@ -817,12 +817,12 @@ bool Cm93UniformDepthProof(const std::vector<Cm93SafetyTileRule>& rules,
   return true;
 }
 
-SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
-    cm93chart* chart, int chart_db_index, double lat, double lon,
-    ViewPort* viewport, SegmentSafetySource* source,
+SegmentSafetyPointClass ChartPointSafetyClassAtPreparedVector(
+    s57chart* chart, int chart_db_index, double lat, double lon,
+    SegmentSafetySource chart_source, SegmentSafetySource* source,
     SegmentSafetyCoreStats* stats, SegmentSafetyResult* result,
     const std::vector<Cm93SafetyTileRule>& tile_rules) {
-  if (!chart || !viewport) return kPointNoData;
+  if (!chart) return kPointNoData;
 
   const std::string point_cache_key = SegmentSafetyPointCacheKey(lat, lon);
   CachedPointSafetyClassification cached_point;
@@ -837,7 +837,6 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
     ++stats->s57_chart_count;
   }
 
-  const SegmentSafetySource chart_source = kSourceCm93;
   if (source) *source = chart_source;
 
   bool drying = false;
@@ -967,7 +966,7 @@ ocpn::chart_safety::DepthProbeClass SegmentSafetyDepthProbeClass(
 bool RecoverPreparedCm93BoundaryDepth(
     double lat, double lon, double resolution, SegmentSafetyCoreStats* stats,
     SegmentSafetyResult* result, cm93compchart* composite, int chart_db_index,
-    ViewPort* viewport, double tile_min_lat, double tile_min_lon,
+    double tile_min_lat, double tile_min_lon,
     std::map<cm93chart*, std::vector<Cm93SafetyTileRule>>* prepared_rules) {
   if (!result) return false;
 
@@ -995,8 +994,8 @@ bool RecoverPreparedCm93BoundaryDepth(
       if (inserted.second)
         inserted.first->second =
             CollectCm93SafetyTileRules(chart, tile_min_lat, tile_min_lon);
-      point_class = ChartPointSafetyClassAtPreparedCm93(
-          chart, chart_db_index, probe_lat, probe_lon, viewport, &source, stats,
+      point_class = ChartPointSafetyClassAtPreparedVector(
+          chart, chart_db_index, probe_lat, probe_lon, kSourceCm93, &source, stats,
           &probe_results[i], inserted.first->second);
     }
     probes[i] = {SegmentSafetyDepthProbeClass(point_class),
@@ -1986,8 +1985,65 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
       }
     }
   }
+  // For a single native chart, build the semantic geometry once per tile.
+  // Confirm the stack at each node before borrowing rules. Mixed stacks
+  // retain the normal priority and supplementation logic.
+  std::vector<unsigned char> native_coverage;
+  std::vector<Cm93SafetyTileRule> native_rules;
+  s57chart* native = nullptr;
+  int native_index = -1;
+  if (!prepared_cm93 && !plugin_batch_cells) {
+    const auto charts = SegmentSafetyTileChartCandidates(
+        tile.min_lat, tile.min_lon, tile.min_lat + kGridTileDegrees,
+        tile.min_lon + kGridTileDegrees);
+    if (charts.size() == 1 &&
+        ChartData->GetChartTableEntry(charts.front().db_index).GetChartType() ==
+            CHART_TYPE_S57) {
+      native_index = charts.front().db_index;
+      bool any = false;
+      native_coverage.reserve(grid_cell_count);
+      for (int i = 0; i < static_cast<int>(grid_cell_count); ++i) {
+        std::set<int> stack;
+        SegmentSafetyCandidateChartsAt(
+            GlobalGridCoordinate(lat_tile, i / tile.cols, kTileCells, tile.resolution),
+            GlobalGridCoordinate(lon_tile, i % tile.cols, kTileCells, tile.resolution),
+            stack, stats);
+        if (!stack.empty() && (stack.size() != 1 || !stack.count(native_index)))
+          break;
+        native_coverage.push_back(!stack.empty());
+        any |= !stack.empty();
+      }
+      if (any && native_coverage.size() == grid_cell_count) {
+        native = dynamic_cast<s57chart*>(
+            ChartData->OpenChartFromDB(native_index, FULL_INIT));
+        if (!native || !native->HasSafetyRules()) {
+          stats->awaiting_senc = native != nullptr;
+          stats->chart_load_failed = !native;
+          return {};
+        }
+        native_rules = CollectSafetyBoxRules(native, tile.min_lat, tile.min_lon,
+                                             kGridTileDegrees, tile.resolution);
+        // Unresolved geometry needs the per-point fallback.
+        for (const auto& feature : native_rules)
+          if (!feature.rule) native = nullptr;
+        if (native) {
+          tile.chart_db_index = native_index;
+          tile.chart_scale = native->GetNativeScale();
+          CopySegmentSafetyString(tile.chart_path, sizeof(tile.chart_path),
+                                  native->GetFullPath().mb_str());
+        }
+      }
+    }
+  }
   int land = 0, water = 0, drying = 0, unknown = 0;
   for (int r = 0; r < tile.rows; ++r) {
+    // Yield between native rows. Reenter through the point cache next
+    // time, with fresh chart pointers. Always allow forward progress.
+    if (native && stats->point_cache_misses > 0 &&
+        std::chrono::steady_clock::now() >= stats->deadline) {
+      stats->yielded = true;
+      return {};
+    }
     const double cell_lat = ocpn::chart_safety::GlobalGridCoordinate(
         lat_tile, r, kTileCells, tile.resolution);
     for (int c = 0; c < tile.cols; ++c) {
@@ -2034,15 +2090,20 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
           prepared_cm93_applies
               ? prepared_cm93->GetHighestDetailSafetyChartAt(cell_lat, cell_lon)
               : NULL;
-      if (prepared_point_chart) {
+      if (native) {
+        if (native_coverage[cell_index])
+          point_class = ChartPointSafetyClassAtPreparedVector(
+              native, native_index, cell_lat, cell_lon, kSourceVectorChart,
+              &source, stats, &cell_result, native_rules);
+      } else if (prepared_point_chart) {
         auto inserted = cm93_tile_rules.emplace(
             prepared_point_chart, std::vector<Cm93SafetyTileRule>{});
         if (inserted.second)
           inserted.first->second = CollectCm93SafetyTileRules(
               prepared_point_chart, tile.min_lat, tile.min_lon);
-        point_class = ChartPointSafetyClassAtPreparedCm93(
+        point_class = ChartPointSafetyClassAtPreparedVector(
             prepared_point_chart, prepared_cm93_db_index, cell_lat, cell_lon,
-            &prepared_cm93_vp, &source, stats, &cell_result,
+            kSourceCm93, &source, stats, &cell_result,
             inserted.first->second);
         ++cm93_batch_cells;
       } else {
@@ -2065,7 +2126,7 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
         ++cm93_depth_boundary_attempts;
         if (RecoverPreparedCm93BoundaryDepth(
                 cell_lat, cell_lon, tile.resolution, stats, &cell_result,
-                prepared_cm93, prepared_cm93_db_index, &prepared_cm93_vp,
+                prepared_cm93, prepared_cm93_db_index,
                 tile.min_lat, tile.min_lon, &cm93_tile_rules))
           ++cm93_depth_boundary_recoveries;
       }

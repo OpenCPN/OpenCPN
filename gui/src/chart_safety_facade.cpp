@@ -143,6 +143,10 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
   wxStopWatch timer;
   if (!ChartData || !ChartData->IsValid()) return false;
   SegmentSafetyRefreshPersistentChartIdentity();
+  SegmentSafetyCoreStats work;
+  if (max_milliseconds > 0)
+    work.deadline = std::chrono::steady_clock::now() +
+                    std::chrono::milliseconds(max_milliseconds - timer.Time());
   PollSegmentSafetyTileHelpers();
   int pending_before = GetPendingRequestCount();
   int serviced = 0;
@@ -191,8 +195,18 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
               (same_group &&
                EnsureSegmentSafetyRouteMaskTile(
                    request.lat_tile, request.lon_tile, request.safety_margin_nm,
-                   request.check_depth, request.minimum_depth_m, NULL, &built,
+                   request.check_depth, request.minimum_depth_m, &work, &built,
                    request.force_authoritative_fine, true));
+    if (!ok && (work.yielded || work.awaiting_senc)) {
+      // Completed point classifications can be reused on the next GUI turn.
+      // Never publish an unfinished mask or spin waiting for a SENC event.
+      wxMutexLocker lock(s_segment_safety_cache_mutex);
+      s_segment_safety_inflight_route_mask_requests.erase(request.key);
+      auto& pending = s_segment_safety_pending_route_mask_requests
+                          .emplace(request.key, request).first->second;
+      pending.force_authoritative_fine |= request.force_authoritative_fine;
+      break;
+    }
     // A worker stops at the first absent mask and can otherwise incur one GUI
     // timer wake-up per 0.05-degree tile. Populate a bounded lookahead set of
     // exact masks while the chart is already active on the main thread. This
@@ -245,7 +259,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
         if (EnsureSegmentSafetyRouteMaskTile(
                 neighbour_lat_tile, neighbour_lon_tile,
                 request.safety_margin_nm, request.check_depth,
-                request.minimum_depth_m, NULL, &neighbour_built, false) &&
+                request.minimum_depth_m, &work, &neighbour_built, false) &&
             neighbour_built) {
           ++built_count;
           ++prefetched_count;
@@ -257,7 +271,8 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       // sampling. EnsureSegmentSafetyCoarseRouteMaskCell refuses incomplete,
       // mixed, no-chart and depth-unproven evidence; no chart classification
       // is weakened or inferred here.
-      if (adaptive_coarse_lookahead) {
+      if (adaptive_coarse_lookahead && !work.yielded && !work.awaiting_senc &&
+          MayPrefetchNeighbour(timer.Time(), max_milliseconds)) {
         const long coarse_lat =
             (long)floor((double)request.lat_tile / kCoarseRouteMaskFactor);
         const long coarse_lon =
@@ -265,7 +280,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
         CachedSegmentSafetyCoarseRouteMaskCell coarse;
         if (EnsureSegmentSafetyCoarseRouteMaskCell(
                 coarse_lat, coarse_lon, request.safety_margin_nm,
-                request.check_depth, request.minimum_depth_m, &coarse, NULL) &&
+                request.check_depth, request.minimum_depth_m, &coarse, &work) &&
             coarse.state == kCoarseCertifiedSafe)
           ++coarse_certified_count;
       }
@@ -280,6 +295,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       ++built_count;
     else if (!ok)
       ++failed;
+    if (work.yielded || work.awaiting_senc) break;
   }
 
   if (serviced > 0) PrefetchPendingSegmentSafetyTiles();
