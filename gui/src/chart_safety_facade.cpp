@@ -197,7 +197,8 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
           request.force_authoritative_fine;
       break;
     }
-    work.deferred_grids = max_milliseconds > 0 ? &request.deferred_grids : nullptr;
+    work.deferred_grids =
+        max_milliseconds > 0 ? &request.deferred_grids : nullptr;
     bool ok = open_water ||
               (same_group &&
                EnsureSegmentSafetyRouteMaskTile(
@@ -339,7 +340,8 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
         "WR_GRID_REQUEST_SERVICE pending_before=%d serviced=%d built=%d "
         "prefetched=%d coarse_certified=%d failed=%d pending_after=%d "
         "elapsed_ms=%ld main_thread=1 mask_cache_size=%zu "
-        "mask_evictions=%llu protected_evictions=%llu grid_builds=%d yielded=%d",
+        "mask_evictions=%llu protected_evictions=%llu grid_builds=%d "
+        "yielded=%d",
         pending_before, serviced, built_count, prefetched_count,
         coarse_certified_count, failed, pending_after, timer.Time(), masks,
         static_cast<unsigned long long>(evictions),

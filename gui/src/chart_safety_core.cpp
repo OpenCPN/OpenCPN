@@ -1485,8 +1485,7 @@ wxString SegmentSafetyChartIdentity() {
   // fingerprinted per tile, allowing a chart update to invalidate affected
   // waters without discarding an otherwise valid regional atlas.
   SegmentSafetyHashAdd(&hash, "semantic-grid-v9-native-open");
-  if (NativeRefinementEnabled())
-    SegmentSafetyHashAdd(&hash, "full-detail-v1");
+  if (NativeRefinementEnabled()) SegmentSafetyHashAdd(&hash, "full-detail-v1");
   SegmentSafetyHashAdd(
       &hash, wxString::Format("group=%d", SegmentSafetyCurrentGroupIndex()));
   if (g_pi_manager)

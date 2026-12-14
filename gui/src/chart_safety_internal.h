@@ -294,7 +294,7 @@ struct SegmentSafetyCoreStats {
   bool native_unavailable{false};
   bool yielded{false};
   int grid_builds{0};
-  std::set<std::string>* deferred_grids{nullptr};
+  std::set<std::string> *deferred_grids{nullptr};
   std::chrono::steady_clock::time_point deadline{
       std::chrono::steady_clock::time_point::max()};
   int chart_stack_entries{0};

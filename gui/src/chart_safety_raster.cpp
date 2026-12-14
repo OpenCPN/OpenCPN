@@ -955,8 +955,8 @@ static bool ProveNativeCorridor(const NativeTileEvidence& tile, double lat1,
     if (!covered && partial.size() >= 2) {
       PreparedGeometry joined;
       if (JoinDepthAreas(partial, &joined))
-        covered = s57chart::PreparedSafetyBoxRelation(
-                      joined, lo, hi, left, right, true) == 2;
+        covered = s57chart::PreparedSafetyBoxRelation(joined, lo, hi, left,
+                                                      right, true) == 2;
     }
     if (!covered) return false;
   }
@@ -1057,8 +1057,7 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedVector(
         area_depth || (prepared_rule.depth_area && prepared_rule.has_depth);
     if (prepared_rule.unknown_depth || sounding_unknown) {
       unknown_depth = true;
-      depth_attribute =
-          wxString::Format("%s/unresolved depth", feature_name);
+      depth_attribute = wxString::Format("%s/unresolved depth", feature_name);
     }
     if (prepared_rule.land) {
       const wxString chart_path = chart->GetFullPath();
@@ -2225,8 +2224,9 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
           native_rules = std::move(interrupted->rules);
           interrupted.reset();
         } else {
-          native_rules = CollectSafetyBoxRules(native, tile.min_lat, tile.min_lon,
-                                               kGridTileDegrees, tile.resolution);
+          native_rules =
+              CollectSafetyBoxRules(native, tile.min_lat, tile.min_lon,
+                                    kGridTileDegrees, tile.resolution);
           // Unresolved geometry needs the per-point fallback.
           for (const auto& feature : native_rules)
             if (!feature.rule || !feature.rule->obj) native = nullptr;
@@ -2391,19 +2391,19 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
       const double north = tile.min_lat + kGridTileDegrees + pad;
       const double east = tile.min_lon + kGridTileDegrees + pad;
       if (west > -180 && east < 180 &&
-          SegmentSafetyTileChartCandidates(south, west, north, east)
-                  .size() == 1) {
+          SegmentSafetyTileChartCandidates(south, west, north, east).size() ==
+              1) {
         auto evidence = std::make_shared<NativeTileEvidence>();
         evidence->chart_index = native_index;
         evidence->bounds = {west, south, east, north};
-        evidence->coverage = NativeChartCoverage(
-            ChartData->GetChartTableEntry(native_index));
+        evidence->coverage =
+            NativeChartCoverage(ChartData->GetChartTableEntry(native_index));
         const auto rules = CollectSafetyBoxRules(
             native, tile.min_lat, tile.min_lon, kGridTileDegrees, pad);
         for (const auto& rule : rules)
-          evidence->features.push_back(
-              {rule.geometry, rule.land, rule.drying, rule.depth_area,
-               rule.has_depth, rule.unknown_depth, rule.min_depth_m});
+          evidence->features.push_back({rule.geometry, rule.land, rule.drying,
+                                        rule.depth_area, rule.has_depth,
+                                        rule.unknown_depth, rule.min_depth_m});
         tile.native = std::move(evidence);
       }
     }
@@ -2423,7 +2423,8 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
   tile.unknown_count = unknown;
   tile.depth_complete = !cm93_clear_shortcut;
   // Serialized masks cannot carry the session-only corridor evidence.
-  tile.persistent_cache_allowed = !tile.native && tile.source != kSourcePluginVector;
+  tile.persistent_cache_allowed =
+      !tile.native && tile.source != kSourcePluginVector;
   if (tile.source == kSourcePluginVector) {
     tile.persistent_cache_allowed =
         !plugin_point_fallback_without_cache_permission;
@@ -3083,10 +3084,11 @@ bool SegmentSafetyRouteMaskTraversalCheck(
         stats->allow_shoreline && wxThread::IsMain() && ChartData &&
         ChartData->IsValid() && !ChartData->ChartDatabase::IsBusy() &&
         std::abs(lon2 - lon1) < 180) {
-      const auto box = SegmentSafetySegmentBBox(lat1, lon1, lat2, lon2,
-                                                safety_margin_nm);
+      const auto box =
+          SegmentSafetySegmentBBox(lat1, lon1, lat2, lon2, safety_margin_nm);
       if (SegmentSafetyTileChartCandidates(box.min_lat, box.min_lon,
-                                           box.max_lat, box.max_lon).empty()) {
+                                           box.max_lat, box.max_lon)
+              .empty()) {
         if (answered) *answered = true;
         if (chart_data_available) *chart_data_available = false;
         return false;

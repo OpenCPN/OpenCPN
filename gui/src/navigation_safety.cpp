@@ -104,7 +104,8 @@ bool CheckNavigationRoute(
       segment = {};
       segment.struct_size = sizeof(segment);
       segment.status = HostApi123::kSegmentSafetyPendingData;
-      segment.diagnostic_reason = HostApi123::kSegmentSafetyDiagnosticPendingData;
+      segment.diagnostic_reason =
+          HostApi123::kSegmentSafetyDiagnosticPendingData;
       std::strncpy(segment.message, "chart selection changed, retry the route",
                    sizeof(segment.message));
     } else if (!queried || !KnownStatus(segment.status)) {
