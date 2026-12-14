@@ -4861,6 +4861,11 @@ ListOfObjRazRules *s57chart::GetObjRuleListAtLatLon(float lat, float lon,
   return ret_ptr;
 }
 
+bool s57chart::IsSafetySencPending() {
+  return !m_RAZBuilt && g_SencThreadManager &&
+         g_SencThreadManager->IsChartInTicketlist(this);
+}
+
 bool s57chart::CollectSafetyTileRules(std::vector<ObjRazRules *> &rules) {
   rules.clear();
   if (!wxThread::IsMain() || !m_RAZBuilt) return false;

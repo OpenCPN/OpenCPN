@@ -65,6 +65,8 @@ TEST(NavigationSafety, RejectsInvalidAllowancesAndOverflow) {
 
 TEST(NavigationSafety, ShorelineFallbackCannotEstablishDepth) {
   using ocpn::chart_safety::ResolveShorelineStatus;
+  EXPECT_EQ(ResolveShorelineStatus(Api::kSegmentSafetySafe, true),
+            Api::kSegmentSafetyUnknownDepth);
   EXPECT_EQ(ResolveShorelineStatus(Api::kSegmentSafetySafe, false),
             Api::kSegmentSafetySafe);
   for (auto hit : {Api::kSegmentSafetyCrossesLand,
@@ -80,8 +82,8 @@ TEST(NavigationSafety, ShorelineFallbackCannotEstablishDepth) {
                   const Api::SegmentSafetyOptions* options,
                   Api::SegmentSafetyResult* segment) {
     EXPECT_TRUE(options->allow_gshhs_fallback);
-    segment->status =
-        ResolveShorelineStatus(Api::kSegmentSafetySafe, options->check_depth);
+    segment->used_fallback = 1;
+    segment->status = Api::kSegmentSafetySafe;
     return true;
   };
   Api::NavigationRouteSafetyResult result;

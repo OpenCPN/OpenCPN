@@ -100,6 +100,15 @@ bool CheckNavigationRoute(
       std::strncpy(segment.message, "chart query failed",
                    sizeof(segment.message));
     }
+    // A caller can supply a different query implementation (including
+    // older hosts). A shoreline alone cannot certify a depth request.
+    if (options.check_depth && segment.status == HostApi123::kSegmentSafetySafe &&
+        (segment.used_fallback ||
+         segment.source == HostApi123::kSegmentSafetySourceGshhsFallback)) {
+      segment.status = HostApi123::kSegmentSafetyUnknownDepth;
+      std::strncpy(segment.message, "shoreline fallback cannot verify depth",
+                   sizeof(segment.message));
+    }
     // NoData, unknown depth and deferred work are incomplete, never safe.
     const bool incomplete =
         segment.status == HostApi123::kSegmentSafetyNoData ||
