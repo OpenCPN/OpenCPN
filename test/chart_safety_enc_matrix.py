@@ -5,6 +5,7 @@ Usage: chart_safety_enc_matrix.py CELL.000 [probe.log ...]
 Uses Fiona/GDAL, Shapely 2.1+ and pyproj. Distances use UTM zone 10N.
 This is an independent screen for feature conflicts, not an ENC validator.
 """
+import csv
 import random
 import sys
 from collections import Counter
@@ -15,6 +16,12 @@ from pyproj import Transformer
 from shapely import STRtree, transform, union_all
 from shapely.geometry import LineString, shape
 
+# Preserve the original track-only comparison when adding diagnostics.
+audit = "--audit" in sys.argv
+if audit:
+    sys.argv.remove("--audit")
+    if len(sys.argv) != 4:
+        sys.exit("usage: --audit CELL.000 previous.log candidate.log")
 cell = Path(sys.argv[1])
 project = Transformer.from_crs(4326, 32610, always_xy=True).transform
 layers = fiona.listlayers(cell)
@@ -58,6 +65,12 @@ hazards.extend(g for layer in ["OBSTRN", "WRECKS", "UWTROC"]
 hazards.extend(pt for g, _ in features("SOUNDG") for pt in g.geoms if pt.z < 2.5)
 index = STRtree(hazards)
 failed = False
+if audit:
+    writer = csv.writer(sys.stdout)
+    writer.writerow(["cell", "leg", "lat", "from", "to", "margin_nm",
+                     "hazard_surplus_m", "coverage_surplus_m", "deep_edge_m",
+                     "previous_status", "candidate_status"])
+    previous = None
 for path in sys.argv[2:]:
     status = {}
     for row in Path(path).read_text().splitlines():
@@ -65,6 +78,9 @@ for path in sys.argv[2:]:
         if fields and fields[0] in legs:
             status[fields[0]] = int(fields[2])
     assert len(status) == len(legs)
+    if audit and previous is None:
+        previous = status
+        continue
     conflicts = []
     clear = []
     for name, result in status.items():
@@ -75,6 +91,12 @@ for path in sys.argv[2:]:
                 and distance > margin * 1852)
         if good:
             clear.append(name)
+            if audit and previous[name] != 0:
+                writer.writerow([cell.stem, name, lat, x, y, margin,
+                                 round(distance - margin * 1852, 2),
+                                 round(line.distance(coverage.boundary) - margin * 1852, 2),
+                                 round(line.distance(deep.boundary), 2),
+                                 previous[name], result])
         if result == 0 and not good:
             conflicts.append((name, round(distance, 2), coverage.covers(line),
                               deep.covers(line)))
@@ -83,7 +105,8 @@ for path in sys.argv[2:]:
     remaining = Counter(status[name] for name in clear if status[name] != 0)
     print(path, Counter(status.values()), "reference clear", len(clear),
           "disputed clear", len(conflicts), conflicts[:10],
-          "direction mismatches", flips, "remaining blocks", remaining)
+          "direction mismatches", flips, "remaining blocks", remaining,
+          file=sys.stderr if audit else sys.stdout)
     failed |= bool(conflicts or flips)
 if failed:
     sys.exit("review reported clearances or direction changes")

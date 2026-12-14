@@ -71,7 +71,7 @@ void RunEncProbe(HostApi123& api, const char* path) {
     Api::SegmentSafetyRequestServiceResult s{};
     s.struct_size = sizeof(s);
     auto start = Clock::now();
-    const int budget = std::getenv("CHART_SAFETY_SHORT_BUDGET") ? 10 : 250;
+    const int budget = std::getenv("CHART_SAFETY_SHORT_BUDGET") ? 1 : 50;
     api.ServicePendingSegmentSafetyRequests(100, budget, &s);
     log << "service " << s.pending_after << " " << elapsed(start) << std::endl;
   }
@@ -110,9 +110,13 @@ void RunEncProbe(HostApi123& api, const char* path) {
   // the same warm leg and keep the obstructed leg blocked.
   std::atomic<int> failures{0};
   std::vector<std::thread> readers;
+  const auto begin = Clock::now();
+  const bool stress = std::getenv("CHART_SAFETY_STRESS") != nullptr;
+  std::atomic<long> checks{0};
   for (int i = 0; i < 8; ++i) {
     readers.emplace_back([&] {
-      for (int j = 0; j < 25; ++j) {
+      long j = 0;
+      while (stress ? elapsed(begin) < 60000 : j < 25) {
         Api::NavigationRouteSafetyResult check{};
         double lat = (j % 2) ? 37.8083455 : 37.8095455;
         if (!api.CheckNavigationRoute(
@@ -120,24 +124,51 @@ void RunEncProbe(HostApi123& api, const char* path) {
                 &check) ||
             !check.complete || check.safe != (j % 2 == 0))
           ++failures;
+        ++j;
       }
+      checks += j;
     });
   }
   for (auto& reader : readers) reader.join();
+  log << "readers " << checks.load() << " " << elapsed(begin) << std::endl;
   log << "worker_failures " << failures.load() << std::endl;
-  for (bool depth : {true, false}) {
-    Api::NavigationSafetyProfile profile{};
-    profile.check_depth = depth;
-    profile.minimum_charted_depth_m = 2.5;
-    profile.allow_gshhs_fallback = true;
-    Api::NavigationRouteSafetyResult result{};
-    api.CheckNavigationRoute(profile, {{37.83, -122.41}, {37.83, -122.39}},
-                             &result);
-    if (!result.segments.empty())
-      log << "fallback " << depth << " " << result.segments[0].status << " "
-          << result.segments[0].used_fallback << " " << result.complete << " "
-          << result.safe << std::endl;
-  }
+  auto fallback = [&](const char* label, double lat, double from, double to,
+                      bool allow) {
+    for (bool depth : {true, false}) {
+      Api::NavigationSafetyProfile profile{};
+      profile.check_depth = depth;
+      profile.minimum_charted_depth_m = 2.5;
+      profile.allow_gshhs_fallback = allow;
+      Api::NavigationRouteSafetyResult result{};
+      api.CheckNavigationRoute(profile, {{lat, from}, {lat, to}}, &result);
+      if (!result.segments.empty())
+        log << label << " " << depth << " " << result.segments[0].status << " "
+            << result.segments[0].used_fallback << " " << result.complete << " "
+            << result.safe << std::endl;
+    }
+  };
+  fallback("fallback", 37.83, -122.41, -122.39, true);
+  fallback("disabled", 37.83, -125, -124.98, false);
+  fallback("ocean", 37.83, -125, -124.98, true);
+  fallback("coast", 36.5, -123, -121.5, true);
+  fallback("reverse_coast", 36.5, -121.5, -123, true);
+  log << "crossings "
+      << PlugIn_GSHHS_CrossesLand(36.5, -123, 36.5, -121.5) << " "
+      << PlugIn_GSHHS_CrossesLand(36.5, -121.5, 36.5, -123) << " "
+      << PlugIn_GSHHS_CrossesLand(36, -122, 37.4, -122) << " "
+      << PlugIn_GSHHS_CrossesLand(37.4, -122, 36, -122) << " "
+      << PlugIn_GSHHS_CrossesLand(36.5, -125, 36.5, -124.9) << std::endl;
+  Api::ChartSafetyProviderCallbacks callbacks{};
+  callbacks.struct_size = sizeof(callbacks);
+  callbacks.query = +[](void*, PlugInChartBase*,
+                        const Api::ChartSafetyProviderRequest*,
+                        Api::ChartSafetyProviderResult*) {
+    return Api::kChartSafetyProviderUnsupported;
+  };
+  log << "provider "
+      << api.RegisterChartSafetyProvider("ChartSafetyProbe", &callbacks) << " "
+      << api.RegisterChartSafetyProvider("NoSuchPlugin", &callbacks) << " "
+      << api.RegisterChartSafetyProvider("ChartSafetyProbe", nullptr) << std::endl;
   log << "done" << std::endl;
   // Synchronous Close can unload this test plugin inside its own timer.
   if (auto* window = wxTheApp->GetTopWindow())

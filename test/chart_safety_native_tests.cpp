@@ -852,3 +852,55 @@ TEST(ChartSafetyNative, RefinementKeepsLandAndClearanceInBothDirections) {
   }
 }
 }  // namespace
+
+TEST(ChartSafetyNative, DepthBandJoinRequiresMatchingEdgesAndProjection) {
+  auto square = [](double x) {
+    PreparedGeometry g;
+    g.kind = PreparedGeometry::kArea;
+    g.valid = true;
+    g.geographic = {x, 0, x + 1, 1};
+    g.triangles = {{{{x, 0}, {x + 1, 0}, {x, 1}}},
+                   {{{x, 1}, {x + 1, 0}, {x + 1, 1}}}};
+    g.triangle_boxes.assign(2, g.geographic);
+    BuildTriangleBoundary(&g);
+    return g;
+  };
+  const auto left = square(0);
+  auto right = square(1);
+  const CellBox crossing{.9, .4, 1.1, .6};
+  EXPECT_FALSE(TessellationContainsCell(left, crossing));
+  EXPECT_FALSE(TessellationContainsCell(right, crossing));
+  PreparedGeometry joined;
+  ASSERT_TRUE(JoinDepthAreas({&left, &right}, &joined));
+  EXPECT_TRUE(TessellationContainsCell(joined, crossing));
+  right = square(1.0000001);
+  PreparedGeometry gap;
+  ASSERT_TRUE(JoinDepthAreas({&left, &right}, &gap));
+  EXPECT_FALSE(TessellationContainsCell(gap, crossing));
+  right.ref_lat = 1;
+  PreparedGeometry mixed;
+  EXPECT_FALSE(JoinDepthAreas({&left, &right}, &mixed));
+}
+
+TEST(ChartSafetyNative, ProviderHonoursActiveCellsAndDepthAcrossWords) {
+  SegmentSafetyPluginBatchGroup group(66);
+  group.active[0] = group.active[65] = 1;
+  const uint64_t hits[] = {3, 3};
+  ChartSafetyFeature feature{};
+  feature.flags = HostApi123::kChartSafetyFeatureHasDepth |
+                  HostApi123::kChartSafetyFeatureDrying;
+  feature.minimum_depth_m = 2;
+  feature.struct_size = sizeof(feature) - 1;
+  SegmentSafetyPluginBatchVisit(&group, &feature, hits, 2);
+  EXPECT_FALSE(group.has_depth[0]);
+  feature.struct_size = sizeof(feature);
+  SegmentSafetyPluginBatchVisit(&group, &feature, hits, 2);
+  feature.minimum_depth_m = 20;
+  SegmentSafetyPluginBatchVisit(&group, &feature, hits, 2);
+  for (int index : {0, 65}) {
+    EXPECT_TRUE(group.drying[index]);
+    EXPECT_FLOAT_EQ(group.min_depth_m[index], 2);
+  }
+  EXPECT_FALSE(group.has_depth[1]);
+  EXPECT_FALSE(group.drying[64]);
+}

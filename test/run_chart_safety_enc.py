@@ -17,6 +17,7 @@ parser.add_argument("--batch", type=Path)
 parser.add_argument("--refine", action="store_true")
 parser.add_argument("--worker-first", action="store_true")
 parser.add_argument("--short-budget", action="store_true")
+parser.add_argument("--stress", action="store_true", help="run eight readers for 60 s")
 parser.add_argument("--xvfb", default="Xvfb")
 args = parser.parse_args()
 build, cell, root = (p.resolve() for p in (args.build, args.cell, args.output))
@@ -39,7 +40,7 @@ version = dict(re.findall(r'#define VERSION_(FULL|DATE) "([^"]+)"', config))
 )
 env = os.environ.copy()
 for key in ("WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "CHART_SAFETY_ENC_BATCH",
-            "CHART_SAFETY_SHORT_BUDGET", "CHART_SAFETY_WORKER_FIRST"):
+            "CHART_SAFETY_SHORT_BUDGET", "CHART_SAFETY_WORKER_FIRST", "CHART_SAFETY_STRESS"):
     env.pop(key, None)
 log = root / "results.log"
 env.update(HOME=str(root), XDG_CONFIG_HOME=str(root / "config"),
@@ -52,6 +53,8 @@ if args.batch:
     env["CHART_SAFETY_ENC_BATCH"] = str(args.batch.resolve(strict=True))
 if args.worker_first:
     env["CHART_SAFETY_WORKER_FIRST"] = "1"
+if args.stress:
+    env["CHART_SAFETY_STRESS"] = "1"
 if args.short_budget:
     env["CHART_SAFETY_SHORT_BUDGET"] = "1"
 with (root / "process.log").open("w") as output:
@@ -80,7 +83,7 @@ else:
     answers = {}
     for line in lines:
         cols = line.split()
-        if len(cols) == 6 and cols[0] not in ("#", "fallback"):
+        if len(cols) == 6 and not cols[0].startswith("#") and cols[0] != "crossings":
             answers[(cols[0], float(cols[1]))] = int(cols[2])
     assert lines[0].startswith("deep 0 9 "), "first request should be pending"
     for name, status in {"deep": 0, "worker": 0, "island": 7, "land": 1,
@@ -95,6 +98,19 @@ else:
         assert answers["margin", margin] == expected, margin
     assert "route 3 1 0" in lines
     assert "worker_failures 0" in lines
+    assert "provider 1 0 1" in lines
+    assert "crossings 1 1 1 1 0" in lines
+    for depth in (0, 1):
+        assert f"disabled {depth} 4 0 0 0" in lines
+        assert f"fallback {depth} 4 0 0 0" in lines
+        for name in ("coast", "reverse_coast"):
+            assert f"{name} {depth} 1 1 1 0" in lines
+    assert "ocean 1 8 1 0 0" in lines
+    assert "ocean 0 0 1 1 1" in lines
+    readers = next(row.split() for row in lines if row.startswith("readers "))
+    assert int(readers[1]) >= 200
+    if args.stress:
+        assert float(readers[2]) >= 60000
     assert any(line.startswith("# island ") and "land" in line and "shallow" in line
                for line in lines)
 print(log)
