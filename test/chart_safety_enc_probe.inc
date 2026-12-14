@@ -75,6 +75,28 @@ void RunEncProbe(HostApi123& api, const char* path) {
     api.ServicePendingSegmentSafetyRequests(100, budget, &s);
     log << "service " << s.pending_after << " " << elapsed(start) << std::endl;
   }
+  // Search uses the non-forced API, unlike final route validation. A
+  // positive margin needs several grids and exercises resumable service.
+  Api::SegmentSafetyOptions search{};
+  search.struct_size = sizeof(search);
+  search.check_land = search.check_depth = 1;
+  search.minimum_depth_m = 2.5;
+  search.safety_margin_nm = .4;
+  for (int i = 0; i < 200; ++i) {
+    Api::SegmentSafetyResult result{};
+    result.struct_size = sizeof(result);
+    std::thread([&] {
+      api.CheckSegmentSafety(37.85, -122.465, 37.85, -122.445, &search, &result);
+    }).join();
+    log << "search " << result.status << std::endl;
+    if (result.status != Api::kSegmentSafetyPendingData) break;
+    Api::SegmentSafetyRequestServiceResult service{};
+    service.struct_size = sizeof(service);
+    api.ServicePendingSegmentSafetyRequests(
+        16, std::getenv("CHART_SAFETY_SHORT_BUDGET") ? 1 : 50, &service);
+    log << "demand " << service.requests_serviced << " " << service.masks_built
+        << " " << service.requests_failed << std::endl;
+  }
   for (double margin : {0., .1, .15, .2, .25, .4})
     leg("margin", 37.815, -122.45, -122.43, margin);
   leg("island", 37.8267, -122.43, -122.416);

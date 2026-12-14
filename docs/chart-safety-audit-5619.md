@@ -38,9 +38,9 @@ This tests shoreline intersection. It provides no sounding or general point-in-l
 
 ## GUI scheduling recommendation
 
-Keep the cooperative budget in core. HostApi123 and the compatibility entry point both delegate to ServicePendingRequests. Core checks elapsed time between requests and limits neighbour prefetch. Those checks cannot interrupt one synchronous tile. The local Weather Routing checkout (routing-1507) in ChartSafetyHost.cpp selects 16 requests / 50 ms when the host protects masks, as this host does, and 1 request / 1 ms for older hosts. WeatherRouting.cpp also has 250 ms retry paths. The 1 ms test is a stress case.
+Keep the cooperative budget in core. HostApi123 and the compatibility entry point both delegate to ServicePendingRequests. With a positive time budget, core reserves the turn for requested masks. It skips speculative neighbour masks, checks elapsed time between requests and yields before starting another cold grid after the deadline. Each grid key can be deferred once per request so eviction cannot repeatedly stall the same step. Completed grids remain reusable. An incomplete mask stays unpublished. Unlimited calls and explicit prewarming remain available. A synchronous chart open or provider query can still overrun the target. The local Weather Routing checkout (routing-1507) in ChartSafetyHost.cpp selects 16 requests / 50 ms when the host protects masks, as this host does, and 1 request / 1 ms for older hosts. WeatherRouting.cpp also has 250 ms retry paths. The 1 ms test is a stress case.
 
-The candidate reuses one interrupted native tile's detached geometry on the GUI thread, rechecks selection and readiness, and builds experimental evidence after row completion. No chart or rule pointers survive the yield. These measurements are individual runs on this machine.
+The candidate reuses one interrupted native tile's detached geometry on the GUI thread, rechecks selection and readiness, and builds experimental evidence after row completion. No chart or rule pointers survive the yield. The measurements below predate the demand-only scheduling change.
 
 | Requested budget | Mode | Calls to drain | Median ms | Maximum ms |
 | --- | --- | ---: | ---: | ---: |
@@ -51,6 +51,12 @@ The candidate reuses one interrupted native tile's detached geometry on the GUI 
 | 50 ms | Current default | 2 | 33.66 | 52.84 |
 
 A hard deadline would require splitting chart opening, provider calls and geometry preparation into resumable operations. Direct GUI queries also run outside the pending service. Keep the current API and document the limit as a target. Measure real routing UI latency before changing caller budgets.
+
+## Same-leg and search regressions
+
+A populated chart database can still have a missing or unfinished SENC. Preserve the priority of an ENC which fails to open in a mixed stack. Report the failure without caching a provisional point or falling through to a less detailed chart. Keep explicit unknown-danger evidence from a ready source so cooperative row retries make progress. The semantic grid identity changes to invalidate prior derived data.
+
+The fresh-profile probe checks every reply for one identical deep-water leg. Only incomplete, unsafe PendingData replies may precede the first completed clear reply. Every subsequent reply for this fixture must remain clear. The worker search also checks a 0.4 NM margin with forced validation off. It must retain the margin rejection and a timed service call must never build more masks than it services. The 1 ms case exercises resumption without a wall-clock assertion.
 
 ## Validation scope
 

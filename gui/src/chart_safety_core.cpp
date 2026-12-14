@@ -1484,7 +1484,7 @@ wxString SegmentSafetyChartIdentity() {
   // Keep only global semantic inputs here.  Individual chart metadata is
   // fingerprinted per tile, allowing a chart update to invalidate affected
   // waters without discarding an otherwise valid regional atlas.
-  SegmentSafetyHashAdd(&hash, "semantic-grid-v8-native-senc");
+  SegmentSafetyHashAdd(&hash, "semantic-grid-v9-native-open");
   if (NativeRefinementEnabled())
     SegmentSafetyHashAdd(&hash, "full-detail-v1");
   SegmentSafetyHashAdd(
@@ -2479,6 +2479,9 @@ CachedSegmentSafetyResult MakeCachedSegmentSafetyResult(
 
 void StoreSegmentSafetyPointCache(
     const std::string& key, const CachedPointSafetyClassification& value) {
+  // A ready chart can explicitly mark unsurveyed or unknown danger.
+  // Keep that evidence for row retries, never cache an absent source.
+  if (value.point_class == kPointNoData && value.source == kSourceNone) return;
   wxMutexLocker lock(s_segment_safety_cache_mutex);
   if (s_segment_safety_point_cache.size() >= kMaxPointCacheEntries) {
     s_segment_safety_point_cache.clear();
@@ -2882,12 +2885,22 @@ bool EnsureSegmentSafetyGridTile(long lat_tile, long lon_tile,
   if (stats &&
       (stats->yielded || stats->awaiting_senc || stats->native_unavailable))
     return false;
+  // A margin can require multiple cold grids. Keep completed grids and
+  // resume the request on the next turn. Defer each key at most once per
+  // request so eviction of an earlier grid cannot cause a retry loop.
+  if (stats && stats->deferred_grids && stats->grid_builds > 0 &&
+      std::chrono::steady_clock::now() >= stats->deadline &&
+      stats->deferred_grids->insert(key).second) {
+    stats->yielded = true;
+    return false;
+  }
   CachedPointSafetyGridTile tile = BuildSegmentSafetyGridTile(
       lat_tile * kGridTileDegrees, lon_tile * kGridTileDegrees, lat_tile,
       lon_tile, stats, require_depth);
   // A pending SENC is transient. Never send a partial tile to any cache.
   if (!tile.built) return false;
   StoreSegmentSafetyGridTile(key, tile);
+  if (stats) ++stats->grid_builds;
   if (built) *built = true;
   return LookupSegmentSafetyGridTile(key, NULL);
 }

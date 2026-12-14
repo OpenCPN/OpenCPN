@@ -85,7 +85,22 @@ else:
         cols = line.split()
         if len(cols) == 6 and not cols[0].startswith("#") and cols[0] != "crossings":
             answers[(cols[0], float(cols[1]))] = int(cols[2])
-    assert lines[0].startswith("deep 0 9 "), "first request should be pending"
+    # Follow every reply for the identical leg in one process. Checking
+    # only the last one can hide an intervening stale NoData or false clear.
+    deep = [row.split() for row in lines if row.startswith("deep ")]
+    states = [(row[2], row[4], row[5]) for row in deep]
+    pending, ready = ("9", "0", "0"), ("0", "1", "1")
+    assert states and states[0] == pending and states[-1] == ready, states
+    first_ready = states.index(ready)
+    assert all(state == pending for state in states[:first_ready]), states
+    assert all(state == ready for state in states[first_ready:]), states
+    search = [int(row.split()[1]) for row in lines if row.startswith("search ")]
+    assert len(search) >= 2 and search[-1] == 2, search
+    assert all(status == 9 for status in search[:-1]), search
+    demand = [row.split()[1:] for row in lines if row.startswith("demand ")]
+    assert len(demand) == len(search) - 1
+    for serviced, built, failed in demand:
+        assert int(built) <= int(serviced) and int(failed) == 0, demand
     for name, status in {"deep": 0, "worker": 0, "island": 7, "land": 1,
                          "shallow": 7, "shoal_draft": 0, "obstruction": 7,
                          "north": 0, "outside": 4, "worker_obstruction": 7,

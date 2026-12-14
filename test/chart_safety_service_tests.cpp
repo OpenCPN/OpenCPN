@@ -104,18 +104,15 @@ TEST(ChartSafetyService, RegionalProofRequiresEveryChild) {
       RouteMaskRegionIsClear(265, -80, 5, [](long, long) { return true; }));
 }
 
-TEST(ChartSafetyService, PermitsPrefetchBeforePositiveBudgetExpires) {
-  EXPECT_TRUE(MayPrefetchNeighbour(49, 50));
-}
-
-TEST(ChartSafetyService, StopsPrefetchAtAndAfterBudget) {
-  EXPECT_FALSE(MayPrefetchNeighbour(50, 50));
-  EXPECT_FALSE(MayPrefetchNeighbour(5000, 50));
+TEST(ChartSafetyService, TimedCallsReserveTheWholeTurnForDemand) {
+  EXPECT_FALSE(MayPrefetchNeighbour(1));
+  EXPECT_FALSE(MayPrefetchNeighbour(50));
+  EXPECT_FALSE(MayPrefetchNeighbour(5000));
 }
 
 TEST(ChartSafetyService, NonPositiveBudgetIsUnlimited) {
-  EXPECT_TRUE(MayPrefetchNeighbour(5000, 0));
-  EXPECT_TRUE(MayPrefetchNeighbour(5000, -1));
+  EXPECT_TRUE(MayPrefetchNeighbour(0));
+  EXPECT_TRUE(MayPrefetchNeighbour(-1));
 }
 
 TEST(ChartSafetyService, AdaptiveLookaheadFillsAlignedCoarseBlock) {
@@ -308,8 +305,9 @@ TEST(ChartSafetyService, PinnedEvictionIndexMatchesOriginalThroughKeyChanges) {
             actual.erase(chosen);
             expected.erase(victim);
           }
-        if (!expected.count(key) && expected.size() >= 17)
+        if (!expected.count(key) && expected.size() >= 17) {
           ASSERT_EQ(index.First(actual, pins), actual.end());
+        }
         actual[key] = expected[key] = {step, step ^ 127};
         index.Stored(key, pins);
     }

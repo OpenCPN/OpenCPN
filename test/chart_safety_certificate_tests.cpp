@@ -644,3 +644,20 @@ TEST(ChartSafetyKeys, TransientResultsAreNeverReplayed) {
     EXPECT_FALSE(LookupSegmentSafetySegmentCache("unavailable", &value));
   }
 }
+
+TEST(ChartSafetyKeys, MissingPointCanBeRetriedWithoutClearingCaches) {
+  const std::string key = "retry-native-point";
+  CachedPointSafetyClassification point{};
+  StoreSegmentSafetyPointCache(key, point);
+  EXPECT_FALSE(LookupSegmentSafetyPointCache(key, &point));
+  point.source = kSourceVectorChart;
+  StoreSegmentSafetyPointCache(key, point);
+  ASSERT_TRUE(LookupSegmentSafetyPointCache(key, &point));
+  EXPECT_EQ(point.point_class, kPointNoData);
+  point.point_class = kPointLand;
+  StoreSegmentSafetyPointCache(key, point);
+  CachedPointSafetyClassification ready{};
+  ASSERT_TRUE(LookupSegmentSafetyPointCache(key, &ready));
+  EXPECT_EQ(ready.point_class, kPointLand);
+  s_segment_safety_point_cache.erase(key);
+}

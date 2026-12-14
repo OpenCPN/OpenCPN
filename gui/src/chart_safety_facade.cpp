@@ -197,12 +197,14 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
           request.force_authoritative_fine;
       break;
     }
+    work.deferred_grids = max_milliseconds > 0 ? &request.deferred_grids : nullptr;
     bool ok = open_water ||
               (same_group &&
                EnsureSegmentSafetyRouteMaskTile(
                    request.lat_tile, request.lon_tile, request.safety_margin_nm,
                    request.check_depth, request.minimum_depth_m, &work, &built,
                    request.force_authoritative_fine, true));
+    work.deferred_grids = nullptr;
     if (!ok && (work.yielded || work.awaiting_senc)) {
       // Completed point classifications can be reused on the next GUI turn.
       // Never publish an unfinished mask or spin waiting for a SENC event.
@@ -212,6 +214,8 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
                           .emplace(request.key, request)
                           .first->second;
       pending.force_authoritative_fine |= request.force_authoritative_fine;
+      pending.deferred_grids.insert(request.deferred_grids.begin(),
+                                    request.deferred_grids.end());
       break;
     }
     // A worker stops at the first absent mask and can otherwise incur one GUI
@@ -224,10 +228,11 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
     // force-fine validation demand-only to avoid speculative validation work.
     CachedSegmentSafetyRouteMaskTile centre_mask;
     const bool useful_to_prefetch_neighbours =
-        ok && !open_water &&
+        MayPrefetchNeighbour(max_milliseconds) && ok && !open_water &&
+        !request.force_authoritative_fine &&
         LookupSegmentSafetyRouteMaskTile(request.key, &centre_mask) &&
         centre_mask.clear_count > 0;
-    if (useful_to_prefetch_neighbours && !request.force_authoritative_fine) {
+    if (useful_to_prefetch_neighbours) {
       std::vector<std::pair<long, long>> lookahead =
           ocpn::chart_safety::PlanAdaptiveLookaheadTiles(
               request.lat_tile, request.lon_tile, request.check_depth,
@@ -246,10 +251,6 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       for (std::vector<std::pair<long, long>>::const_iterator tile =
                lookahead.begin();
            tile != lookahead.end(); ++tile) {
-        if (!ocpn::chart_safety::MayPrefetchNeighbour(timer.Time(),
-                                                      max_milliseconds)) {
-          break;
-        }
         {
           wxMutexLocker lock(s_segment_safety_cache_mutex);
           if (s_segment_safety_route_mask_cache.size() >= kMaxGridTiles) break;
@@ -278,8 +279,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       // sampling. EnsureSegmentSafetyCoarseRouteMaskCell refuses incomplete,
       // mixed, no-chart and depth-unproven evidence; no chart classification
       // is weakened or inferred here.
-      if (adaptive_coarse_lookahead && !work.yielded && !work.awaiting_senc &&
-          MayPrefetchNeighbour(timer.Time(), max_milliseconds)) {
+      if (adaptive_coarse_lookahead && !work.yielded && !work.awaiting_senc) {
         const long coarse_lat =
             (long)floor((double)request.lat_tile / kCoarseRouteMaskFactor);
         const long coarse_lon =
@@ -305,7 +305,9 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
     if (work.yielded || work.awaiting_senc) break;
   }
 
-  if (serviced > 0) PrefetchPendingSegmentSafetyTiles();
+  if (serviced > 0 &&
+      (max_milliseconds <= 0 || timer.Time() < max_milliseconds))
+    PrefetchPendingSegmentSafetyTiles();
 
   int pending_after = GetPendingRequestCount();
   // A registered plugin cache checkpoints these tiles incrementally. Keep
@@ -337,11 +339,12 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
         "WR_GRID_REQUEST_SERVICE pending_before=%d serviced=%d built=%d "
         "prefetched=%d coarse_certified=%d failed=%d pending_after=%d "
         "elapsed_ms=%ld main_thread=1 mask_cache_size=%zu "
-        "mask_evictions=%llu protected_evictions=%llu",
+        "mask_evictions=%llu protected_evictions=%llu grid_builds=%d yielded=%d",
         pending_before, serviced, built_count, prefetched_count,
         coarse_certified_count, failed, pending_after, timer.Time(), masks,
         static_cast<unsigned long long>(evictions),
-        static_cast<unsigned long long>(protected_evictions));
+        static_cast<unsigned long long>(protected_evictions), work.grid_builds,
+        static_cast<int>(work.yielded));
   }
   return failed == 0;
 }

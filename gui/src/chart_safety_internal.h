@@ -234,6 +234,7 @@ struct SegmentSafetyRouteMaskRequest {
   bool check_depth{false};
   double minimum_depth_m{0.0};
   bool force_authoritative_fine{false};
+  std::set<std::string> deferred_grids;
 };
 
 enum SegmentSafetyCoarseRouteMaskState {
@@ -292,6 +293,8 @@ struct SegmentSafetyCoreStats {
   bool awaiting_senc{false};
   bool native_unavailable{false};
   bool yielded{false};
+  int grid_builds{0};
+  std::set<std::string>* deferred_grids{nullptr};
   std::chrono::steady_clock::time_point deadline{
       std::chrono::steady_clock::time_point::max()};
   int chart_stack_entries{0};

@@ -188,7 +188,7 @@ std::vector<SegmentSafetyChartCandidate> SegmentSafetyTileChartCandidates(
 
   const int group_index = SegmentSafetyCurrentGroupIndex();
   const int entries = ChartData->GetChartTableEntries();
-  candidates.reserve(entries);
+  candidates.reserve(8);
   for (int db_index = 0; db_index < entries; ++db_index) {
     ChartTableEntry& entry = ChartData->GetChartTableEntry(db_index);
     const ChartTypeEnum type = static_cast<ChartTypeEnum>(entry.GetChartType());
@@ -198,16 +198,18 @@ std::vector<SegmentSafetyChartCandidate> SegmentSafetyTileChartCandidates(
         type == CHART_TYPE_PLUGIN && family == CHART_FAMILY_VECTOR;
     const bool cm93 = type == CHART_TYPE_CM93 || type == CHART_TYPE_CM93COMP;
     if (!plugin_vector && !cm93 && family != CHART_FAMILY_VECTOR) continue;
-    if (ChartData->IsChartDirectoryExcluded(entry.GetFullPath())) continue;
-    if (!ChartData->IsChartInGroup(db_index, group_index)) continue;
-    if (type == CHART_TYPE_PLUGIN && !ChartData->IsChartAvailable(db_index))
-      continue;
+    // Reject distant cells before path, group and plugin availability
+    // checks. Dependency validation also visits this loop on cache hits.
     if (entry.GetLatMax() < discovery.min_lat ||
         entry.GetLatMin() > discovery.max_lat)
       continue;
     if (!SegmentSafetyLongitudeRangesOverlap(
             entry.GetLonMin(), entry.GetLonMax(), discovery.min_lon,
             discovery.max_lon))
+      continue;
+    if (ChartData->IsChartDirectoryExcluded(entry.GetFullPath())) continue;
+    if (!ChartData->IsChartInGroup(db_index, group_index)) continue;
+    if (type == CHART_TYPE_PLUGIN && !ChartData->IsChartAvailable(db_index))
       continue;
 
     SegmentSafetyChartCandidate candidate;
@@ -269,7 +271,23 @@ std::vector<SegmentSafetyChartCandidate> SegmentSafetySortedChartCandidates(
         ChartData ? ChartData->OpenChartFromDB(*it, FULL_INIT) : NULL;
     s57chart* s57 = dynamic_cast<s57chart*>(chart);
     const bool plugin_vector = IsSupportedSegmentSafetyPluginChart(chart);
-    if (!s57 && !plugin_vector) continue;
+    // Keep an unavailable ENC in the priority order. Dropping it here
+    // could turn an open failure into a cacheable coverage gap.
+    if (!s57 && !plugin_vector) {
+      if (!ChartData || *it < 0 || *it >= ChartData->GetChartTableEntries())
+        continue;
+      const auto& entry = ChartData->GetChartTableEntry(*it);
+      if (entry.GetChartType() != CHART_TYPE_S57) continue;
+      SegmentSafetyChartCandidate unavailable;
+      unavailable.db_index = *it;
+      unavailable.provider_priority = 0;
+      unavailable.native_scale = entry.GetScale();
+      unavailable.path = entry.GetFullPath();
+      unavailable.edition_date = entry.GetChartEditionDate();
+      unavailable.file_time = entry.GetFileTime();
+      candidates.push_back(unavailable);
+      continue;
+    }
     const bool cm93 = IsCm93Chart(chart);
     if (cm93) {
       cm93compchart* cm93_chart = dynamic_cast<cm93compchart*>(chart);
@@ -544,6 +562,10 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
     s57chart* s57 = dynamic_cast<s57chart*>(chart);
     ChartPlugInWrapper* plugin_wrapper =
         dynamic_cast<ChartPlugInWrapper*>(chart);
+    if (!s57 && !it->plugin_vector && !it->cm93) {
+      if (stats) stats->native_unavailable = true;
+      return kPointNoData;
+    }
     if (!s57 && !(it->plugin_vector && plugin_wrapper)) continue;
     chart_checked = true;
     if (it->plugin_vector && plugin_wrapper) {
@@ -745,6 +767,10 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
                                 depth_attribute.mb_str());
       }
     }
+    // Do not memoize a provisional result before the next chart has
+    // supplied depth or reported its readiness.
+    if (point_class == kPointWater && !has_depth && !unknown_danger_depth)
+      continue;
     StoreSegmentSafetyPointCache(
         point_cache_key,
         MakeSegmentSafetyPointCacheEntry(
@@ -753,8 +779,6 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
             depth_object.mb_str(),
             depth_attribute.empty() ? nullptr
                                     : depth_attribute.mb_str().data()));
-    if (point_class == kPointWater && !has_depth && !unknown_danger_depth)
-      continue;
     return point_class;
   }
 
