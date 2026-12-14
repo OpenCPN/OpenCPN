@@ -3,8 +3,19 @@
 #define GUI_CHART_SAFETY_CONTEXT_H_
 
 #include <atomic>
+#include <cstdlib>
 
 namespace ocpn::chart_safety {
+// Fix this choice for the life of the process. The SENC, grid namespace
+// and refinement pass must always agree on which geometry they use.
+inline bool NativeRefinementEnabled() {
+  static const bool enabled = [] {
+    const char* value = std::getenv("OCPN_CHART_SAFETY_NATIVE_REFINEMENT");
+    return value && value[0] == '1' && !value[1];
+  }();
+  return enabled;
+}
+
 // Workers cannot read the focused wx canvas or inspect a rebuilding chart DB.
 // A GUI refresh publishes a group only after its caches have been reconciled.
 // A worker spanning a change must discard its answer even if the group number

@@ -86,6 +86,7 @@
 #include "chart_safety_depth.h"
 #include "chart_safety_geometry.h"
 #include "chart_safety_api.h"
+#include "chart_safety_context.h"
 #include "chart_safety_service.h"
 #include "chart_safety_internal.h"
 #include "gui_lib.h"
@@ -782,6 +783,7 @@ struct Cm93SafetyTileRule {
   std::shared_ptr<const ocpn::chart_safety::PreparedGeometry> geometry;
   bool soundings_known = false;
   double soundings_min_depth = 0;
+  std::string detached_name;
 };
 
 static SegmentSafetySnapshotChart NativeChartCoverage(
@@ -809,9 +811,41 @@ struct NativeTileEvidence {
     double depth;
   };
   CellBox bounds;
+  int chart_index = -1;
   SegmentSafetySnapshotChart coverage;
   std::vector<Feature> features;
 };
+
+// A contour between two adequate depth bands is not a coverage gap.
+// Cancel only identical, oppositely directed edges in the same projection.
+// Unpaired edges (including holes and sub-metre gaps) remain boundaries.
+static bool JoinDepthAreas(const std::vector<const PreparedGeometry*>& areas,
+                           PreparedGeometry* joined) {
+  if (areas.empty()) return false;
+  joined->kind = PreparedGeometry::kArea;
+  joined->ref_lat = areas.front()->ref_lat;
+  joined->ref_lon = areas.front()->ref_lon;
+  joined->geographic = areas.front()->geographic;
+  auto& bounds = joined->geographic;
+  for (const auto* g : areas) {
+    if (!g->valid || g->kind != PreparedGeometry::kArea ||
+        g->ref_lat != joined->ref_lat || g->ref_lon != joined->ref_lon ||
+        g->triangles.size() != g->triangle_boxes.size())
+      return false;
+    bounds.min_x = std::min(bounds.min_x, g->geographic.min_x);
+    bounds.max_x = std::max(bounds.max_x, g->geographic.max_x);
+    bounds.min_y = std::min(bounds.min_y, g->geographic.min_y);
+    bounds.max_y = std::max(bounds.max_y, g->geographic.max_y);
+    joined->triangles.insert(joined->triangles.end(), g->triangles.begin(),
+                             g->triangles.end());
+    joined->triangle_boxes.insert(joined->triangle_boxes.end(),
+                                  g->triangle_boxes.begin(),
+                                  g->triangle_boxes.end());
+  }
+  BuildTriangleBoundary(joined);
+  joined->valid = joined->boundary_valid;
+  return joined->valid;
+}
 
 // This optional second pass can only clear a conservative rejection when
 // ENC coverage encloses the corridor, charted depth covers the track,
@@ -853,15 +887,20 @@ static bool ProveNativeCorridor(const NativeTileEvidence& tile, double lat1,
     const double lo = std::min(y0, y1), hi = std::max(y0, y1);
     const double left = std::min(x0, x1), right = std::max(x0, x1);
     bool covered = false;
+    std::vector<const PreparedGeometry*> partial;
     for (const auto& f : tile.features) {
       if (!f.geometry) return false;
       const auto& geometry = *f.geometry;
       const bool adequate = f.known && !f.unknown && std::isfinite(f.depth) &&
                             f.depth >= required;
       if (adequate && !f.land && !f.drying && !geometry.soundings) {
-        if (f.depth_area && !covered)
-          covered = s57chart::PreparedSafetyBoxRelation(geometry, lo, hi, left,
-                                                        right, true) == 2;
+        if (f.depth_area && !covered) {
+          const int relation = s57chart::PreparedSafetyBoxRelation(
+              geometry, lo, hi, left, right, true);
+          if (relation == 2) covered = true;
+          if (relation == 1 && geometry.kind == PreparedGeometry::kArea)
+            partial.push_back(&geometry);
+        }
         continue;
       }
       auto touches = [&](double bottom, double top, double west, double east) {
@@ -888,6 +927,12 @@ static bool ProveNativeCorridor(const NativeTileEvidence& tile, double lat1,
         if (touches(lo + dy * u, hi + dy * v, left - width, right + width))
           return false;
       }
+    }
+    if (!covered && partial.size() >= 2) {
+      PreparedGeometry joined;
+      if (JoinDepthAreas(partial, &joined))
+        covered = s57chart::PreparedSafetyBoxRelation(
+                      joined, lo, hi, left, right, true) == 2;
     }
     if (!covered) return false;
   }
@@ -961,7 +1006,10 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedVector(
   wxString depth_object;
   for (const auto& prepared_rule : tile_rules) {
     ObjRazRules* rule = prepared_rule.rule;
-    if (!rule || !rule->obj) return kPointNoData;
+    const char* feature_name = rule && rule->obj
+                                   ? rule->obj->FeatureName
+                                   : prepared_rule.detached_name.c_str();
+    if (!*feature_name || !prepared_rule.geometry) return kPointNoData;
     const double radius = kGridResolutionDegrees * 0.75;
     // A whole-tile area proof also covers every cell and boundary probe in
     // the expanded tile. Reuse it even when another object makes the tile
@@ -976,7 +1024,7 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedVector(
     if (!relation) continue;
     double sounding_depth = 0;
     bool sounding_unknown = false;
-    const bool sounding = !strncmp(rule->obj->FeatureName, "SOUNDG", 6);
+    const bool sounding = !strncmp(feature_name, "SOUNDG", 6);
     const bool has_sounding =
         sounding && ocpn::chart_safety::SoundingMinDepth(
                         *prepared_rule.geometry, lat, lon, radius,
@@ -986,7 +1034,7 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedVector(
     if (prepared_rule.unknown_depth || sounding_unknown) {
       unknown_depth = true;
       depth_attribute =
-          wxString::Format("%s/unresolved depth", rule->obj->FeatureName);
+          wxString::Format("%s/unresolved depth", feature_name);
     }
     if (prepared_rule.land) {
       const wxString chart_path = chart->GetFullPath();
@@ -1020,7 +1068,7 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedVector(
       depth_object = prepared_rule.summary;
       if (!unknown_depth)
         depth_attribute =
-            wxString::Format("%s/%s", rule->obj->FeatureName,
+            wxString::Format("%s/%s", feature_name,
                              sounding                        ? "Z"
                              : prepared_rule.isolated_danger ? "VALSOU"
                                                              : "DRVAL1");
@@ -2101,6 +2149,18 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
   // For a single native chart, build the semantic geometry once per tile.
   // Confirm the stack at each node before borrowing rules. Mixed stacks
   // retain the normal priority and supplementation logic.
+  // Resume at most one interrupted GUI tile. Never keep a chart or
+  // ObjRazRules pointer across a yield. Recheck the stack and readiness
+  // on every turn and discard geometry after any context change.
+  struct InterruptedTile {
+    unsigned revision;
+    int index;
+    long row, col;
+    std::vector<Cm93SafetyTileRule> rules;
+  };
+  static thread_local std::unique_ptr<InterruptedTile> interrupted;
+  const auto revision = chart_context.Revision();
+  if (interrupted && interrupted->revision != revision) interrupted.reset();
   std::vector<unsigned char> native_coverage;
   std::vector<Cm93SafetyTileRule> native_rules;
   s57chart* native = nullptr;
@@ -2136,37 +2196,18 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
           stats->native_unavailable = !stats->awaiting_senc;
           return {};
         }
-        native_rules = CollectSafetyBoxRules(native, tile.min_lat, tile.min_lon,
-                                             kGridTileDegrees, tile.resolution);
-        // Unresolved geometry needs the per-point fallback.
-        for (const auto& feature : native_rules)
-          if (!feature.rule) native = nullptr;
+        if (interrupted && interrupted->index == native_index &&
+            interrupted->row == lat_tile && interrupted->col == lon_tile) {
+          native_rules = std::move(interrupted->rules);
+          interrupted.reset();
+        } else {
+          native_rules = CollectSafetyBoxRules(native, tile.min_lat, tile.min_lon,
+                                               kGridTileDegrees, tile.resolution);
+          // Unresolved geometry needs the per-point fallback.
+          for (const auto& feature : native_rules)
+            if (!feature.rule || !feature.rule->obj) native = nullptr;
+        }
         if (native) {
-          // Opt-in while the narrower decision is qualified on more ENCs.
-          wxString setting;
-          if (wxGetEnv("OCPN_CHART_SAFETY_NATIVE_REFINEMENT", &setting) &&
-              setting == "1") {
-            constexpr double pad = .01;
-            const double south = tile.min_lat - pad;
-            const double west = tile.min_lon - pad;
-            const double north = tile.min_lat + kGridTileDegrees + pad;
-            const double east = tile.min_lon + kGridTileDegrees + pad;
-            if (west > -180 && east < 180 &&
-                SegmentSafetyTileChartCandidates(south, west, north, east)
-                        .size() == 1) {
-              auto evidence = std::make_shared<NativeTileEvidence>();
-              evidence->bounds = {west, south, east, north};
-              evidence->coverage = NativeChartCoverage(
-                  ChartData->GetChartTableEntry(native_index));
-              const auto rules = CollectSafetyBoxRules(
-                  native, tile.min_lat, tile.min_lon, kGridTileDegrees, pad);
-              for (const auto& rule : rules)
-                evidence->features.push_back(
-                    {rule.geometry, rule.land, rule.drying, rule.depth_area,
-                     rule.has_depth, rule.unknown_depth, rule.min_depth_m});
-              tile.native = std::move(evidence);
-            }
-          }
           tile.chart_db_index = native_index;
           tile.chart_scale = native->GetNativeScale();
           CopySegmentSafetyString(tile.chart_path, sizeof(tile.chart_path),
@@ -2183,6 +2224,14 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
         stats->deadline != std::chrono::steady_clock::time_point::max() &&
         stats->point_cache_misses > 0 &&
         std::chrono::steady_clock::now() >= stats->deadline) {
+      for (auto& feature : native_rules) {
+        if (feature.rule) {
+          feature.detached_name = feature.rule->obj->FeatureName;
+          feature.rule = nullptr;
+        }
+      }
+      interrupted.reset(new InterruptedTile{revision, native_index, lat_tile,
+                                            lon_tile, std::move(native_rules)});
       stats->yielded = true;
       return {};
     }
@@ -2308,6 +2357,34 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
     }
   }
 
+  if (native) {
+    // Opt-in while the narrower decision is qualified on more ENCs.
+    if (NativeRefinementEnabled() &&
+        native->GetFullPath().Lower().EndsWith(".000")) {
+      constexpr double pad = .01;
+      const double south = tile.min_lat - pad;
+      const double west = tile.min_lon - pad;
+      const double north = tile.min_lat + kGridTileDegrees + pad;
+      const double east = tile.min_lon + kGridTileDegrees + pad;
+      if (west > -180 && east < 180 &&
+          SegmentSafetyTileChartCandidates(south, west, north, east)
+                  .size() == 1) {
+        auto evidence = std::make_shared<NativeTileEvidence>();
+        evidence->chart_index = native_index;
+        evidence->bounds = {west, south, east, north};
+        evidence->coverage = NativeChartCoverage(
+            ChartData->GetChartTableEntry(native_index));
+        const auto rules = CollectSafetyBoxRules(
+            native, tile.min_lat, tile.min_lon, kGridTileDegrees, pad);
+        for (const auto& rule : rules)
+          evidence->features.push_back(
+              {rule.geometry, rule.land, rule.drying, rule.depth_area,
+               rule.has_depth, rule.unknown_depth, rule.min_depth_m});
+        tile.native = std::move(evidence);
+      }
+    }
+  }
+
   // No numeric depth evidence may survive with a false validity flag. Point
   // cache/recovery order can otherwise leave irrelevant stale numbers in an
   // unknown cell's serialised record.
@@ -2321,7 +2398,8 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
   tile.drying_count = drying;
   tile.unknown_count = unknown;
   tile.depth_complete = !cm93_clear_shortcut;
-  tile.persistent_cache_allowed = tile.source != kSourcePluginVector;
+  // Serialized masks cannot carry the session-only corridor evidence.
+  tile.persistent_cache_allowed = !tile.native && tile.source != kSourcePluginVector;
   if (tile.source == kSourcePluginVector) {
     tile.persistent_cache_allowed =
         !plugin_point_fallback_without_cache_permission;
@@ -2942,7 +3020,7 @@ bool SegmentSafetyRouteMaskTraversalCheck(
       any_chart_data = true;
       if (first_source == kSourceNone) first_source = source;
       if (source != kSourceVectorChart || !stats || !stats->native ||
-          (evidence && evidence != stats->native))
+          (evidence && evidence->chart_index != stats->native->chart_index))
         single_native = false;
       else if (!evidence)
         evidence = stats->native;
@@ -2975,12 +3053,30 @@ bool SegmentSafetyRouteMaskTraversalCheck(
   }
 
   if (blocked) {
+    // A no-chart mask is not a chart hit. Only fall through to the
+    // shoreline path for an explicitly requested, entirely uncharted leg.
+    if (blocked == kRouteBlockNoChart && !missing_mask && stats &&
+        stats->allow_shoreline && wxThread::IsMain() && ChartData &&
+        ChartData->IsValid() && !ChartData->ChartDatabase::IsBusy() &&
+        std::abs(lon2 - lon1) < 180) {
+      const auto box = SegmentSafetySegmentBBox(lat1, lon1, lat2, lon2,
+                                                safety_margin_nm);
+      if (SegmentSafetyTileChartCandidates(box.min_lat, box.min_lon,
+                                           box.max_lat, box.max_lon).empty()) {
+        if (answered) *answered = true;
+        if (chart_data_available) *chart_data_available = false;
+        return false;
+      }
+    }
     if (chart_data_available) *chart_data_available = true;
     if (answered) *answered = true;
+    // A coarse node outside the cell can flag no-chart even when the
+    // actual corridor lies inside it. Require positive coverage and depth
+    // evidence for every sub-leg, including any such boundary sample.
     if (force_authoritative_fine && check_depth && !missing_mask &&
         single_native && evidence &&
-        !(blocked & (kRouteBlockUnknownDepth | kRouteBlockNoChart |
-                     kRouteBlockUnknownClass | kRouteNeedsTile)) &&
+        !(blocked & (kRouteBlockUnknownDepth | kRouteBlockUnknownClass |
+                     kRouteNeedsTile)) &&
         ProveNativeCorridor(*evidence, lat1, lon1, lat2, lon2, safety_margin_nm,
                             minimum_depth_m)) {
       stats->refined = true;

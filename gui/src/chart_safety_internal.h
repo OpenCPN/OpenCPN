@@ -288,6 +288,7 @@ struct CachedSegmentSafetyResult {
 struct SegmentSafetyCoreStats {
   std::shared_ptr<const NativeTileEvidence> native;
   bool refined{false};
+  bool allow_shoreline{false};
   bool awaiting_senc{false};
   bool native_unavailable{false};
   bool yielded{false};

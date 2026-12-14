@@ -87,6 +87,7 @@
 #include "chart_safety_api.h"
 #include "chart_safety_service.h"
 #include "chart_safety_context.h"
+#include "gshhs.h"
 #include "chart_safety_internal.h"
 #include "navigation_safety.h"
 #include "gui_lib.h"
@@ -678,6 +679,7 @@ static bool CheckSegmentImpl(double lat1, double lon1, double lat2, double lon2,
 
   bool chart_data_available = false;
   SegmentSafetyCoreStats stats;
+  stats.allow_shoreline = allow_gshhs_fallback;
   const auto open_water_mode = SegmentSafetyOpenWaterMode();
   SegmentSafetyOpenWaterRegion open_water;
   const bool open_water_proven =
@@ -930,7 +932,12 @@ static bool CheckSegmentImpl(double lat1, double lon1, double lat2, double lon2,
 
   SegmentSafetyDiagnosticReason unavailable_reason =
       SegmentSafetyUnavailableReason(stats);
+  bool shoreline_available = false;
   if (allow_gshhs_fallback) {
+    for (int quality = 4; quality >= 0 && !shoreline_available; --quality)
+      shoreline_available = GshhsReader::gshhsFilesExists(quality);
+  }
+  if (shoreline_available) {
     SegmentSafetyStatus fallback_status = kSafe;
     bool crosses_land = GshhsSegmentSafetyHitsLand(
         lat1, lon1, lat2, lon2, safety_margin_nm, &fallback_status);
