@@ -821,24 +821,22 @@ std::string SegmentSafetyRouteMaskKey(long lat_tile, long lon_tile,
                                       double safety_margin_nm, bool check_depth,
                                       double minimum_depth_m) {
   lon_tile = CanonicalLongitudeIndex(lon_tile, 3600);
-  long margin_mm = lround(wxMax(0.0, safety_margin_nm) * 1000.0);
-  long depth_cm = check_depth ? lround(wxMax(0.0, minimum_depth_m) * 100.0) : 0;
-  char buf[160];
-  snprintf(buf, sizeof(buf), "%d:%ld:%ld:r%.8f:m%ld:d%d:%ld",
-           SegmentSafetyCurrentGroupIndex(), lat_tile, lon_tile,
-           kGridResolutionDegrees, margin_mm, check_depth ? 1 : 0, depth_cm);
+  // Rounded buckets can straddle a depth threshold or a halo boundary.
+  char buf[192];
+  snprintf(buf, sizeof(buf), "%d:%ld:%ld:r%.8f:m%.17g:d%d:%.17g",
+           SegmentSafetyCurrentGroupIndex(), lat_tile, lon_tile, kGridResolutionDegrees, safety_margin_nm, check_depth ? 1 : 0,
+           check_depth ? minimum_depth_m : 0.0);
   return std::string(buf);
 }
 
 std::string SegmentSafetyCoarseRouteMaskKeyForGroup(
     int group_index, long lat_cell, long lon_cell, double safety_margin_nm,
     bool check_depth, double minimum_depth_m) {
-  long margin_mm = lround(wxMax(0.0, safety_margin_nm) * 1000.0);
-  long depth_cm = check_depth ? lround(wxMax(0.0, minimum_depth_m) * 100.0) : 0;
-  char buf[160];
-  snprintf(buf, sizeof(buf), "%d:%ld:%ld:cr%.8f:f%d:m%ld:d%d:%ld", group_index,
-           lat_cell, lon_cell, kGridTileDegrees * kCoarseRouteMaskFactor,
-           kCoarseRouteMaskFactor, margin_mm, check_depth ? 1 : 0, depth_cm);
+  // Rounded buckets can straddle a depth threshold or a halo boundary.
+  char buf[192];
+  snprintf(buf, sizeof(buf), "%d:%ld:%ld:cr%.8f:f%d:m%.17g:d%d:%.17g",
+           group_index, lat_cell, lon_cell, kGridTileDegrees * kCoarseRouteMaskFactor, kCoarseRouteMaskFactor, safety_margin_nm, check_depth ? 1 : 0,
+           check_depth ? minimum_depth_m : 0.0);
   return std::string(buf);
 }
 
@@ -2354,27 +2352,13 @@ std::string SegmentSafetySegmentCacheKey(double lat1, double lon1, double lat2,
                                          double lon2, double safety_margin_nm,
                                          bool check_depth,
                                          double minimum_depth_m) {
-  long a_lat = lround(lat1 / kGridResolutionDegrees);
-  long a_lon = lround(lon1 / kGridResolutionDegrees);
-  long b_lat = lround(lat2 / kGridResolutionDegrees);
-  long b_lon = lround(lon2 / kGridResolutionDegrees);
-  if (std::make_pair(b_lat, b_lon) < std::make_pair(a_lat, a_lon)) {
-    std::swap(a_lat, b_lat);
-    std::swap(a_lon, b_lon);
-  }
-  double mid_lat = (lat1 + lat2) / 2.0;
-  double cell_nm =
-      wxMin(kGridResolutionDegrees * 60.0,
-            kGridResolutionDegrees * 60.0 *
-                wxMax(0.1, fabs(cos(SegmentSafetyDegToRad(mid_lat)))));
-  long margin_bucket = lround(safety_margin_nm / wxMax(0.01, cell_nm));
-  long depth_bucket = lround(minimum_depth_m * 100.0);
-  return wxString::Format("%d:%.6f:%ld:%d:%ld:%ld:%ld:%ld:%ld",
-                          SegmentSafetyCurrentGroupIndex(),
-                          kGridResolutionDegrees, margin_bucket,
-                          check_depth ? 1 : 0, depth_bucket, a_lat, a_lon,
-                          b_lat, b_lon)
-      .ToStdString();
+  // First-hit diagnostics depend on direction and the original endpoints.
+  char buf[256];
+  snprintf(buf, sizeof(buf), "%d:%.17g:%.17g:%.17g:%.17g:m%.17g:d%d:%.17g",
+           SegmentSafetyCurrentGroupIndex(), lat1, lon1, lat2, lon2,
+           safety_margin_nm, check_depth ? 1 : 0,
+           check_depth ? minimum_depth_m : 0.0);
+  return std::string(buf);
 }
 
 void StoreSegmentSafetySegmentCache(const std::string& key,

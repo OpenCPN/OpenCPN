@@ -809,7 +809,8 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
           sizeof(result->depth_source_attribute)))
     result->required_depth_m = minimum_depth_m;
   CachedSegmentSafetyResult cached_segment_result;
-  if (LookupSegmentSafetySegmentCache(segment_cache_key,
+  if (!force_authoritative_fine &&
+      LookupSegmentSafetySegmentCache(segment_cache_key,
                                       &cached_segment_result)) {
     // Replaying unsafe rejects is conservative.  Replaying SAFE accepts is not
     // yet used while the experimental chart/grid service is being hardened,
@@ -831,10 +832,11 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
           minimum_depth_m, force_authoritative_fine, result,
           &chart_data_available, &stats, &open_water_shortcut)) {
     SetSegmentSafetyDiagnosticReason(result, kDiagnosticChartGeometryHit);
-    StoreSegmentSafetySegmentCache(
-        segment_cache_key,
-        MakeCachedSegmentSafetyResult(result, kDiagnosticChartGeometryHit),
-        &stats);
+    if (!force_authoritative_fine)
+      StoreSegmentSafetySegmentCache(
+          segment_cache_key,
+          MakeCachedSegmentSafetyResult(result, kDiagnosticChartGeometryHit),
+          &stats);
     ApplySegmentSafetyStats(result, stats);
     log_query("chart-grid-hit");
     return true;
