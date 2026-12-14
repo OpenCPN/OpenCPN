@@ -170,6 +170,8 @@ public:
    * The pointers are borrowed and must be discarded before chart mutation. */
   void CollectSafetyTileAreaRules(ViewPort *viewport,
                                   std::vector<ObjRazRules *> &rules);
+  // Rendering can be enabled while a background SENC is still building.
+  bool HasSafetyRules() const { return m_RAZBuilt; }
   /** All semantic candidates, independent of display styles/categories.
    * Borrowed pointers are valid only until the next chart mutation. */
   bool CollectSafetyTileRules(std::vector<ObjRazRules *> &rules);

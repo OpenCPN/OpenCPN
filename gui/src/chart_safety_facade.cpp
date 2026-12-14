@@ -141,6 +141,8 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
   if (!wxThread::IsMain()) return false;
 
   wxStopWatch timer;
+  if (!ChartData || !ChartData->IsValid()) return false;
+  SegmentSafetyRefreshPersistentChartIdentity();
   PollSegmentSafetyTileHelpers();
   int pending_before = GetPendingRequestCount();
   int serviced = 0;
@@ -835,6 +837,15 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
         &stats);
     ApplySegmentSafetyStats(result, stats);
     log_query("chart-grid-hit");
+    return true;
+  }
+
+  if (stats.awaiting_senc) {
+    SetSegmentSafetyStatus(result, kPendingData);
+    SetSegmentSafetySource(result, kSourceNone);
+    SetSegmentSafetyDiagnosticReason(result, kDiagnosticPendingData);
+    SetSegmentSafetyMessage(result, "waiting for native ENC object data");
+    ApplySegmentSafetyStats(result, stats);
     return true;
   }
 

@@ -1481,16 +1481,15 @@ wxString SegmentSafetyChartIdentity() {
   // Keep only global semantic inputs here.  Individual chart metadata is
   // fingerprinted per tile, allowing a chart update to invalidate affected
   // waters without discarding an otherwise valid regional atlas.
-  SegmentSafetyHashAdd(&hash, "semantic-grid-v7-geometry-prototype-4-dateline");
+  SegmentSafetyHashAdd(&hash, "semantic-grid-v8-native-senc");
   SegmentSafetyHashAdd(
       &hash, wxString::Format("group=%d", SegmentSafetyCurrentGroupIndex()));
   if (g_pi_manager)
     SegmentSafetyHashAdd(
         &hash, "batch-providers=" + SegmentSafetyPluginBatchProviderIdentity());
-  // Seam coverage selection and cyclic halo identities changed. Rebuild raw
-  // tiles and dependent certificates; old unknown/clear cells are stale.
+  // Older tiles may have been produced before native SENC completion.
   return wxString::Format(
-      "ocpn-chart-safety-v7-geometry-prototype-4-dateline-%016llx",
+      "ocpn-chart-safety-v8-native-senc-%016llx",
       (unsigned long long)hash);
 }
 
@@ -1578,6 +1577,11 @@ void SegmentSafetyRefreshPersistentChartIdentity() {
       // available for selective validation.  Derived masks and broad proofs
       // do not, so discard them whenever the catalogue changes.
       if (!initial_catalog) {
+        // Active lookups (including workers) can bypass disk dependency
+        // validation. Keep selective reuse only in the persistent cache.
+        s_segment_safety_grid_cache.clear();
+        s_segment_safety_grid_eviction.Reset();
+        s_segment_safety_pinned_grid_keys.clear();
         s_segment_safety_land_cache.clear();
         s_segment_safety_hazard_snapshot.reset();
         s_segment_safety_point_cache.clear();
@@ -2377,6 +2381,9 @@ void StoreSegmentSafetySegmentCache(const std::string& key,
                                     const CachedSegmentSafetyResult& value,
                                     SegmentSafetyCoreStats* stats) {
   wxMutexLocker lock(s_segment_safety_cache_mutex);
+  if (value.status == kNoData || value.status == kPendingData ||
+      value.status == kError || value.status == kUnknownDepth)
+    return;
   if (s_segment_safety_segment_cache.size() >= kMaxSegmentCacheEntries) {
     s_segment_safety_segment_cache.clear();
   }
@@ -2874,6 +2881,8 @@ bool EnsureSegmentSafetyGridTile(long lat_tile, long lon_tile,
   CachedPointSafetyGridTile tile = BuildSegmentSafetyGridTile(
       lat_tile * kGridTileDegrees, lon_tile * kGridTileDegrees, lat_tile,
       lon_tile, stats, require_depth);
+  // A pending SENC is transient. Never send a partial tile to any cache.
+  if (!tile.built) return false;
   StoreSegmentSafetyGridTile(key, tile);
   if (built) *built = true;
   return LookupSegmentSafetyGridTile(key, NULL);
@@ -3580,6 +3589,9 @@ CachedSegmentSafetyRouteMaskTile BuildSegmentSafetyRouteMaskTile(
                 EnsureSegmentSafetyGridTile(source_lat_tile, source_lon_tile,
                                             stats, &source_built, check_depth))
               LookupSegmentSafetyGridTile(source_key, &source_tile);
+            if (!source_tile.built ||
+                (check_depth && !source_tile.depth_complete))
+              return {};
             if (source_built)
               RecordUnexpectedSegmentSafetyTileBuild(stats, source_lat_tile,
                                                      source_lon_tile);

@@ -603,6 +603,10 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
       continue;
     }
     bool cm93 = IsCm93Chart(chart);
+    if (!cm93 && !s57->HasSafetyRules()) {
+      if (stats) stats->awaiting_senc = true;
+      return kPointNoData;
+    }
     SegmentSafetySource chart_source = cm93 ? kSourceCm93 : kSourceVectorChart;
     if (source) *source = chart_source;
     if (stats) ++stats->s57_chart_count;
@@ -1484,6 +1488,9 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
     return CachedPointSafetyGridTile();
   }
 
+  // A tile may also be built for prefetch without caller statistics.
+  SegmentSafetyCoreStats local_stats;
+  if (!stats) stats = &local_stats;
   Cm93SafetyQueryScope cm93_query_scope;
   wxStopWatch timer;
   CachedPointSafetyGridTile tile;
@@ -2042,6 +2049,7 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
         cm93_tile_rules.clear();
         point_class = ChartPointSafetyClassAtRaw(cell_lat, cell_lon, &source,
                                                  stats, &cell_result);
+        if (stats->awaiting_senc) return {};
         if (prepared_cm93) ++cm93_fallback_cells;
       }
       // Built-in vector, CM93 and explicit no-chart results are core-owned
@@ -2715,6 +2723,7 @@ bool SegmentSafetyRouteMaskTraversalCheck(
       // the segment so a single query publishes every missing tile instead
       // of forcing one worker/GUI round trip per 0.05-degree boundary.  The
       // query still fails closed below until all samples are available.
+      if (stats && stats->awaiting_senc) return false;
       missing_mask = true;
       all_clear = false;
     } else {
@@ -3376,6 +3385,7 @@ bool ChartSegmentPointClassificationCheck(
     if (stats) stats->geometry_check_ms += geometry_timer.Time();
     return true;
   }
+  if (stats && stats->awaiting_senc) return false;
   if (route_mask_answered) {
     if (stats) stats->geometry_check_ms += geometry_timer.Time();
     return false;
