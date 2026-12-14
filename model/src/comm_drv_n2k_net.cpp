@@ -22,6 +22,7 @@
  * Implement comm_drv_n2k_net.h -- IP network nmea2K driver
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
@@ -70,6 +71,10 @@
 using namespace std::literals::chrono_literals;
 
 static const int kNotFound = -1;
+
+// First and largest interval between PGN 126996 broadcast requests.
+static constexpr auto kProdInfoFirstInterval = 1min;
+static constexpr auto kProdInfoMaxInterval = 30min;
 
 class MrqContainer {
 public:
@@ -152,6 +157,7 @@ CommDriverN2KNet::CommDriverN2KNet(const ConnectionParams* params,
       m_bok(false),
       m_circle(RX_BUFFER_SIZE_NET),
       m_TX_available(false),
+      m_prodinfo_request_interval(kProdInfoFirstInterval),
       m_detect_count(-1) {
   m_addr.Hostname(params->network_address);
   m_addr.Service(params->network_port);
@@ -167,6 +173,8 @@ CommDriverN2KNet::CommDriverN2KNet(const ConnectionParams* params,
   this->attributes["netPort"] = std::string(port_char);
   this->attributes["userComment"] = params->user_comment.ToStdString();
   this->attributes["ioDirection"] = PortDirectionToString(params->direction);
+  this->attributes["sendApRepeaterData"] =
+      params->send_ap_repeater_data ? "true" : "false";
 
   // Prepare the wxEventHandler to accept events from the actual hardware thread
   Bind(wxEVT_COMMDRIVER_N2K_NET, &CommDriverN2KNet::handle_N2K_MSG, this);
@@ -242,12 +250,13 @@ void CommDriverN2KNet::OnProdInfoTimer(wxTimerEvent& ev) {
   bool b_found = false;
   for (const auto& [key, value] : prod_info_map) {
     auto prod_info = value;
-    if (prod_info.Model_ID.find("YDEN") != std::string::npos) {
-      // Found a YDEN device
-      // If this configured port is actually connector to YDEN,
-      // then the device will have marked the received TCP packet
-      // with "T" indicator.  Check it.
-      if (prod_info.RT_flag == 'T') b_found = true;
+    // Yacht Devices gateways (YDEN, YDWG, YDNR, ...) all use model IDs
+    // starting with "YD". If this configured port is actually connected to
+    // such a gateway, the gateway marks its own answer in the RAW stream
+    // with the "T" indicator. Other Yacht Devices products on the bus answer
+    // with "R", so keep looking.
+    if (prod_info.Model_ID.rfind("YD", 0) == 0 && prod_info.RT_flag == 'T') {
+      b_found = true;
       break;
     }
   }
@@ -308,7 +317,7 @@ void CommDriverN2KNet::OpenNetworkUDP(unsigned int addr) {
   if (m_params.direction != PortDirection::kOutput &&
       m_params.direction != PortDirection::kUpload) {
     //  We need a local (bindable) address to create the Datagram receive socket
-    // Set up the recieve socket
+    // Set up the receive socket
     wxIPV4address conn_addr;
     conn_addr.Service(GetNetPort());
     conn_addr.AnyAddress();
@@ -870,6 +879,13 @@ bool CommDriverN2KNet::ProcessActisense_ASCII_RAW(
     const std::vector<unsigned char>& packet) {
   can_frame frame;
 
+  // A brief description of the Actisense ASCII RAW protocol, also called the
+  // "Can Frame ASCII" or "Yacht Devices RAW" is found in the manual for the
+  // Yacht Devices YDWG-02 as published on
+  // https://yachtd.com/downloads/ydwg02.pdf page 62.
+  // For Actisense there is a description at
+  // https://github.com/Actisense/SDK/blob/main/docs/DataFormats/Ascii/can-frame-ascii-A.md
+
   while (!m_circle.IsEmpty()) {
     char b = m_circle.Get();
     if ((b != 0x0a) && (b != 0x0d)) {
@@ -884,12 +900,26 @@ bool CommDriverN2KNet::ProcessActisense_ASCII_RAW(
       m_sentence.clear();
       wxStringTokenizer tkz(ss, " ");
 
+      // Frames without valid time stamp and Transmit (T) frames are considered
+      // not valid. Tx frames are frames that were transmitted by devices on the
+      // net, we do not want to receive our own frames again. This
+      // means that devices on the network can not communicate with each other
+      bool valid_frame = true;
+
       // Discard first token
       wxString token = tkz.GetNextToken();  // time stamp
+      // Don't check for the decimal '.' in the seconds. For Actisense
+      // milliseconds are optional.
+      if (token[2] != ':' || token[5] != ':') {
+        valid_frame = false;
+      }
 
       token = tkz.GetNextToken();  // R/T
       // Record the R/T flag, for use in device detect logic
       m_TX_flag = token[0];
+      if (token[0] != 'R') {
+        valid_frame = false;
+      }
 
       // can_id;
       token = tkz.GetNextToken();
@@ -909,7 +939,9 @@ bool CommDriverN2KNet::ProcessActisense_ASCII_RAW(
         }
       }
       memcpy(&frame.data, bytes, 8);
-      HandleCanFrameInput(frame);
+      if (valid_frame) {
+        HandleCanFrameInput(frame);
+      }
     }
   }
   return true;
@@ -1357,6 +1389,8 @@ void CommDriverN2KNet::OnSocketEvent(wxSocketEvent& event) {
           (void)SetOutputSocketOptions(GetSock());
         GetSocketTimer()->Stop();
         SetBrxConnectEvent(true);
+        // Reconnected: shorten the backoff while no gateway is recognised.
+        m_prodinfo_request_interval = kProdInfoFirstInterval;
       }
 
       SetConnectTime(wxDateTime::Now());
@@ -1541,9 +1575,8 @@ std::vector<std::vector<unsigned char>> CommDriverN2KNet::GetTxVector(
         // Craft the canID
         // No need to specify the source address
         // The TX frame will adopt the gateway's claimed N2K address.
-        unsigned long can_id =
+        uint32_t can_id =
             BuildCanID(msg->priority, 0, dest_addr->address, msg->PGN.pgn);
-
         std::stringstream ss;
         ss << std::setfill('0') << std::setw(8) << std::hex << can_id;
         for (unsigned char s : ss.str()) header_vec.push_back(s);
@@ -1571,29 +1604,19 @@ std::vector<std::vector<unsigned char>> CommDriverN2KNet::GetTxVector(
         std::vector<unsigned char> out_vec;
 
         // No Need to create a timestamp or frame R/T indicator
-#if 0
-        // time header
-        wxDateTime now = wxDateTime::Now();
-        wxString stime = now.Format("%H:%M:%S");
-        stime += ".000 ";
-        std::string sstime = stime.ToStdString();
-        for (unsigned char s : sstime) header_vec.push_back(s);
-
-        // Tx indicator
-        header_vec.push_back('T');
-        header_vec.push_back(' ');
-#endif
 
         // Craft the canID
         // No need to specify the source address
         // The TX frame will adopt the gateway's claimed N2K address.
-        unsigned long can_id =
-            BuildCanID(msg->priority, 0, dest_addr->address, msg->PGN.pgn);
+        uint8_t source = 15;
+        uint32_t can_id =
+            BuildCanID(msg->priority, source, dest_addr->address, msg->PGN.pgn);
         std::stringstream ss;
-        ss << std::setfill('0') << std::setw(8) << std::hex << can_id;
+        // YD only likes uppercase!
+        ss << std::setfill('0') << std::setw(8) << std::hex << std::uppercase
+           << can_id;
         for (unsigned char s : ss.str()) header_vec.push_back(s);
         header_vec.push_back(' ');
-
         // format the required number of short packets, in a loop
         int payload_size = msg->payload.size();
         unsigned char temp[8];  // {0,0,0,0,0,0,0,0};
@@ -1833,8 +1856,6 @@ bool CommDriverN2KNet::PrepareForTX() {
   // then we are clearly connected to an actisense device.
   // Nothing else need be done.
 
-  if (m_n2k_format == N2KFormat_Actisense_N2K_ASCII) return true;
-
   // Step 1.2
   // If the detected data format is N2KFormat_MiniPlex,
   // then we are clearly connected to a MiniPlex.
@@ -1857,6 +1878,19 @@ bool CommDriverN2KNet::PrepareForTX() {
   if (m_TX_available)
     return true;
   else {
+    // Every device on the bus answers this request, and it would otherwise be
+    // sent on every transmit while the gateway is not recognised. Back off
+    // exponentially: 1, 2, 4, ... minutes, at most kProdInfoMaxInterval.
+    auto now = std::chrono::steady_clock::now();
+    if (m_prodinfo_request_time != std::chrono::steady_clock::time_point()) {
+      if (now - m_prodinfo_request_time < m_prodinfo_request_interval)
+        return false;
+      m_prodinfo_request_interval =
+          std::min<std::chrono::steady_clock::duration>(
+              2 * m_prodinfo_request_interval, kProdInfoMaxInterval);
+    }
+    m_prodinfo_request_time = now;
+
     // Send a broadcast request for PGN 126996, Product Information
     std::vector<unsigned char> payload;
     payload.push_back(0x14);
@@ -1881,17 +1915,22 @@ bool CommDriverN2KNet::SendN2KNetwork(
     const std::shared_ptr<const Nmea2000Msg>& msg,
     const std::shared_ptr<const NavAddr2000>& addr) {
   PrepareForTX();
-
   std::vector<std::vector<unsigned char>> out_data = GetTxVector(msg, addr);
-  SendSentenceNetwork(out_data);
-  m_driver_stats.tx_count += msg->payload.size();
+  bool sent = SendSentenceNetwork(out_data);
+  if (sent) {  // No error
+    m_driver_stats.tx_count += msg->payload.size();
 
-  // Create internal message and notify upper layers
-  std::vector<unsigned char> msg_payload = PrepareLogPayload(msg, addr);
-  m_listener.Notify(
-      std::make_shared<const Nmea2000Msg>(msg->PGN.pgn, msg_payload, addr));
+    // Create internal message and notify upper layers (only after successful
+    // send)
+    std::vector<unsigned char> msg_payload = PrepareLogPayload(msg, addr);
+    m_listener.Notify(
+        std::make_shared<const Nmea2000Msg>(msg->PGN.pgn, msg_payload, addr));
+  } else {
+    // mark unavailable to assist diagnostics/UI
+    m_driver_stats.available = false;
+  }
 
-  return true;
+  return sent;  // 1 means sending successfull
 };
 
 bool CommDriverN2KNet::SendSentenceNetwork(
@@ -1932,16 +1971,27 @@ bool CommDriverN2KNet::SendSentenceNetwork(
         }
       }
       break;
-    case UDP:
-#if 0
-      udp_socket = dynamic_cast<wxDatagramSocket*>(GetTSock());
+    case UDP: {
+      wxDatagramSocket* udp_socket =
+          dynamic_cast<wxDatagramSocket*>(GetTSock());
       if (udp_socket && udp_socket->IsOk()) {
-        udp_socket->SendTo(GetAddr(), payload.mb_str(), payload.size());
-        if (udp_socket->Error()) ret = false;
-      } else
+        wxIPV4address dest = GetAddr();
+        // Send each payload vector as a separate datagram
+        for (const std::vector<unsigned char>& v : payload) {
+          if (v.empty()) continue;
+          udp_socket->SendTo(dest, reinterpret_cast<const char*>(v.data()),
+                             v.size());
+          if (udp_socket->Error()) {
+            ret = false;
+            break;
+          }
+          // small throttle to avoid bursting the network/device
+          wxMilliSleep(1);
+        }
+      } else {
         ret = false;
-#endif
-      break;
+      }
+    } break;
 
     case GPSD:
     default:

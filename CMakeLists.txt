@@ -831,6 +831,7 @@ set(GUI_HDRS
     ${GUI_HDR_DIR}/connection_edit.h
     ${GUI_HDR_DIR}/connections_dlg.h
     ${GUI_HDR_DIR}/conn_params_panel.h
+    ${GUI_HDR_DIR}/conn_edit_commons.h
     ${GUI_HDR_DIR}/data_monitor.h
     ${GUI_HDR_DIR}/detail_slider.h
     ${GUI_HDR_DIR}/displays.h
@@ -838,6 +839,7 @@ set(GUI_HDRS
     ${GUI_HDR_DIR}/dychart.h
     ${GUI_HDR_DIR}/emboss_data.h
     ${GUI_HDR_DIR}/flex_hash.h
+    ${GUI_HDR_DIR}/filter_sentence_dlg.h
     ${GUI_HDR_DIR}/font_desc.h
     ${GUI_HDR_DIR}/font_mgr.h
     ${GUI_HDR_DIR}/go_to_position_dlg.h
@@ -938,6 +940,7 @@ set(GUI_SRC
     ${GUI_SRC_DIR}/ais_target_query_dlg.cpp
     ${GUI_SRC_DIR}/api_121.cpp
     ${GUI_SRC_DIR}/api_122.cpp
+    ${GUI_SRC_DIR}/api_123.cpp
     ${GUI_SRC_DIR}/canvas_config.cpp
     ${GUI_SRC_DIR}/canvas_menu.cpp
     ${GUI_SRC_DIR}/canvas_options.cpp
@@ -955,6 +958,7 @@ set(GUI_SRC
     ${GUI_SRC_DIR}/concanv.cpp
     ${GUI_SRC_DIR}/config_mgr.cpp
     ${GUI_SRC_DIR}/connection_edit.cpp
+    ${GUI_SRC_DIR}/conn_edit_commons.cpp
     ${GUI_SRC_DIR}/connections_dlg.cpp
     ${GUI_SRC_DIR}/conn_params_panel.cpp
     ${GUI_SRC_DIR}/data_monitor.cpp
@@ -962,6 +966,7 @@ set(GUI_SRC
     ${GUI_SRC_DIR}/displays.cpp
     ${GUI_SRC_DIR}/download_mgr.cpp
     ${GUI_SRC_DIR}/filter_dlg.cpp
+    ${GUI_SRC_DIR}/filter_sentence_dlg.cpp
     ${GUI_SRC_DIR}/flex_hash.cpp
     ${GUI_SRC_DIR}/font_desc.cpp
     ${GUI_SRC_DIR}/font_mgr.cpp
@@ -988,6 +993,11 @@ set(GUI_SRC
     ${GUI_SRC_DIR}/notification_manager_gui.cpp
     ${GUI_SRC_DIR}/ocp_cursor.cpp
     ${GUI_SRC_DIR}/ocpn_app.cpp
+    ${GUI_SRC_DIR}/chart_safety_core.cpp
+    ${GUI_SRC_DIR}/chart_safety_compat.cpp
+    ${GUI_SRC_DIR}/chart_safety_facade.cpp
+    ${GUI_SRC_DIR}/navigation_safety.cpp
+    ${GUI_SRC_DIR}/chart_safety_raster.cpp
     ${GUI_SRC_DIR}/ocpn_plugin_gui.cpp
     ${GUI_SRC_DIR}/ocpn_aui_manager.cpp
     ${GUI_SRC_DIR}/ocpndc.cpp
@@ -2058,6 +2068,12 @@ if (NOT APPLE)
   endif ()
   if (LINUX)
     install(TARGETS ${PACKAGE_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT QT_ANDROID)
+      install(PROGRAMS tools/opencpn-open-water-verifier
+                       tools/opencpn-chart-tile-worker
+              DESTINATION ${CMAKE_INSTALL_BINDIR})
+    endif()
+
   endif ()
 
   install(
@@ -2422,6 +2438,7 @@ if (WIN32 AND NOT UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/archive.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/liblzma.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/z.dll"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/libz.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/bz2.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/lz4.dll"
             "${CMAKE_CURRENT_SOURCE_DIR}/cache/buildwin/zstd.dll"

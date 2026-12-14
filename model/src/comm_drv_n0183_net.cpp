@@ -57,6 +57,7 @@
 #include "model/garmin_protocol_mgr.h"
 #include "model/idents.h"
 #include "model/logger.h"
+#include "model/ocpn_utils.h"
 #include "model/sys_events.h"
 
 using namespace std::literals::chrono_literals;
@@ -134,6 +135,8 @@ CommDriverN0183Net::CommDriverN0183Net(const ConnectionParams* params,
   this->attributes["netPort"] = std::to_string(params->network_port);
   this->attributes["userComment"] = params->user_comment.ToStdString();
   this->attributes["ioDirection"] = PortDirectionToString(params->direction);
+  this->attributes["sendApRepeaterData"] =
+      params->send_ap_repeater_data ? "true" : "false";
   m_driver_stats.driver_bus = NavAddr::Bus::N0183;
   m_driver_stats.driver_iface = params->GetStrippedDSPort();
 

@@ -1456,6 +1456,8 @@ options::options(wxWindow* parent, OptionsCallbacks callbacks, wxWindowID id,
   SetFont(*dialogFont);
 
   CreateControls();
+  wxSize char_size{wxWindow::GetCharWidth(), wxWindow::GetCharHeight()};
+  SetMinSize(char_size * 30);
   RecalculateSize(size.x, size.y);
 
   wxDEFINE_EVENT(EVT_COMPAT_OS_CHANGE, wxCommandEvent);
@@ -1884,19 +1886,22 @@ bool options::DeletePluginPage(wxScrolledWindow* page) {
   return FALSE;
 }
 
-void options::CreatePanel_NMEA(size_t parent, int border_size,
+void options::CreatePanel_NMEA(size_t position, int border_size,
                                int group_item_spacing) {
-  m_pNMEAForm = AddPage(parent, _("NMEA"));
+  assert(position < m_pListbook->GetPageCount() &&
+         "Illegal NMEA window position");
+  auto panel = new wxPanel(m_pListbook, wxID_ANY);
+  wxString title = m_pListbook->GetPageText(position);
+  m_pListbook->InsertPage(position, panel, title, false, position);
+  m_pListbook->SetSelection(0);  // avoid gtk assertions
+  m_pListbook->DeletePage(position + 1);
+  m_pNMEAForm = panel;
 
-  comm_dialog =
-      std::make_shared<ConnectionsDlg>(m_pNMEAForm, TheConnectionParams());
-  // Hijack the options | Resize event for use by comm_dialog only.
-  // Needs new solution if other pages also have a need to act on it.
-  Bind(wxEVT_SIZE, [&](wxSizeEvent& ev) {
-    auto w = m_pListbook->GetCurrentPage();
-    comm_dialog->OnResize(w ? w->GetClientSize() : wxSize());
-    ev.Skip();
-  });
+  comm_dialog = new ConnectionsDlg(m_pNMEAForm, TheConnectionParams());
+  auto vbox = new wxBoxSizer(wxVERTICAL);
+  vbox->Add(comm_dialog, wxSizerFlags(1).Expand());
+  m_pNMEAForm->SetSizer(vbox);
+  m_pNMEAForm->Layout();
 #ifdef __ANDROID__
   comm_dialog->GetHandle()->setStyleSheet(getAdjustedDialogStyleSheet());
 #endif
@@ -4294,9 +4299,11 @@ void options::CreatePanel_Display(size_t parent, int border_size,
     generalSizer->Add(boxDispStatusBar, groupInputFlags);
 
     // Add option for live ETA
+#ifndef __ANDROID__
     pSLiveETA = new wxCheckBox(pDisplayPanel, ID_CHECK_LIVEETA,
                                _("Live ETA at Cursor"));
     boxDispStatusBar->Add(pSLiveETA, verticleInputFlags);
+#endif
 
     // Add text input for default boat speed
     // (for calculation, in case GPS speed is null)
@@ -5692,10 +5699,11 @@ void options::CreatePanel_UI(size_t parent, int border_size,
   miscOptions->Add(pHiconColors, 0, wxALL, border_size);
 
   // Add option for live ETA
+#ifndef __ANDROID__
   pSLiveETA = new wxCheckBox(itemPanelFont, ID_CHECK_LIVEETA,
                              _("Show Live ETA at Cursor on Status Bar"));
   miscOptions->Add(pSLiveETA, 0, wxALL, border_size);
-
+#endif
   pInlandEcdis =
       new wxCheckBox(itemPanelFont, ID_INLANDECDISBOX, _("Use Inland ECDIS"));
   miscOptions->Add(pInlandEcdis, 0, wxALL, border_size);
@@ -8625,17 +8633,9 @@ void options::DoOnPageChange(size_t page) {
   if (1 == i) {  // 2 is the index of "Charts" page
     k_charts = VISIT_CHARTS;
     UpdateChartDirList();
-  }
-
-  else if (m_pageConnections == i) {
-    // Only required on some Windows hosts, but should not hurt. See #4570
-    wxWindow* w = m_pListbook->GetCurrentPage();
-    comm_dialog->OnResize(w ? w->GetClientSize() : wxSize());
-  }
-
-  else if (m_pageUI == i) {  // 5 is the index of "User Interface" page
+  } else if (m_pageUI == i) {  // 5 is the index of "User Interface" page
     if (!m_itemLangListBox) return;
-#if wxUSE_XLOCALE || !wxCHECK_VERSION(3, 0, 0)
+#if wxUSE_XLOCALE
 
     if (!m_bVisitLang) {
       ::wxBeginBusyCursor();

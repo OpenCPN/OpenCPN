@@ -65,7 +65,8 @@ typedef enum { FILTER_INPUT = 0, FILTER_OUTPUT = 1 } FilterDirection;
 typedef enum {
   PROTO_NMEA0183 = 0,
   PROTO_NMEA2000 = 1,
-  PROTO_SIGNALK = 2
+  PROTO_SIGNALK = 2,
+  PROTO_GPSD = 3
 } DataProtocol;
 
 class ConnectionParamsPanel;
@@ -101,6 +102,7 @@ public:
   bool is_setup;
   bool is_valid;
   bool no_data_reconnect;
+  bool send_ap_repeater_data;
   int baudrate;
   int last_network_port;
   ListType input_sentence_list_type;
