@@ -889,12 +889,16 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
     if (result) {
       SetSegmentSafetySource(result, kSourceGshhsFallback);
       SetSegmentSafetyFallback(result, true);
-      SetSegmentSafetyStatus(result, crosses_land ? fallback_status : kSafe);
+      SetSegmentSafetyStatus(
+          result, ResolveShorelineStatus(fallback_status, check_depth));
       SetSegmentSafetyDiagnosticReason(result, unavailable_reason);
-      SetSegmentSafetyMessage(
-          result, crosses_land
-                      ? "segment crosses GSHHS shoreline fallback"
-                      : SegmentSafetyUnavailableMessage(unavailable_reason));
+      if (crosses_land)
+        SetSegmentSafetyMessage(result, "GSHHS shoreline or margin hit");
+      else if (check_depth)
+        SetSegmentSafetyMessage(result, "GSHHS shoreline cannot verify depth");
+      else
+        SetSegmentSafetyMessage(
+            result, SegmentSafetyUnavailableMessage(unavailable_reason));
       ApplySegmentSafetyStats(result, stats);
       log_query("gshhs-fallback");
     }

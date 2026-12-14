@@ -63,6 +63,35 @@ TEST(NavigationSafety, RejectsInvalidAllowancesAndOverflow) {
   EXPECT_FALSE(MakeNavigationOptions(profile, &options));
 }
 
+TEST(NavigationSafety, ShorelineFallbackCannotEstablishDepth) {
+  using ocpn::chart_safety::ResolveShorelineStatus;
+  EXPECT_EQ(ResolveShorelineStatus(Api::kSegmentSafetySafe, false),
+            Api::kSegmentSafetySafe);
+  for (auto hit : {Api::kSegmentSafetyCrossesLand,
+                   Api::kSegmentSafetyWithinLandMargin})
+    EXPECT_EQ(ResolveShorelineStatus(hit, true), hit);
+
+  Api::NavigationSafetyProfile profile;
+  EXPECT_FALSE(profile.allow_gshhs_fallback);
+  profile.allow_gshhs_fallback = true;
+  profile.check_depth = true;
+  profile.minimum_charted_depth_m = 3.0;
+  auto query = [](double, double, double, double,
+                  const Api::SegmentSafetyOptions* options,
+                  Api::SegmentSafetyResult* segment) {
+    EXPECT_TRUE(options->allow_gshhs_fallback);
+    segment->status =
+        ResolveShorelineStatus(Api::kSegmentSafetySafe, options->check_depth);
+    return true;
+  };
+  Api::NavigationRouteSafetyResult result;
+  ASSERT_TRUE(CheckNavigationRoute(profile, kRoute, query, &result));
+  ASSERT_EQ(result.segments.size(), 2u);
+  EXPECT_EQ(result.segments.front().status, Api::kSegmentSafetyUnknownDepth);
+  EXPECT_FALSE(result.complete);
+  EXPECT_FALSE(result.safe);
+}
+
 TEST(NavigationSafety, ChecksFinalLegAndReportsUnsafeGeometry) {
   int calls = 0;
   Api::NavigationRouteSafetyResult result;
