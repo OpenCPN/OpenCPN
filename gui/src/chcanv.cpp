@@ -7812,7 +7812,8 @@ bool ChartCanvas::MouseEventOverlayWindows(wxMouseEvent &event) {
       m_mouseWasInCompass = isInCompass;
     }
 
-    if (m_notification_button && m_notification_button->IsShown()) {
+    if (!g_CanvasHideNotificationIcon && m_notification_button &&
+        m_notification_button->IsShown()) {
       wxRect logicalRect = m_notification_button->GetLogicalRect();
       bool isinButton = logicalRect.Contains(event.GetPosition());
       if (isinButton) {
