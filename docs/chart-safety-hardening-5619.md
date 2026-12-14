@@ -1,5 +1,7 @@
 # Chart Safety follow-up investigation
 
+Initial investigation only. See chart-safety-audit-5619.md for the subsequent fixes, measurements and open limits.
+
 Local review against OpenCPN master 759a6c5e0, including the Jammy fix. The default changes and the experimental clearance refinement deserve separate review. Keep refinement disabled for routine use.
 
 ## Findings
