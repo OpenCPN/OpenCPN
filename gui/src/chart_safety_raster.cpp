@@ -784,19 +784,20 @@ struct Cm93SafetyTileRule {
   double soundings_min_depth = 0;
 };
 
-static SegmentSafetySnapshotChart NativeChartCoverage(const ChartTableEntry& entry) {
-    SegmentSafetySnapshotChart coverage;
-    coverage.bbox = {entry.GetLatMin(), entry.GetLatMax(), entry.GetLonMin(),
-                     entry.GetLonMax()};
-    for (int i = 0; i < entry.GetnAuxPlyEntries(); ++i)
-      coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
-          entry.GetpAuxPlyTableEntry(i), entry.GetAuxCntTableEntry(i)));
-    if (coverage.coverage.empty())
-      coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
-          entry.GetpPlyTable(), entry.GetnPlyEntries()));
-    for (int i = 0; i < entry.GetnNoCovrPlyEntries(); ++i)
-      coverage.no_coverage.push_back(SegmentSafetyRingFromFloatTable(
-          entry.GetpNoCovrPlyTableEntry(i), entry.GetNoCovrCntTableEntry(i)));
+static SegmentSafetySnapshotChart NativeChartCoverage(
+    const ChartTableEntry& entry) {
+  SegmentSafetySnapshotChart coverage;
+  coverage.bbox = {entry.GetLatMin(), entry.GetLatMax(), entry.GetLonMin(),
+                   entry.GetLonMax()};
+  for (int i = 0; i < entry.GetnAuxPlyEntries(); ++i)
+    coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
+        entry.GetpAuxPlyTableEntry(i), entry.GetAuxCntTableEntry(i)));
+  if (coverage.coverage.empty())
+    coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
+        entry.GetpPlyTable(), entry.GetnPlyEntries()));
+  for (int i = 0; i < entry.GetnNoCovrPlyEntries(); ++i)
+    coverage.no_coverage.push_back(SegmentSafetyRingFromFloatTable(
+        entry.GetpNoCovrPlyTableEntry(i), entry.GetNoCovrCntTableEntry(i)));
   return coverage;
 }
 
@@ -817,8 +818,8 @@ struct NativeTileEvidence {
 // and no shallow, drying or land feature can touch the clearance box.
 // Keep every other outcome, including ambiguous and mixed-source results.
 static bool ProveNativeCorridor(const NativeTileEvidence& tile, double lat1,
-                                 double lon1, double lat2, double lon2,
-                                 double margin, double required) {
+                                double lon1, double lat2, double lon2,
+                                double margin, double required) {
   if (!std::isfinite(margin) || margin < 0 || !std::isfinite(required) ||
       required <= 0 || std::abs(lon2 - lon1) > kGridTileDegrees ||
       std::abs(lat2 - lat1) > kGridTileDegrees)
@@ -836,50 +837,56 @@ static bool ProveNativeCorridor(const NativeTileEvidence& tile, double lat1,
   if (!tile.bounds.Contains({west, south}) ||
       !tile.bounds.Contains({east, north}) ||
       !SegmentSafetyChartFullyCoversBBox(tile.coverage,
-          {south, north, west, east})) return false;
+                                         {south, north, west, east}))
+    return false;
 
   // Cover the centreline with short overlapping boxes. The margin is
   // the union of discs along each sub-leg. Enclose those discs in strips
   // to avoid treating distant corners of a square as shoreline contact.
   const int count = 1 + static_cast<int>(std::max(std::abs(lon2 - lon1),
-      std::abs(lat2 - lat1)) / kGridResolutionDegrees);
+                                                  std::abs(lat2 - lat1)) /
+                                         kGridResolutionDegrees);
   for (int i = 0; i < count; ++i) {
     const double a = double(i) / count, b = double(i + 1) / count;
     const double y0 = lat1 + a * (lat2 - lat1), y1 = lat1 + b * (lat2 - lat1);
     const double x0 = lon1 + a * (lon2 - lon1), x1 = lon1 + b * (lon2 - lon1);
-    const double lo = std::min(y0,y1), hi = std::max(y0,y1);
-    const double left = std::min(x0,x1), right = std::max(x0,x1);
+    const double lo = std::min(y0, y1), hi = std::max(y0, y1);
+    const double left = std::min(x0, x1), right = std::max(x0, x1);
     bool covered = false;
     for (const auto& f : tile.features) {
       if (!f.geometry) return false;
       const auto& geometry = *f.geometry;
-      const bool adequate = f.known && !f.unknown &&
-                            std::isfinite(f.depth) && f.depth >= required;
+      const bool adequate = f.known && !f.unknown && std::isfinite(f.depth) &&
+                            f.depth >= required;
       if (adequate && !f.land && !f.drying && !geometry.soundings) {
         if (f.depth_area && !covered)
-          covered = s57chart::PreparedSafetyBoxRelation(
-              geometry, lo, hi, left, right, true) == 2;
+          covered = s57chart::PreparedSafetyBoxRelation(geometry, lo, hi, left,
+                                                        right, true) == 2;
         continue;
       }
       auto touches = [&](double bottom, double top, double west, double east) {
         if (!geometry.soundings)
-          return s57chart::PreparedSafetyBoxRelation(
-              geometry, bottom, top, west, east, false) != 0;
+          return s57chart::PreparedSafetyBoxRelation(geometry, bottom, top,
+                                                     west, east, false) != 0;
         if (!geometry.valid || geometry.depths.size() != geometry.points.size())
           return true;
         constexpr double guard = .00002;
-        return VisitPointsInCell(geometry, {west-guard,bottom-guard,east+guard,top+guard},
-            [&](size_t n) {return !std::isfinite(geometry.depths[n]) ||
-                                     geometry.depths[n] < required;});
+        return VisitPointsInCell(
+            geometry, {west - guard, bottom - guard, east + guard, top + guard},
+            [&](size_t n) {
+              return !std::isfinite(geometry.depths[n]) ||
+                     geometry.depths[n] < required;
+            });
       };
-      if (!touches(lo-dy, hi+dy, left-dx, right+dx)) continue;
+      if (!touches(lo - dy, hi + dy, left - dx, right + dx)) continue;
       if (margin == 0) return false;
       constexpr int strips = 16;
       for (int j = -strips; j < strips; ++j) {
-        const double u = double(j) / strips, v = double(j+1) / strips;
+        const double u = double(j) / strips, v = double(j + 1) / strips;
         const double nearest = std::min(std::abs(u), std::abs(v));
-        const double width = dx * std::sqrt(1-nearest*nearest);
-        if (touches(lo+dy*u, hi+dy*v, left-width, right+width)) return false;
+        const double width = dx * std::sqrt(1 - nearest * nearest);
+        if (touches(lo + dy * u, hi + dy * v, left - width, right + width))
+          return false;
       }
     }
     if (!covered) return false;
@@ -1101,8 +1108,8 @@ bool RecoverPreparedCm93BoundaryDepth(
         inserted.first->second =
             CollectCm93SafetyTileRules(chart, tile_min_lat, tile_min_lon);
       point_class = ChartPointSafetyClassAtPreparedVector(
-          chart, chart_db_index, probe_lat, probe_lon, kSourceCm93, &source, stats,
-          &probe_results[i], inserted.first->second);
+          chart, chart_db_index, probe_lat, probe_lon, kSourceCm93, &source,
+          stats, &probe_results[i], inserted.first->second);
     }
     probes[i] = {SegmentSafetyDepthProbeClass(point_class),
                  probe_results[i].has_depth != 0, probe_results[i].min_depth_m};
@@ -2111,8 +2118,10 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
       for (int i = 0; i < static_cast<int>(grid_cell_count); ++i) {
         std::set<int> stack;
         SegmentSafetyCandidateChartsAt(
-            GlobalGridCoordinate(lat_tile, i / tile.cols, kTileCells, tile.resolution),
-            GlobalGridCoordinate(lon_tile, i % tile.cols, kTileCells, tile.resolution),
+            GlobalGridCoordinate(lat_tile, i / tile.cols, kTileCells,
+                                 tile.resolution),
+            GlobalGridCoordinate(lon_tile, i % tile.cols, kTileCells,
+                                 tile.resolution),
             stack, stats);
         if (!stack.empty() && (stack.size() != 1 || !stack.count(native_index)))
           break;
@@ -2143,17 +2152,18 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
             const double north = tile.min_lat + kGridTileDegrees + pad;
             const double east = tile.min_lon + kGridTileDegrees + pad;
             if (west > -180 && east < 180 &&
-                SegmentSafetyTileChartCandidates(south, west, north, east).size() == 1) {
+                SegmentSafetyTileChartCandidates(south, west, north, east)
+                        .size() == 1) {
               auto evidence = std::make_shared<NativeTileEvidence>();
               evidence->bounds = {west, south, east, north};
               evidence->coverage = NativeChartCoverage(
                   ChartData->GetChartTableEntry(native_index));
-              const auto rules = CollectSafetyBoxRules(native, tile.min_lat,
-                  tile.min_lon, kGridTileDegrees, pad);
+              const auto rules = CollectSafetyBoxRules(
+                  native, tile.min_lat, tile.min_lon, kGridTileDegrees, pad);
               for (const auto& rule : rules)
-                evidence->features.push_back({rule.geometry, rule.land, rule.drying,
-                    rule.depth_area, rule.has_depth,
-                    rule.unknown_depth, rule.min_depth_m});
+                evidence->features.push_back(
+                    {rule.geometry, rule.land, rule.drying, rule.depth_area,
+                     rule.has_depth, rule.unknown_depth, rule.min_depth_m});
               tile.native = std::move(evidence);
             }
           }
@@ -2169,7 +2179,8 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
   for (int r = 0; r < tile.rows; ++r) {
     // Yield between native rows. Reenter through the point cache next
     // time, with fresh chart pointers. Always allow forward progress.
-    if (native && stats->deadline != std::chrono::steady_clock::time_point::max() &&
+    if (native &&
+        stats->deadline != std::chrono::steady_clock::time_point::max() &&
         stats->point_cache_misses > 0 &&
         std::chrono::steady_clock::now() >= stats->deadline) {
       stats->yielded = true;
@@ -2234,8 +2245,7 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
               prepared_point_chart, tile.min_lat, tile.min_lon);
         point_class = ChartPointSafetyClassAtPreparedVector(
             prepared_point_chart, prepared_cm93_db_index, cell_lat, cell_lon,
-            kSourceCm93, &source, stats, &cell_result,
-            inserted.first->second);
+            kSourceCm93, &source, stats, &cell_result, inserted.first->second);
         ++cm93_batch_cells;
       } else {
         cm93_tile_rules.clear();
@@ -2257,8 +2267,8 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
         ++cm93_depth_boundary_attempts;
         if (RecoverPreparedCm93BoundaryDepth(
                 cell_lat, cell_lon, tile.resolution, stats, &cell_result,
-                prepared_cm93, prepared_cm93_db_index,
-                tile.min_lat, tile.min_lon, &cm93_tile_rules))
+                prepared_cm93, prepared_cm93_db_index, tile.min_lat,
+                tile.min_lon, &cm93_tile_rules))
           ++cm93_depth_boundary_recoveries;
       }
       tile.classes[cell_index] = (unsigned char)point_class;
@@ -2918,12 +2928,14 @@ bool SegmentSafetyRouteMaskTraversalCheck(
     SegmentSafetySource source = kSourceNone;
     if (!SegmentSafetyRouteMaskCellAt(y, x, safety_margin_nm, check_depth,
                                       minimum_depth_m, force_authoritative_fine,
-                                      stats, blocked ? nullptr : result, &flags, &source)) {
+                                      stats, blocked ? nullptr : result, &flags,
+                                      &source)) {
       // Worker-side misses enqueue their exact mask tile.  Continue walking
       // the segment so a single query publishes every missing tile instead
       // of forcing one worker/GUI round trip per 0.05-degree boundary.  The
       // query still fails closed below until all samples are available.
-      if (stats && (stats->awaiting_senc || stats->native_unavailable)) return false;
+      if (stats && (stats->awaiting_senc || stats->native_unavailable))
+        return false;
       missing_mask = true;
       all_clear = false;
     } else {
@@ -2969,22 +2981,24 @@ bool SegmentSafetyRouteMaskTraversalCheck(
         single_native && evidence &&
         !(blocked & (kRouteBlockUnknownDepth | kRouteBlockNoChart |
                      kRouteBlockUnknownClass | kRouteNeedsTile)) &&
-        ProveNativeCorridor(*evidence, lat1, lon1, lat2, lon2,
-                            safety_margin_nm, minimum_depth_m)) {
+        ProveNativeCorridor(*evidence, lat1, lon1, lat2, lon2, safety_margin_nm,
+                            minimum_depth_m)) {
       stats->refined = true;
       SetSegmentSafetySource(result, hit_source);
       return false;
     }
-    SegmentSafetySetRouteMaskHitResult(result, first_flags, hit_source,
-                                        first_y, first_x, first_index, steps);
-    if (force_authoritative_fine && result && (blocked != first_flags || missing_mask)) {
+    SegmentSafetySetRouteMaskHitResult(result, first_flags, hit_source, first_y,
+                                       first_x, first_index, steps);
+    if (force_authoritative_fine && result &&
+        (blocked != first_flags || missing_mask)) {
       std::string summary = "first blocked sample reported, grid flags include";
       if (blocked & kRouteBlockLand) summary += " land";
       if (blocked & kRouteBlockDrying) summary += " drying";
       if (blocked & kRouteBlockTooShallow) summary += " shallow";
       if (blocked & kRouteBlockMargin) summary += " margin";
       if (blocked & kRouteBlockUnknownDepth) summary += " unknown-depth";
-      if (blocked & (kRouteBlockNoChart | kRouteBlockUnknownClass)) summary += " no-data";
+      if (blocked & (kRouteBlockNoChart | kRouteBlockUnknownClass))
+        summary += " no-data";
       if (missing_mask || (blocked & kRouteNeedsTile)) summary += " pending";
       SetSegmentSafetyMessage(result, summary.c_str());
     }
@@ -3625,7 +3639,8 @@ bool ChartSegmentPointClassificationCheck(
     if (stats) stats->geometry_check_ms += geometry_timer.Time();
     return true;
   }
-  if (stats && (stats->awaiting_senc || stats->native_unavailable)) return false;
+  if (stats && (stats->awaiting_senc || stats->native_unavailable))
+    return false;
   if (route_mask_answered) {
     if (stats) stats->geometry_check_ms += geometry_timer.Time();
     return false;

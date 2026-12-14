@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  ***************************************************************************/
 #include "navigation_safety.h"
+#include "chart_safety_context.h"
 
 #include <algorithm>
 #include <cmath>
@@ -87,6 +88,7 @@ bool CheckNavigationRoute(
   result->complete = true;
   result->safe = true;
   result->segments.reserve(positions.size() - 1);
+  unsigned first_revision = 0;
   for (size_t index = 0; index + 1 < positions.size(); ++index) {
     HostApi123::SegmentSafetyResult segment{};
     segment.struct_size = sizeof(segment);
@@ -95,14 +97,25 @@ bool CheckNavigationRoute(
         query(positions[index].latitude, positions[index].longitude,
               positions[index + 1].latitude, positions[index + 1].longitude,
               &options, &segment);
-    if (!queried || !KnownStatus(segment.status)) {
+    // The first GUI query can itself establish the initial catalogue.
+    // A route cannot combine otherwise clear legs from two chart sets.
+    if (index == 0) first_revision = chart_context.Revision();
+    if (index && first_revision != chart_context.Revision()) {
+      segment = {};
+      segment.struct_size = sizeof(segment);
+      segment.status = HostApi123::kSegmentSafetyPendingData;
+      segment.diagnostic_reason = HostApi123::kSegmentSafetyDiagnosticPendingData;
+      std::strncpy(segment.message, "chart selection changed, retry the route",
+                   sizeof(segment.message));
+    } else if (!queried || !KnownStatus(segment.status)) {
       segment.status = HostApi123::kSegmentSafetyError;
       std::strncpy(segment.message, "chart query failed",
                    sizeof(segment.message));
     }
     // A caller can supply a different query implementation (including
     // older hosts). A shoreline alone cannot certify a depth request.
-    if (options.check_depth && segment.status == HostApi123::kSegmentSafetySafe &&
+    if (options.check_depth &&
+        segment.status == HostApi123::kSegmentSafetySafe &&
         (segment.used_fallback ||
          segment.source == HostApi123::kSegmentSafetySourceGshhsFallback)) {
       segment.status = HostApi123::kSegmentSafetyUnknownDepth;

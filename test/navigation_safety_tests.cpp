@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include "navigation_safety.h"
+#include "chart_safety_context.h"
 
 namespace {
 using Api = HostApi123;
@@ -69,8 +70,8 @@ TEST(NavigationSafety, ShorelineFallbackCannotEstablishDepth) {
             Api::kSegmentSafetyUnknownDepth);
   EXPECT_EQ(ResolveShorelineStatus(Api::kSegmentSafetySafe, false),
             Api::kSegmentSafetySafe);
-  for (auto hit : {Api::kSegmentSafetyCrossesLand,
-                   Api::kSegmentSafetyWithinLandMargin})
+  for (auto hit :
+       {Api::kSegmentSafetyCrossesLand, Api::kSegmentSafetyWithinLandMargin})
     EXPECT_EQ(ResolveShorelineStatus(hit, true), hit);
 
   Api::NavigationSafetyProfile profile;
@@ -92,6 +93,23 @@ TEST(NavigationSafety, ShorelineFallbackCannotEstablishDepth) {
   EXPECT_EQ(result.segments.front().status, Api::kSegmentSafetyUnknownDepth);
   EXPECT_FALSE(result.complete);
   EXPECT_FALSE(result.safe);
+}
+
+TEST(NavigationSafety, ChangedChartSetCannotCertifyOneRoute) {
+  int calls = 0;
+  Api::NavigationRouteSafetyResult result;
+  auto query = [&](double, double, double, double,
+                   const Api::SegmentSafetyOptions*,
+                   Api::SegmentSafetyResult* segment) {
+    if (++calls == 2) ocpn::chart_safety::chart_context.Invalidate();
+    segment->status = Api::kSegmentSafetySafe;
+    return true;
+  };
+  ASSERT_TRUE(CheckNavigationRoute({}, kRoute, query, &result));
+  EXPECT_FALSE(result.complete);
+  EXPECT_FALSE(result.safe);
+  ASSERT_EQ(result.segments.size(), 2u);
+  EXPECT_EQ(result.segments.back().status, Api::kSegmentSafetyPendingData);
 }
 
 TEST(NavigationSafety, ChecksFinalLegAndReportsUnsafeGeometry) {

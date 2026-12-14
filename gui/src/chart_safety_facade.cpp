@@ -86,6 +86,7 @@
 #include "chart_safety_depth.h"
 #include "chart_safety_api.h"
 #include "chart_safety_service.h"
+#include "chart_safety_context.h"
 #include "chart_safety_internal.h"
 #include "navigation_safety.h"
 #include "gui_lib.h"
@@ -125,8 +126,10 @@ wxString PointDiagnostic(double lat, double lon) {
 
 int GetPendingRequestCount() {
   wxMutexLocker lock(s_segment_safety_cache_mutex);
-  return static_cast<int>(s_segment_safety_pending_route_mask_requests.size() +
-                          s_segment_safety_inflight_route_mask_requests.size());
+  return static_cast<int>(
+             s_segment_safety_pending_route_mask_requests.size() +
+             s_segment_safety_inflight_route_mask_requests.size()) +
+         (chart_context.RefreshPending() ? 1 : 0);
 }
 
 bool ServicePendingRequests(int max_requests, int max_milliseconds,
@@ -141,7 +144,8 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
   if (!wxThread::IsMain()) return false;
 
   wxStopWatch timer;
-  if (!ChartData || !ChartData->IsValid()) return false;
+  if (!ChartData || !ChartData->IsValid() || ChartData->ChartDatabase::IsBusy())
+    return false;
   SegmentSafetyRefreshPersistentChartIdentity();
   SegmentSafetyCoreStats work;
   if (max_milliseconds > 0)
@@ -204,7 +208,8 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       wxMutexLocker lock(s_segment_safety_cache_mutex);
       s_segment_safety_inflight_route_mask_requests.erase(request.key);
       auto& pending = s_segment_safety_pending_route_mask_requests
-                          .emplace(request.key, request).first->second;
+                          .emplace(request.key, request)
+                          .first->second;
       pending.force_authoritative_fine |= request.force_authoritative_fine;
       break;
     }
@@ -616,9 +621,9 @@ bool PrepareHazardSnapshot(double min_lat, double min_lon, double max_lat,
   return !snapshot->charts.empty();
 }
 
-bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
-                  const SegmentSafetyOptions* options,
-                  SegmentSafetyResult* result) {
+static bool CheckSegmentImpl(double lat1, double lon1, double lat2, double lon2,
+                             const SegmentSafetyOptions* options,
+                             SegmentSafetyResult* result) {
   std::chrono::steady_clock::time_point query_start =
       std::chrono::steady_clock::now();
   InitSegmentSafetyResult(result);
@@ -631,7 +636,8 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
   // unbounded coordinates into tile-index integer conversions.
   // Follow the short continuous crossing. Cell/tile lookup uses cyclic keys.
   UnwrapSafetySegment(lon1, lon2);
-  if (wxThread::IsMain() && (!ChartData || !ChartData->IsValid())) {
+  if (wxThread::IsMain() && (!ChartData || !ChartData->IsValid() ||
+                             ChartData->ChartDatabase::IsBusy())) {
     SetSegmentSafetyStatus(result, kNoData);
     SetSegmentSafetyDiagnosticReason(result, kDiagnosticNoChartDatabase);
     SetSegmentSafetyMessage(result,
@@ -908,7 +914,8 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
       SetSegmentSafetyMessage(
           result, "segment is clear using chart point land classification");
       if (stats.refined)
-        SetSegmentSafetyMessage(result, "ENC depth areas cover track and clearance checks passed");
+        SetSegmentSafetyMessage(
+            result, "ENC depth areas cover track and clearance checks passed");
       if (open_water_shortcut) {
         SetSegmentSafetyMessage(
             result,
@@ -954,6 +961,30 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
     ApplySegmentSafetyStats(result, stats);
     log_query("no-data");
   }
+  return true;
+}
+
+bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
+                  const SegmentSafetyOptions* options,
+                  SegmentSafetyResult* result) {
+  if (wxThread::IsMain())
+    return CheckSegmentImpl(lat1, lon1, lat2, lon2, options, result);
+
+  const auto token = chart_context.Revision();
+  if (chart_context.Current(token)) {
+    const bool ok = CheckSegmentImpl(lat1, lon1, lat2, lon2, options, result);
+    if (!ok || chart_context.Current(token)) return ok;
+  } else if (!ValidSegmentInput(lat1, lon1, lat2, lon2, options)) {
+    InitSegmentSafetyResult(result);
+    SetSegmentSafetyStatus(result, kError);
+    return false;
+  }
+  chart_context.RequestRefresh();
+  InitSegmentSafetyResult(result);
+  SetSegmentSafetyStatus(result, kPendingData);
+  SetSegmentSafetyDiagnosticReason(result, kDiagnosticPendingData);
+  SetSegmentSafetyMessage(result,
+                          "chart selection changed, retry after GUI refresh");
   return true;
 }
 

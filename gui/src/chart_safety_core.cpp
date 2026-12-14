@@ -89,6 +89,7 @@
 #include "chart_safety_geometry.h"
 #include "chart_safety_api.h"
 #include "chart_safety_service.h"
+#include "chart_safety_context.h"
 #include "chart_safety_internal.h"
 #include "gui_lib.h"
 #include "navutil.h"
@@ -824,7 +825,8 @@ std::string SegmentSafetyRouteMaskKey(long lat_tile, long lon_tile,
   // Rounded buckets can straddle a depth threshold or a halo boundary.
   char buf[192];
   snprintf(buf, sizeof(buf), "%d:%ld:%ld:r%.8f:m%.17g:d%d:%.17g",
-           SegmentSafetyCurrentGroupIndex(), lat_tile, lon_tile, kGridResolutionDegrees, safety_margin_nm, check_depth ? 1 : 0,
+           SegmentSafetyCurrentGroupIndex(), lat_tile, lon_tile,
+           kGridResolutionDegrees, safety_margin_nm, check_depth ? 1 : 0,
            check_depth ? minimum_depth_m : 0.0);
   return std::string(buf);
 }
@@ -835,7 +837,9 @@ std::string SegmentSafetyCoarseRouteMaskKeyForGroup(
   // Rounded buckets can straddle a depth threshold or a halo boundary.
   char buf[192];
   snprintf(buf, sizeof(buf), "%d:%ld:%ld:cr%.8f:f%d:m%.17g:d%d:%.17g",
-           group_index, lat_cell, lon_cell, kGridTileDegrees * kCoarseRouteMaskFactor, kCoarseRouteMaskFactor, safety_margin_nm, check_depth ? 1 : 0,
+           group_index, lat_cell, lon_cell,
+           kGridTileDegrees * kCoarseRouteMaskFactor, kCoarseRouteMaskFactor,
+           safety_margin_nm, check_depth ? 1 : 0,
            check_depth ? minimum_depth_m : 0.0);
   return std::string(buf);
 }
@@ -1432,6 +1436,7 @@ void SegmentSafetyAppendFeatureRings(s57chart* chart, const char* feature_name,
 }
 
 int SegmentSafetyCurrentGroupIndex() {
+  if (!wxThread::IsMain()) return chart_context.Group();
   ChartCanvas* canvas = gFrame && gFrame->GetFocusCanvas()
                             ? gFrame->GetFocusCanvas()
                             : (gFrame ? gFrame->GetPrimaryCanvas() : NULL);
@@ -1486,9 +1491,8 @@ wxString SegmentSafetyChartIdentity() {
     SegmentSafetyHashAdd(
         &hash, "batch-providers=" + SegmentSafetyPluginBatchProviderIdentity());
   // Older tiles may have been produced before native SENC completion.
-  return wxString::Format(
-      "ocpn-chart-safety-v8-native-senc-%016llx",
-      (unsigned long long)hash);
+  return wxString::Format("ocpn-chart-safety-v8-native-senc-%016llx",
+                          (unsigned long long)hash);
 }
 
 wxString SegmentSafetyChartCatalogIdentity(bool include_database_path) {
@@ -1520,7 +1524,11 @@ wxString SegmentSafetyChartCatalogIdentity(bool include_database_path) {
 }
 
 void SegmentSafetyRefreshPersistentChartIdentity() {
-  if (!wxThread::IsMain()) return;
+  if (!wxThread::IsMain() || !ChartData || !ChartData->IsValid() ||
+      ChartData->ChartDatabase::IsBusy())
+    return;
+  const int group = SegmentSafetyCurrentGroupIndex();
+  unsigned revision = chart_context.Revision();
   wxString identity = SegmentSafetyChartIdentity();
   wxString catalog_identity = SegmentSafetyChartCatalogIdentity();
   SegmentSafetyTileCacheIdentity identity_callback = nullptr;
@@ -1530,6 +1538,11 @@ void SegmentSafetyRefreshPersistentChartIdentity() {
   bool reload_open_water = false;
   {
     wxMutexLocker lock(s_segment_safety_cache_mutex);
+    if (identity != s_segment_safety_chart_identity ||
+        catalog_identity != s_segment_safety_chart_catalog_identity) {
+      chart_context.Invalidate();
+      revision = chart_context.Revision();
+    }
     if (identity != s_segment_safety_chart_identity) {
       reload_open_water = true;
       wxLogMessage("WR_CERT_SAFE_CACHE chart_identity old=\"%s\" new=\"%s\"",
@@ -1598,6 +1611,7 @@ void SegmentSafetyRefreshPersistentChartIdentity() {
       }
     }
   }
+  chart_context.Publish(revision, group);
   // Plugin callbacks may perform disk I/O and use their own mutex. Never call
   // them while holding the host cache mutex.
   if (identity_callback) {
@@ -2749,6 +2763,7 @@ void StoreSegmentSafetyGridTile(const std::string& key,
       // Compatibility store for older plugins which use the host-owned
       // persistent cache. New weather-routing builds register an external
       // plugin-owned tile cache instead.
+      stored.native.reset();
       s_segment_safety_persistent_base_tile_cache[key] = stored;
       while (s_segment_safety_persistent_base_tile_cache.size() >
              kMaxPersistentGridTiles)
@@ -2862,7 +2877,8 @@ bool EnsureSegmentSafetyGridTile(long lat_tile, long lon_tile,
     }
   }
 
-  if (stats && (stats->yielded || stats->awaiting_senc || stats->native_unavailable))
+  if (stats &&
+      (stats->yielded || stats->awaiting_senc || stats->native_unavailable))
     return false;
   CachedPointSafetyGridTile tile = BuildSegmentSafetyGridTile(
       lat_tile * kGridTileDegrees, lon_tile * kGridTileDegrees, lat_tile,

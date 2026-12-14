@@ -3,6 +3,7 @@
 #include <array>
 #include <random>
 #include "gui/chart_safety_cache_eviction.h"
+#include "gui/chart_safety_context.h"
 
 #include "gui/chart_safety_service.h"
 
@@ -22,6 +23,26 @@ using ocpn::chart_safety::RouteMaskRegionStart;
 
 using ocpn::chart_safety::kRouteMaskDeliveryWindow;
 using ocpn::chart_safety::RouteMaskClock;
+
+TEST(ChartSafetyService, ChartChangesRejectStaleWorkerResults) {
+  ocpn::chart_safety::ChartContext context;
+  const auto old = context.Revision();
+  EXPECT_FALSE(context.Current(old));
+  context.Publish(old, 2);
+  ASSERT_TRUE(context.Current(old));
+  EXPECT_EQ(context.Group(), 2);
+  context.Invalidate();
+  EXPECT_FALSE(context.Current(old));
+  context.RequestRefresh();
+  EXPECT_TRUE(context.RefreshPending());
+  context.Publish(context.Revision(), 3);
+  EXPECT_FALSE(context.RefreshPending());
+  EXPECT_EQ(context.Group(), 3);
+  context.Invalidate();
+  context.Publish(context.Revision(), 2);
+  EXPECT_FALSE(context.Current(old));
+  EXPECT_TRUE(context.Current(context.Revision()));
+}
 
 struct TestRouteMask {
   unsigned last_use;
