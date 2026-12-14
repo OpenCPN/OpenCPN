@@ -366,18 +366,17 @@ bool StartSegmentSafetyTileHelpers() {
   s_tile_helpers.catalogue = SegmentSafetyChartCatalogIdentity(false);
   s_tile_helpers.group = SegmentSafetyCurrentGroupIndex();
   s_tile_helpers.memory_checked = std::chrono::steady_clock::now();
-  const auto tool_arg = tool.ToStdString(wxConvUTF8),
-             host_arg = host.ToStdString(wxConvUTF8);
-  const auto profile = g_Platform->GetPrivateDataDir().ToStdString(wxConvUTF8);
-  const auto basemap = gWorldMapLocation.ToStdString(wxConvUTF8);
-  const auto group = std::to_string(s_tile_helpers.group);
+  auto tool_arg = HelperArgument(tool), host_arg = HelperArgument(host);
+  auto profile = HelperArgument(g_Platform->GetPrivateDataDir());
+  auto basemap = HelperArgument(gWorldMapLocation);
+  auto group = std::to_string(s_tile_helpers.group);
   for (unsigned n = 0; n < lanes; ++n) {
     const auto directory = root + wxString::Format("/%u", n);
     wxFileName::Mkdir(directory, 0700);
-    const auto dir_arg = directory.ToStdString(wxConvUTF8);
-    const char* argv[] = {tool_arg.c_str(), host_arg.c_str(), profile.c_str(),
-                          basemap.c_str(),  group.c_str(),    dir_arg.c_str(),
-                          nullptr};
+    auto dir_arg = HelperArgument(directory);
+    char* argv[] = {tool_arg.data(), host_arg.data(), profile.data(),
+                    basemap.data(),  group.data(),    dir_arg.data(),
+                    nullptr};
     const auto pid = wxExecute(argv, wxEXEC_ASYNC | wxEXEC_MAKE_GROUP_LEADER);
     if (pid > 0) s_tile_helpers.lanes.push_back({directory, pid, {}, {}});
   }

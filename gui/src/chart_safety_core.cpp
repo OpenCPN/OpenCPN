@@ -3841,6 +3841,16 @@ OpenWaterRegionKey SegmentSafetyOpenWaterKey(int size, long lat_tile,
           ocpn::chart_safety::CanonicalLongitudeIndex(lon_tile, 3600), size)};
 }
 
+#if defined(__linux__) && !defined(__ANDROID__)
+// wxWidgets 3.0 needs mutable argv entries. Own the UTF-8 bytes even
+// when the wxString is temporary or its conversion buffer is borrowed.
+static std::string HelperArgument(const wxString& value) {
+  const auto bytes = value.ToUTF8();
+  return bytes.data() ? std::string(bytes.data(), bytes.length())
+                      : std::string();
+}
+#endif
+
 #include "chart_safety_tile_helpers.inc"
 
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -3879,21 +3889,17 @@ bool VerifyOpenWaterLayerInHelper(const wxString& source,
   const auto result = wxFileName::CreateTempFileName("ocpn-open-water-");
   if (result.empty()) return false;
   const auto status_path = result + ".progress";
-  // wx scoped character buffers may borrow their backing string. Keep
-  // owned UTF-8 arguments for the whole call, including temporary values.
-  const auto helper_arg = helper.ToStdString(wxConvUTF8);
-  const auto executable_arg = executable.ToStdString(wxConvUTF8);
-  const auto private_arg =
-      g_Platform->GetPrivateDataDir().ToStdString(wxConvUTF8);
-  const auto basemap_arg = gWorldMapLocation.ToStdString(wxConvUTF8);
-  const auto group_arg = std::to_string(group);
-  const auto source_arg = source.ToStdString(wxConvUTF8);
-  const auto result_arg = result.ToStdString(wxConvUTF8);
-  const auto process_limit = std::to_string(verification_workers);
-  const char* argv[] = {
-      helper_arg.c_str(),  executable_arg.c_str(), private_arg.c_str(),
-      basemap_arg.c_str(), group_arg.c_str(),      source_arg.c_str(),
-      result_arg.c_str(),  process_limit.c_str(),  nullptr};
+  auto helper_arg = HelperArgument(helper);
+  auto executable_arg = HelperArgument(executable);
+  auto private_arg = HelperArgument(g_Platform->GetPrivateDataDir());
+  auto basemap_arg = HelperArgument(gWorldMapLocation);
+  auto group_arg = std::to_string(group);
+  auto source_arg = HelperArgument(source);
+  auto result_arg = HelperArgument(result);
+  auto process_limit = std::to_string(verification_workers);
+  char* argv[] = {helper_arg.data(),  executable_arg.data(), private_arg.data(),
+                  basemap_arg.data(), group_arg.data(),      source_arg.data(),
+                  result_arg.data(),  process_limit.data(),  nullptr};
   auto process = std::make_unique<OpenWaterVerificationProcess>();
   process->Redirect();
   const auto pid =
