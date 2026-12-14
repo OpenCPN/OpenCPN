@@ -2862,7 +2862,8 @@ bool EnsureSegmentSafetyGridTile(long lat_tile, long lon_tile,
     }
   }
 
-  if (stats && (stats->yielded || stats->awaiting_senc)) return false;
+  if (stats && (stats->yielded || stats->awaiting_senc || stats->native_unavailable))
+    return false;
   CachedPointSafetyGridTile tile = BuildSegmentSafetyGridTile(
       lat_tile * kGridTileDegrees, lon_tile * kGridTileDegrees, lat_tile,
       lon_tile, stats, require_depth);
@@ -3421,6 +3422,7 @@ CachedSegmentSafetyRouteMaskTile BuildSegmentSafetyRouteMaskTile(
   }
   if (base_tile.classes.empty()) return mask;
 
+  mask.native = base_tile.native;
   mask.group_index = SegmentSafetyCurrentGroupIndex();
   mask.lat_tile = lat_tile;
   mask.lon_tile = lon_tile;

@@ -803,3 +803,52 @@ TEST(ChartSafetyNative, OpenWaterCrossingsNeedEvidenceForEveryTouchedRegion) {
   s_segment_safety_open_water_regions.clear();
   s_segment_safety_open_water_requested = false;
 }
+
+namespace {
+NativeTileEvidence ReviewFixture(FixtureChart &chart) {
+  NativeTileEvidence evidence;
+  evidence.bounds = {0, 0, .05, .05};
+  evidence.coverage.bbox = {0, .05, 0, .05};
+  const float outline[] = {0, 0, 0, .05, .05, .05, .05, 0};
+  evidence.coverage.coverage.push_back(
+      SegmentSafetyRingFromFloatTable(outline, 4));
+  for (auto &rule : CollectCm93SafetyTileRules(&chart, 0, 0)) {
+    evidence.features.push_back({rule.geometry, rule.land, rule.drying,
+                                 rule.depth_area, rule.has_depth,
+                                 rule.unknown_depth, rule.min_depth_m});
+  }
+  return evidence;
+}
+
+TEST(ChartSafetyNative, RefinementRequiresDepthAndCoverageThroughout) {
+  FixtureChart chart;
+  auto check = [](const NativeTileEvidence &tile) {
+    return ProveNativeCorridor(tile, .025, .024, .025, .026, .001, 2.5);
+  };
+  EXPECT_FALSE(check(ReviewFixture(chart)));
+  chart.Ocean();
+  auto evidence = ReviewFixture(chart);
+  ASSERT_TRUE(check(evidence));
+  const float hole[] = {.0249, .025, .0251, .025, .0251, .0252, .0249, .0252};
+  evidence.coverage.no_coverage.push_back(
+      SegmentSafetyRingFromFloatTable(hole, 4));
+  EXPECT_FALSE(check(evidence));
+  evidence.coverage.no_coverage.clear();
+  evidence.features.front().unknown = true;
+  EXPECT_FALSE(check(evidence));
+  EXPECT_FALSE(ProveNativeCorridor(evidence, 0, 179, 0, -179, 0, 2.5));
+}
+
+TEST(ChartSafetyNative, RefinementKeepsLandAndClearanceInBothDirections) {
+  FixtureChart chart;
+  chart.Ocean();
+  chart.Triangle(chart.Add("LNDARE", GEO_AREA));
+  const auto evidence = ReviewFixture(chart);
+  for (double sign : {-1., 1.}) {
+    double a = .025 - sign * .001, b = .025 + sign * .001;
+    EXPECT_TRUE(ProveNativeCorridor(evidence, .025, a, .025, b, 0, 2.5));
+    EXPECT_FALSE(ProveNativeCorridor(evidence, .025, a, .025, b, .02, 2.5));
+    EXPECT_FALSE(ProveNativeCorridor(evidence, .0253, a, .0253, b, 0, 2.5));
+  }
+}
+}  // namespace

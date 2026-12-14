@@ -173,6 +173,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
     }
     if (!have_request) break;
 
+    work.native_unavailable = false;
     bool built = false;
     const bool same_group =
         request.group_index == SegmentSafetyCurrentGroupIndex();
@@ -858,6 +859,15 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
     return true;
   }
 
+  if (stats.native_unavailable) {
+    SetSegmentSafetyStatus(result, kNoData);
+    SetSegmentSafetySource(result, kSourceNone);
+    SetSegmentSafetyDiagnosticReason(result, kDiagnosticChartLoadFailed);
+    SetSegmentSafetyMessage(result, "native ENC objects unavailable");
+    ApplySegmentSafetyStats(result, stats);
+    return true;
+  }
+
   if (stats.awaiting_senc) {
     SetSegmentSafetyStatus(result, kPendingData);
     SetSegmentSafetySource(result, kSourceNone);
@@ -897,6 +907,8 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
       SetSegmentSafetyDiagnosticReason(result, kDiagnosticChartGeometryClear);
       SetSegmentSafetyMessage(
           result, "segment is clear using chart point land classification");
+      if (stats.refined)
+        SetSegmentSafetyMessage(result, "ENC depth areas cover track and clearance checks passed");
       if (open_water_shortcut) {
         SetSegmentSafetyMessage(
             result,
