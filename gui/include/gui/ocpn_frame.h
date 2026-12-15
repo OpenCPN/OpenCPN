@@ -527,6 +527,7 @@ private:
   void PlayAnchorwatchAlertSound();
   void ODoSetSize(void);
   void DoCOGSet(void);
+  void PrepareClose();
 
   void UpdateAllToolbars(ColorScheme cs);
 

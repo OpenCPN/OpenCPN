@@ -1501,6 +1501,16 @@ void MyFrame::OnExit(wxCommandEvent &event) {
   quitflag++;  // signal to the timer loop
 }
 
+void MyFrame::PrepareClose() {
+  // Some Android shutdown logic proceeds through MyFrame::OnCloseWindow()
+  //  This is not common, depends probably on device performance
+  //  and other workflows.
+  //  Accomodate it here
+#ifdef __ANDROID__
+  DoCloseAndroid();  // never returns
+#endif
+}
+
 void MyFrame::OnCloseWindow(wxCloseEvent &event) {
   //    It is possible that double clicks on application exit box could cause
   //    re-entrance here Not good, and don't need it anyway, so simply return.
@@ -1509,6 +1519,7 @@ void MyFrame::OnCloseWindow(wxCloseEvent &event) {
     //            OnCloseWindow"));
     return;
   }
+  PrepareClose();
 
   // The Options dialog, and other deferred init items, are not fully
   // initialized. Best to just cancel the close request. This is probably only

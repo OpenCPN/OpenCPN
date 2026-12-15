@@ -268,6 +268,7 @@ void setDownloadStatus(int status, std::string url);
 void androidPlaySound(const wxString soundfile, AndroidSound *sound);
 
 extern void androidTerminate();
+extern void DoCloseAndroid();
 
 // SAF utilities
 bool ValidateSAFPermissions(int seq);

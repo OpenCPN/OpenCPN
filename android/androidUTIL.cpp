@@ -5310,6 +5310,11 @@ void AndroidRemoveSystemFile(wxString file) {
       MakeCommand1(0, "REMOVE_SYSTEM_FILE", "sparameter", file));
 }
 
+void DoCloseAndroid() {
+  doAndroidPersistShutdownState();
+  exit(0);
+}
+
 void doAndroidPersistShutdownState() {
   qDebug() << "doAndroidPersistShutdownState() starting...";
   wxLogMessage(_T("doAndroidPersistShutdownState() starting..."));
