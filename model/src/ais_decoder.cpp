@@ -3064,8 +3064,15 @@ AisError AisDecoder::DecodeN0183(const wxString &str) {
         sentence_accumulator += tkz.GetNextToken();
       }
 
+      // Incomplete sequences without a first fragment must not grow forever.
+      if (sentence_accumulator.Len() >= AIS_MAX_MESSAGE_LEN) {
+        sentence_accumulator.Clear();
+        return AIS_NMEAVDX_TOO_LONG;
+      }
+
       if (isentence == nsentences) {
         string_to_parse = sentence_accumulator;
+        sentence_accumulator.Clear();
       }
     }
   }
