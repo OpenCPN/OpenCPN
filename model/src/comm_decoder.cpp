@@ -431,7 +431,7 @@ bool CommDecoder::DecodeSignalK(std::string s, NavData& temp_data) {
   rapidjson::Document root;
 
   root.Parse(s);
-  if (root.HasParseError()) return false;
+  if (root.HasParseError() || !root.IsObject()) return false;
 
   if (root.HasMember("updates") && root["updates"].IsArray()) {
     for (rapidjson::Value::ConstValueIterator itr = root["updates"].Begin();
@@ -447,10 +447,12 @@ void CommDecoder::handleUpdate(const rapidjson::Value& update,
                                NavData& temp_data) {
   wxString sfixtime = "";
 
-  if (update.HasMember("timestamp")) {
+  if (!update.IsObject()) return;
+  if (update.HasMember("timestamp") && update["timestamp"].IsString()) {
     sfixtime = update["timestamp"].GetString();
   }
-  if (update.HasMember("source") && update["source"].HasMember("src")) {
+  if (update.HasMember("source") && update["source"].IsObject() &&
+      update["source"].HasMember("src")) {
     if (update["source"]["src"].IsString()) {
       src_string = update["source"]["src"].GetString();
     } else if (update["source"]["src"].IsUint64()) {
@@ -471,7 +473,8 @@ void CommDecoder::handleUpdate(const rapidjson::Value& update,
 void CommDecoder::updateItem(const rapidjson::Value& item, wxString& sfixtime,
                              NavData& temp_data) {
   bool bposValid = false;
-  if (item.HasMember("path") && item.HasMember("value")) {
+  if (item.IsObject() && item.HasMember("path") && item["path"].IsString() &&
+      item.HasMember("value")) {
     const wxString& update_path = item["path"].GetString();
 
     if (update_path == "navigation.gnss.methodQuality") {
@@ -539,7 +542,8 @@ void CommDecoder::updateItem(const rapidjson::Value& item, wxString& sfixtime,
 bool CommDecoder::updateNavigationPosition(const rapidjson::Value& value,
                                            const wxString& sfixtime,
                                            NavData& temp_data) {
-  if ((value.HasMember("latitude") && value["latitude"].IsDouble()) &&
+  if (value.IsObject() &&
+      (value.HasMember("latitude") && value["latitude"].IsDouble()) &&
       (value.HasMember("longitude") && value["longitude"].IsDouble())) {
     // wxLogMessage(" ***** Position Update");
     temp_data.gLat = value["latitude"].GetDouble();
@@ -553,6 +557,7 @@ bool CommDecoder::updateNavigationPosition(const rapidjson::Value& value,
 void CommDecoder::updateNavigationSpeedOverGround(const rapidjson::Value& value,
                                                   const wxString& sfixtime,
                                                   NavData& temp_data) {
+  if (!value.IsNumber()) return;
   double sog_ms = value.GetDouble();
   double sog_knot = sog_ms * 1.9438444924406;  // m/s to knots
   // wxLogMessage(wxString::Format(" ***** SOG: %f, %f", sog_ms, sog_knot));
@@ -562,6 +567,7 @@ void CommDecoder::updateNavigationSpeedOverGround(const rapidjson::Value& value,
 void CommDecoder::updateNavigationCourseOverGround(
     const rapidjson::Value& value, const wxString& sfixtime,
     NavData& temp_data) {
+  if (!value.IsNumber()) return;
   double cog_rad = value.GetDouble();
   double cog_deg = GEODESIC_RAD2DEG(cog_rad);
   // wxLogMessage(wxString::Format(" ***** COG: %f, %f", cog_rad, cog_deg));
@@ -575,7 +581,8 @@ void CommDecoder::updateGnssSatellites(const rapidjson::Value& value,
     if (value.GetInt() > 0) {
       temp_data.n_satellites = value.GetInt();
     }
-  } else if ((value.HasMember("count") && value["count"].IsInt())) {
+  } else if (value.IsObject() && value.HasMember("count") &&
+             value["count"].IsInt()) {
     temp_data.n_satellites = value["count"].GetInt();
   }
   //  If "gnss.methodQuality" is "no GPS", then clear the satellite count
@@ -589,17 +596,20 @@ void CommDecoder::updateGnssSatellites(const rapidjson::Value& value,
 void CommDecoder::updateHeadingTrue(const rapidjson::Value& value,
                                     const wxString& sfixtime,
                                     NavData& temp_data) {
+  if (!value.IsNumber()) return;
   temp_data.gHdt = GEODESIC_RAD2DEG(value.GetDouble());
 }
 
 void CommDecoder::updateHeadingMagnetic(const rapidjson::Value& value,
                                         const wxString& sfixtime,
                                         NavData& temp_data) {
+  if (!value.IsNumber()) return;
   temp_data.gHdm = GEODESIC_RAD2DEG(value.GetDouble());
 }
 
 void CommDecoder::updateMagneticVariance(const rapidjson::Value& value,
                                          const wxString& sfixtime,
                                          NavData& temp_data) {
+  if (!value.IsNumber()) return;
   temp_data.gVar = GEODESIC_RAD2DEG(value.GetDouble());
 }

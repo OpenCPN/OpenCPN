@@ -2053,14 +2053,19 @@ bool AisDecoder::HandleN2K_129793(const N2000MsgPtr &n2k_msg) {
 //----------------------------------------------------------------------------------
 //     Handle events from SignalK
 //----------------------------------------------------------------------------------
+/** Return the string of a Signal K value, "" if it is not a string. */
+static const char *SkString(const rapidjson::Value &v) {
+  return v.IsString() ? v.GetString() : "";
+}
+
 void AisDecoder::HandleSignalK(const SignalKMsgPtr &sK_msg) {
   rapidjson::Document root;
 
   root.Parse(sK_msg->raw_message);
 
-  if (root.HasParseError()) return;
+  if (root.HasParseError() || !root.IsObject()) return;
 
-  if (root.HasMember("self")) {
+  if (root.HasMember("self") && root["self"].IsString()) {
     // m_signalk_selfid = "vessels." + (root["self"].AsString());
     m_signalk_selfid =
         (root["self"]
@@ -2178,7 +2183,8 @@ void AisDecoder::handleUpdate(const std::shared_ptr<AisTargetData> &pTargetData,
                               bool bnewtarget, const rapidjson::Value &update) {
   wxString sfixtime = "";
 
-  if (update.HasMember("timestamp")) {
+  if (!update.IsObject()) return;
+  if (update.HasMember("timestamp") && update["timestamp"].IsString()) {
     sfixtime = update["timestamp"].GetString();
   }
   if (update.HasMember("values") && update["values"].IsArray()) {
@@ -2209,11 +2215,14 @@ void AisDecoder::handleUpdate(const std::shared_ptr<AisTargetData> &pTargetData,
 void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
                             bool bnewtarget, const rapidjson::Value &item,
                             wxString &sfixtime) const {
-  if (item.HasMember("path") && item.HasMember("value")) {
+  if (item.IsObject() && item.HasMember("path") && item["path"].IsString() &&
+      item.HasMember("value")) {
     const wxString &update_path = item["path"].GetString();
     if (update_path == "navigation.position") {
-      if (item["value"].HasMember("latitude") &&
-          item["value"].HasMember("longitude")) {
+      if (item["value"].IsObject() && item["value"].HasMember("latitude") &&
+          item["value"].HasMember("longitude") &&
+          item["value"]["latitude"].IsNumber() &&
+          item["value"]["longitude"].IsNumber()) {
         wxDateTime now = wxDateTime::Now();
         now.MakeUTC();
         double lat = item["value"]["latitude"].GetDouble();
@@ -2249,13 +2258,15 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
       pTargetData->ROTAIS = deg_min < 0 ? -rotais : rotais;
       pTargetData->ROTIND = wxRound(deg_min);
     } else if (update_path == "design.aisShipType") {
-      if (item["value"].HasMember("id")) {
+      if (item["value"].IsObject() && item["value"].HasMember("id") &&
+          item["value"]["id"].IsUint()) {
         if (!pTargetData->b_isDSCtarget) {
           pTargetData->ShipType = item["value"]["id"].GetUint();
         }
       }
     } else if (update_path == "atonType") {
-      if (item["value"].HasMember("id")) {
+      if (item["value"].IsObject() && item["value"].HasMember("id") &&
+          item["value"]["id"].IsUint()) {
         pTargetData->ShipType = item["value"]["id"].GetUint();
       }
     } else if (update_path == "virtual") {
@@ -2273,12 +2284,12 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
         }
       }
     } else if (update_path == "design.draft") {
-      if (item["value"].HasMember("maximum") &&
+      if (item["value"].IsObject() && item["value"].HasMember("maximum") &&
           item["value"]["maximum"].IsNumber()) {
         pTargetData->Draft = item["value"]["maximum"].GetDouble();
         pTargetData->Euro_Draft = item["value"]["maximum"].GetDouble();
       }
-      if (item["value"].HasMember("current") &&
+      if (item["value"].IsObject() && item["value"].HasMember("current") &&
           item["value"]["current"].IsNumber()) {
         double draft = item["value"]["current"].GetDouble();
         if (draft > 0) {
@@ -2288,7 +2299,7 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
       }
     } else if (update_path == "design.length") {
       if (pTargetData->DimB == 0) {
-        if (item["value"].HasMember("overall")) {
+        if (item["value"].IsObject() && item["value"].HasMember("overall")) {
           if (item["value"]["overall"].IsNumber()) {
             pTargetData->Euro_Length = item["value"]["overall"].GetDouble();
             pTargetData->DimA = item["value"]["overall"].GetDouble();
@@ -2297,7 +2308,7 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
         }
       }
     } else if (update_path == "sensors.ais.class") {
-      wxString aisclass = item["value"].GetString();
+      wxString aisclass = SkString(item["value"]);
       if (aisclass == "A") {
         if (!pTargetData->b_isDSCtarget) pTargetData->Class = AIS_CLASS_A;
       } else if (aisclass == "B") {
@@ -2343,7 +2354,7 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
         }
       }
     } else if (update_path == "navigation.state") {
-      wxString state = item["value"].GetString();
+      wxString state = SkString(item["value"]);
       if (state == "motoring") {
         pTargetData->NavStatus = UNDERWAY_USING_ENGINE;
       } else if (state == "anchored") {
@@ -2372,12 +2383,12 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
         pTargetData->NavStatus = UNDEFINED;
       }
     } else if (update_path == "navigation.destination.commonName") {
-      const wxString &destination = item["value"].GetString();
+      const wxString &destination = SkString(item["value"]);
       pTargetData->Destination[0] = '\0';
       strncpy(pTargetData->Destination, destination.c_str(),
               DESTINATION_LEN - 1);
     } else if (update_path == "navigation.destination.eta") {
-      const wxString &eta = item["value"].GetString();
+      const wxString &eta = SkString(item["value"]);
       if (eta.Len()) {
         // Parse ISO 8601 date/time
         wxDateTime tz;
@@ -2388,9 +2399,9 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
         pTargetData->ETA_Min = tz.GetMinute();
       }
     } else if (update_path == "navigation.specialManeuver") {
-      if (strcmp("not available", item["value"].GetString()) != 0 &&
+      if (strcmp("not available", SkString(item["value"])) != 0 &&
           pTargetData->IMO < 1) {
-        const wxString &bluesign = item["value"].GetString();
+        const wxString &bluesign = SkString(item["value"]);
         if ("not engaged" == bluesign) {
           pTargetData->blue_paddle = 1;
         }
@@ -2401,18 +2412,20 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
             pTargetData->blue_paddle == 2 ? true : false;
       }
     } else if (update_path == "sensors.ais.designatedAreaCode") {
-      if (item["value"].GetInt() == 200) {  // European inland
+      // 200: European inland
+      if (item["value"].IsInt() && item["value"].GetInt() == 200) {
         pTargetData->b_hasInlandDac = true;
       }
     } else if (update_path == "sensors.ais.functionalId") {
-      if (item["value"].GetInt() == 10 && pTargetData->b_hasInlandDac) {
+      if (item["value"].IsInt() && item["value"].GetInt() == 10 &&
+          pTargetData->b_hasInlandDac) {
         // "Inland ship static and voyage related data"
         pTargetData->b_isEuroInland = true;
       }
 
       // METEO Data
     } else if (update_path == "environment.date") {
-      const wxString &issued = item["value"].GetString();
+      const wxString &issued = SkString(item["value"]);
       if (issued.Len()) {
         // Parse ISO 8601 date/time
         wxDateTime tz;
