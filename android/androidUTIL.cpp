@@ -5320,7 +5320,7 @@ void doAndroidPersistShutdownState() {
   wxLogMessage(_T("doAndroidPersistShutdownState() starting..."));
 
   // Stop tracking
-  gFrame->TrackOff();
+  if (gFrame) gFrame->TrackOff();
 
   //  Give any requesting plugins a PreShutdownHook call
   SendPreShutdownHookToPlugins();
@@ -5397,7 +5397,7 @@ void doAndroidPersistShutdownState() {
     }
   }
 
-  if (gFrame->GetPrimaryCanvas()->GetpCurrentStack()) {
+  if (gFrame && gFrame->GetPrimaryCanvas()->GetpCurrentStack()) {
     g_restore_stackindex =
         gFrame->GetPrimaryCanvas()->GetpCurrentStack()->CurrentStackEntry;
     g_restore_dbindex = gFrame->GetPrimaryCanvas()
