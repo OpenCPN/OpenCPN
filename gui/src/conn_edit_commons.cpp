@@ -179,6 +179,11 @@ class ApRepeaterDataCheckboxImpl : public conn_edit::ApRepeaterDataCheckbox {
 public:
   void Reload() override { SetValue(m_params.send_ap_repeater_data); };
 
+  void SetValue(bool value) override {
+    m_params.send_ap_repeater_data = value;
+    wxCheckBox::SetValue(value);
+  }
+
 protected:
   ApRepeaterDataCheckboxImpl(wxWindow* parent, ConnectionParams& params,
                              std::function<void()> on_change)
@@ -421,13 +426,8 @@ protected:
     m_output_box = new OutputCheckBox(this, m_params, [&] { OnChange(); });
     vbox->Add(m_input_box, flags);
     vbox->Add(m_output_box, flags);
-    m_ap_rptr_data_box =
-        conn_edit::ApRepeaterDataCheckbox::Create(this, m_params, [&] {
-          if (m_ap_rptr_data_box && m_ap_rptr_data_box->GetValue()) {
-            m_output_box->SetValue(true);
-            m_on_ap_data_enabled();
-          }
-        });
+    m_ap_rptr_data_box = conn_edit::ApRepeaterDataCheckbox::Create(
+        this, m_params, [&] { OnApRptrDataChange(); });
     auto hbox = new wxBoxSizer(wxHORIZONTAL);
     hbox->Add(m_ap_rptr_data_box, wxSizerFlags());
     hbox->Add(new InfoButton(this, g_btouch, kApDataHelpTitle, kApDataHelp),
@@ -444,7 +444,15 @@ private:
   OutputCheckBox* m_output_box;
   wxCheckBox* m_ap_rptr_data_box;
 
+  void OnApRptrDataChange() {
+    if (m_ap_rptr_data_box && m_ap_rptr_data_box->GetValue()) {
+      m_output_box->SetValue(true);
+      m_on_ap_data_enabled();
+    }
+  }
+
   void OnChange() {
+    bool was_input = m_params.direction == PortDirection::kInput;
     if (m_input_box->GetValue() && m_output_box->GetValue())
       m_params.direction = PortDirection::kInOut;
     else if (m_input_box->GetValue())
@@ -452,7 +460,12 @@ private:
     else if (m_output_box->GetValue())
       m_params.direction = PortDirection::kOutput;
     else
-      wxLogWarning("Inconsistent GUI direction state");
+      m_params.direction =
+          was_input ? PortDirection::kOutput : PortDirection::kInput;
+    if (m_params.direction == PortDirection::kInput && m_ap_rptr_data_box)
+      m_ap_rptr_data_box->SetValue(false);
+    m_input_box->Reload();
+    m_output_box->Reload();
   }
 };  //  InputOutputPanelImpl
 
