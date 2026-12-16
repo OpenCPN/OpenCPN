@@ -959,8 +959,11 @@ private:
       auto hbox = new wxBoxSizer(wxHORIZONTAL);
       hbox->Add(new RmbRmcCheckbox(this), wxSizerFlags().Expand());
       hbox->Add(1, 1, 1, wxEXPAND);
+#ifndef __ANDROID__
+      // Android cannot handle a button whose parent class is wxFrame
       hbox->Add(new InfoButton(this, g_btouch, kInfoHeader, kInfo),
                 wxSizerFlags().Border());
+#endif
       SetSizer(hbox);
       wxWindow::Layout();
       wxWindow::Show();
