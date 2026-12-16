@@ -114,7 +114,7 @@ public:
       : wxDialog(parent, wxID_ANY, _("Safe Restart")),
         m_timer(new ModalDialogTimer(this, 15, wxID_CANCEL)) {
     auto vbox = new wxBoxSizer(wxVERTICAL);
-    vbox->Add(new HtmlWindow(this), wxSizerFlags(1).Expand());
+    vbox->Add(new HtmlWindow(this), wxSizerFlags(1).Expand().Border());
     vbox->Add(new ButtonSizer(this), wxSizerFlags().Expand().Border());
     SetSizer(vbox);
     wxDialog::Layout();
