@@ -4528,6 +4528,13 @@ void MyFrame::FinalizeChartDBUpdate() {
     InitTimer.Start(100, wxTIMER_ONE_SHOT);
   }
 
+  // Clear single chart selection from each canvas
+  // Will be re-evaluated with updated chart database
+  for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {
+    ChartCanvas *cc = g_canvasArray.Item(i);
+    if (cc) cc->m_singleChart = nullptr;
+  }
+
   bool b_groupchange = ScrubGroupArray();
   ChartData->ApplyGroupArray(g_pGroupArray);
   RefreshGroupIndices();
