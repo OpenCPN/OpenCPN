@@ -573,7 +573,7 @@ in the Advanced info
       m_sentences_text->SetLabel(text);
       m_parent->Layout();
     }
-  };  // Statbox
+  };  // FilterBox
 
 public:
   void Reload() override {
