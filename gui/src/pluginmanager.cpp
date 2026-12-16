@@ -5359,7 +5359,7 @@ _OCPN_DLStatus OCPN_downloadFileBackground(const wxString& url,
   msg += url;
   msg += " to: ";
   msg += outputFile;
-  wxLogMessage(msg);
+  wxLogMessage("%s", msg);  // Print message literally, may contain %20, etc.
 
   //  Create a single event handler to receive status events
 
