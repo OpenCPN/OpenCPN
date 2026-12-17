@@ -618,12 +618,7 @@ protected:
   PortComboImpl(wxWindow* parent, wxString& port)
       : PortCombo(parent), m_port(port) {
     PortComboImpl::LoadSerialPorts();
-    Bind(wxEVT_COMBOBOX, [&](wxCommandEvent& e) {
-      std::string value = GetValue().ToStdString();
-      size_t pos = value.find(' ');  // Strip away informational info
-      m_port = pos == std::string::npos ? value : value.substr(0, pos);
-      e.Skip();
-    });
+    Bind(wxEVT_COMBOBOX, [&](wxCommandEvent& e) { OnPortSelected(e); });
     m_device_list_listener.Init(SystemEvents::GetInstance().evt_dev_change,
                                 [&](ObservedEvt&) { LoadSerialPorts(); });
   }
@@ -631,6 +626,16 @@ protected:
 private:
   wxString& m_port;
   obs::Listener m_device_list_listener;
+
+  void OnPortSelected(wxCommandEvent& e) {
+    std::string value = GetValue().ToStdString();
+    auto it = value.begin();  // strip trailing port info
+    for (; it != value.end(); it++) {
+      if (std::isspace(*it)) break;
+    }
+    m_port = it == value.end() ? value : value.substr(0, it - value.begin());
+    e.Skip();
+  }
 
   virtual void LoadSerialPorts() {
     /** Sort all links to same device as equals. */
