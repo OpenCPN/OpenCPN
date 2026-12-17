@@ -2860,7 +2860,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
   wxBoxSizer* itemBoxSizer01 = new wxBoxSizer(wxHORIZONTAL);
   topSizer->Add(itemBoxSizer01, 0, wxEXPAND);
   Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected, this);
-  Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp, this);
 
   double iconSize = GetCharWidth() * 4;
   double dpi_mult = g_Platform->GetDisplayDIPMult(this);
@@ -2889,8 +2888,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
   itemBoxSizer01->Add(m_itemStaticBitmap, 0, wxEXPAND | wxALL, 10);
   m_itemStaticBitmap->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected,
                            this);
-  m_itemStaticBitmap->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp,
-                           this);
 
   wxBoxSizer* itemBoxSizer02 = new wxBoxSizer(wxVERTICAL);
   itemBoxSizer01->Add(itemBoxSizer02, 1, wxEXPAND | wxALL, 0);
@@ -2914,7 +2911,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
     }
     m_pName = new wxStaticText(this, wxID_ANY, nameString);
     m_pName->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected, this);
-    m_pName->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp, this);
     itemBoxSizer02->Add(m_pName, 0, /*wxEXPAND|*/ wxALL, 5);
 
     wxFlexGridSizer* sl1 = new wxFlexGridSizer(2, 0, 0);
@@ -2927,7 +2923,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
       m_pVersion->Hide();
     }
     m_pVersion->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected, this);
-    m_pVersion->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp, this);
 
     m_cbEnable = new wxCheckBox(this, wxID_ANY, _("Enabled"));
     sl1->Add(m_cbEnable, 1, wxALIGN_RIGHT | wxTOP, 5);
@@ -2950,7 +2945,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
                          wxSize(maxDescriptionWidth, -1), wxST_NO_AUTORESIZE);
     itemBoxSizer02->Add(m_pDescription, 0, wxEXPAND | wxALL, 5);
     m_pDescription->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected, this);
-    m_pDescription->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp, this);
 
   } else {
     wxFlexGridSizer* itemBoxSizer03 = new wxFlexGridSizer(4, 0, 0);
@@ -2960,7 +2954,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
     wxString nameString = m_plugin.m_common_name;
     m_pName = new wxStaticText(this, wxID_ANY, nameString);
     m_pName->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected, this);
-    m_pName->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp, this);
 
     // Avoid known bug in wxGTK3
 #ifndef __WXGTK3__
@@ -2980,7 +2973,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
       m_pVersion->Hide();
     }
     m_pVersion->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected, this);
-    m_pVersion->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp, this);
 
     m_cbEnable = new wxCheckBox(this, wxID_ANY, _("Enabled"));
     itemBoxSizer03->Add(m_cbEnable, 1, wxALIGN_RIGHT | wxTOP, 10);
@@ -2993,7 +2985,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
         wxSize(-1, -1) /*, wxST_NO_AUTORESIZE*/);
     itemBoxSizer02->Add(m_pDescription, 1, wxEXPAND | wxALL, 5);
     m_pDescription->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected, this);
-    m_pDescription->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp, this);
   }
 
   if (!bCompact) {
@@ -3072,8 +3063,6 @@ PluginPanel::PluginPanel(wxPanel* parent, wxWindowID id, const wxPoint& pos,
   m_itemStatusIconBitmap->SetToolTip(message_by_status(stat));
   m_itemStatusIconBitmap->Bind(wxEVT_LEFT_DOWN, &PluginPanel::OnPluginSelected,
                                this);
-  m_itemStatusIconBitmap->Bind(wxEVT_LEFT_UP, &PluginPanel::OnPluginSelectedUp,
-                               this);
 
   itemBoxSizer01->Add(m_itemStatusIconBitmap, 0, wxEXPAND | wxALL, 20);
 
@@ -3121,29 +3110,7 @@ void PluginPanel::SetActionLabel(wxString& label) {
 static wxStopWatch swclick;
 static int downx, downy;
 
-void PluginPanel::OnPluginSelected(wxMouseEvent& event) {
-#ifdef __ANDROID__
-  swclick.Start();
-  event.GetPosition(&downx, &downy);
-#else
-  DoPluginSelect();
-#endif
-}
-
-void PluginPanel::OnPluginSelectedUp(wxMouseEvent& event) {
-#ifdef __ANDROID__
-  qDebug() << swclick.Time();
-  if (swclick.Time() < 200) {
-    int upx, upy;
-    event.GetPosition(&upx, &upy);
-    if ((fabs(upx - downx) < GetCharWidth()) &&
-        (fabs(upy - downy) < GetCharWidth())) {
-      DoPluginSelect();
-    }
-  }
-  swclick.Start();
-#endif
-}
+void PluginPanel::OnPluginSelected(wxMouseEvent& event) { DoPluginSelect(); }
 
 void PluginPanel::DoPluginSelect() {
   if (m_plugin.m_status == PluginStatus::ManagedInstallAvailable) {
