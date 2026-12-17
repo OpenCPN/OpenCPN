@@ -39,6 +39,19 @@ public:
     mark.m_IsVisible = true;
     bool routeAdded = AddPlugInRoute(&route, false),
          markAdded = AddSingleWaypoint(&mark, false);
+    // A hidden route also contains A. It must not displace the visible one.
+    PlugIn_Route_ExV2 hidden;
+    hidden.m_GUID = "probe-hidden";
+    hidden.m_NameString = "Hidden route";
+    hidden.m_isVisible = false;
+    hidden.pWaypointList->Append(
+        new PlugIn_Waypoint_ExV2(50.80, -1.10, "circle", "A", "probe-point-a"));
+    hidden.pWaypointList->Append(
+        new PlugIn_Waypoint_ExV2(50.76, -1.10, "circle", "D", "probe-point-d"));
+    const bool hidden_added = AddPlugInRouteExV2(&hidden, false);
+    PlugIn_Waypoint on_leg(50.83, -1.10, "circle", "On leg", "probe-on-leg");
+    on_leg.m_IsVisible = true;
+    const bool on_leg_added = AddSingleWaypoint(&on_leg, false);
     PlugIn_Route_ExV2 shared;
     shared.m_GUID = "probe-shared-route";
     shared.m_NameString = "Second route";
@@ -50,7 +63,8 @@ public:
     std::printf("SETUP route=%d mark=%d shared=%d api=%d\n", routeAdded,
                 markAdded, shared_added, bool(api));
     std::fflush(stdout);
-    ready = routeAdded && markAdded && shared_added && bool(api);
+    ready = routeAdded && markAdded && shared_added && hidden_added &&
+            on_leg_added && bool(api);
   }
   bool RenderOverlayMultiCanvas(wxDC&, PlugIn_ViewPort* vp, int canvas,
                                 int) override {
@@ -87,13 +101,34 @@ public:
     check("isolated-mark", 50.78, -1.14, Type::kObjectRoutepoint, "probe-mark",
           "");
     check("empty-chart", 50.75, -1.18, Type::kObjectChart, "", "");
+    check("mark-over-leg", 50.83, -1.10, Type::kObjectRoutepoint,
+          "probe-on-leg", "");
+    check("hidden-leg", 50.78, -1.10, Type::kObjectChart, "", "");
     if (api->ActivateRoutePI("probe-shared-route", true)) {
       check("shared-point-active-route", 50.80, -1.10, Type::kObjectRoutepoint,
             "probe-point-a", "probe-shared-route");
-      api->ActivateRoutePI("probe-shared-route", false);
+      check("unrelated-active-route", 50.84, -1.10, Type::kObjectRoutepoint,
+            "probe-point-b", "probe-route");
+      if (!api->ActivateRoutePI("probe-shared-route", false)) ++failures;
+      check("shared-point-after-deactivation", 50.80, -1.10,
+            Type::kObjectRoutepoint, "probe-point-a", "probe-route");
     } else {
       ++failures;
       std::printf("CONTEXT activate-second-route FAIL\n");
+    }
+    if (api->ActivateRoutePI("probe-hidden", true)) {
+      auto active = api->GetRoute("probe-hidden");
+      if (!active || active->m_isVisible || !active->m_isActive) {
+        ++failures;
+        std::printf("CONTEXT hidden-route-setup FAIL\n");
+      }
+      check("hidden-active-shared", 50.80, -1.10, Type::kObjectRoutepoint,
+            "probe-point-a", "probe-route");
+      check("hidden-active-end", 50.76, -1.10, Type::kObjectChart, "", "");
+      api->ActivateRoutePI("probe-hidden", false);
+    } else {
+      ++failures;
+      std::printf("CONTEXT activate-hidden-route FAIL\n");
     }
     for (int invalid_canvas : {-1, 99}) {
       auto context = api->GetContextAtPointEx(0, 0, invalid_canvas);

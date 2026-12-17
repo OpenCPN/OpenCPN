@@ -1,6 +1,7 @@
 # Loaded-plugin context regression (Linux)
 
-This creates two temporary routes sharing a waypoint and an isolated mark through the public plugin APIs,
+This creates three temporary routes sharing a waypoint and two marks through
+the public plugin APIs,
 then queries the actual host's pixel-to-position conversion and selection logic.
 It does not inject selection flags or replace the host's route/waypoint classes.
 The overlay callback queries both `HostApi121::GetContextAtPoint` and the
@@ -43,11 +44,14 @@ xvfb-run -a -s '-screen 0 1280x1024x24 -extension GLX' \
 
 The shared waypoint returns the first visible route when neither route is
 active. Activating the second route makes the extended API return its GUID
-for the same waypoint. Other checks cover a waypoint unique to each route, a
+for the same waypoint. Deactivating it restores the first route. Activating
+the hidden route must leave that selection intact and its hidden endpoint
+must still return chart context. A standalone mark on a leg has no route GUID.
+Other checks cover a waypoint unique to each route, a
 route segment, an isolated mark, empty chart, and invalid indices on API 1.23.
 The legacy API returns the same object type and identifier for valid canvases.
 
 GDB stops after the checks and reports the failure count. Require the
-`CONTEXT_RESULT failures=0` line and nine passing cases. GDB stops the test
+`CONTEXT_RESULT failures=0` line and 15 passing cases. GDB stops the test
 application at this breakpoint. Use an isolated profile with no connected
 navigation equipment because the probe activates a test route.

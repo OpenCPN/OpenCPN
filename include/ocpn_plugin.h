@@ -7933,7 +7933,7 @@ public:
   /**
    * Return the object at the given canvas pixel and its identifier.
    * Route waypoints also return the route chosen by the canvas selection:
-   * the active route takes precedence, otherwise the first visible route.
+   * prefer the active visible route, otherwise the first visible route.
    */
   virtual std::shared_ptr<PiPointContextEx> GetContextAtPointEx(
       int x, int y, int canvas_index);
