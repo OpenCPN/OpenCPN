@@ -624,3 +624,40 @@ TEST(ChartSafetyOptionalAbi,
   EXPECT_EQ(s_segment_safety_external_tile_cache.lookup, nullptr);
   s_segment_safety_external_tile_cache = saved;
 }
+
+TEST(ChartSafetyKeys, AdjacentThresholdsMustNotShareAnAnswer) {
+  EXPECT_NE(SegmentSafetyRouteMaskKey(1, 2, .075, true, 2.5),
+            SegmentSafetyRouteMaskKey(1, 2, .075, true, 2.501));
+  EXPECT_NE(SegmentSafetyRouteMaskKey(1, 2, .075, true, 2.5),
+            SegmentSafetyRouteMaskKey(1, 2, .0751, true, 2.5));
+  EXPECT_NE(SegmentSafetyCoarseRouteMaskKey(1, 2, .075, true, 2.5),
+            SegmentSafetyCoarseRouteMaskKey(1, 2, .075, true, 2.501));
+  EXPECT_NE(SegmentSafetySegmentCacheKey(1, 2, 3, 4, 0, true, 2.5),
+            SegmentSafetySegmentCacheKey(3, 4, 1, 2, 0, true, 2.5));
+}
+
+TEST(ChartSafetyKeys, TransientResultsAreNeverReplayed) {
+  for (auto status : {kPendingData, kNoData, kUnknownDepth, kError}) {
+    CachedSegmentSafetyResult value{};
+    value.status = status;
+    StoreSegmentSafetySegmentCache("unavailable", value, nullptr);
+    EXPECT_FALSE(LookupSegmentSafetySegmentCache("unavailable", &value));
+  }
+}
+
+TEST(ChartSafetyKeys, MissingPointCanBeRetriedWithoutClearingCaches) {
+  const std::string key = "retry-native-point";
+  CachedPointSafetyClassification point{};
+  StoreSegmentSafetyPointCache(key, point);
+  EXPECT_FALSE(LookupSegmentSafetyPointCache(key, &point));
+  point.source = kSourceVectorChart;
+  StoreSegmentSafetyPointCache(key, point);
+  ASSERT_TRUE(LookupSegmentSafetyPointCache(key, &point));
+  EXPECT_EQ(point.point_class, kPointNoData);
+  point.point_class = kPointLand;
+  StoreSegmentSafetyPointCache(key, point);
+  CachedPointSafetyClassification ready{};
+  ASSERT_TRUE(LookupSegmentSafetyPointCache(key, &ready));
+  EXPECT_EQ(ready.point_class, kPointLand);
+  s_segment_safety_point_cache.erase(key);
+}

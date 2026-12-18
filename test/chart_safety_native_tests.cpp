@@ -106,13 +106,12 @@ public:
 };
 SegmentSafetyResult Classify(FixtureChart &chart) {
   auto rules = CollectCm93SafetyTileRules(&chart, 0, 0);
-  ViewPort vp;
   SegmentSafetyResult result{};
   result.struct_size = sizeof(result);
   InitSegmentSafetyResult(&result);
   SegmentSafetySource source;
-  auto cls = ChartPointSafetyClassAtPreparedCm93(
-      &chart, 123, .025, .025, &vp, &source, nullptr, &result, rules);
+  auto cls = ChartPointSafetyClassAtPreparedVector(
+      &chart, 123, .025, .025, kSourceCm93, &source, nullptr, &result, rules);
   result.status = cls;
   return result;
 }
@@ -803,4 +802,105 @@ TEST(ChartSafetyNative, OpenWaterCrossingsNeedEvidenceForEveryTouchedRegion) {
                                               0.0, &proof));
   s_segment_safety_open_water_regions.clear();
   s_segment_safety_open_water_requested = false;
+}
+
+namespace {
+NativeTileEvidence ReviewFixture(FixtureChart &chart) {
+  NativeTileEvidence evidence;
+  evidence.bounds = {0, 0, .05, .05};
+  evidence.coverage.bbox = {0, .05, 0, .05};
+  const float outline[] = {0, 0, 0, .05, .05, .05, .05, 0};
+  evidence.coverage.coverage.push_back(
+      SegmentSafetyRingFromFloatTable(outline, 4));
+  for (auto &rule : CollectCm93SafetyTileRules(&chart, 0, 0)) {
+    evidence.features.push_back({rule.geometry, rule.land, rule.drying,
+                                 rule.depth_area, rule.has_depth,
+                                 rule.unknown_depth, rule.min_depth_m});
+  }
+  return evidence;
+}
+
+TEST(ChartSafetyNative, RefinementRequiresDepthAndCoverageThroughout) {
+  FixtureChart chart;
+  auto check = [](const NativeTileEvidence &tile) {
+    return ProveNativeCorridor(tile, .025, .024, .025, .026, .001, 2.5);
+  };
+  EXPECT_FALSE(check(ReviewFixture(chart)));
+  chart.Ocean();
+  auto evidence = ReviewFixture(chart);
+  ASSERT_TRUE(check(evidence));
+  const float hole[] = {.0249, .025, .0251, .025, .0251, .0252, .0249, .0252};
+  evidence.coverage.no_coverage.push_back(
+      SegmentSafetyRingFromFloatTable(hole, 4));
+  EXPECT_FALSE(check(evidence));
+  evidence.coverage.no_coverage.clear();
+  evidence.features.front().unknown = true;
+  EXPECT_FALSE(check(evidence));
+  EXPECT_FALSE(ProveNativeCorridor(evidence, 0, 179, 0, -179, 0, 2.5));
+}
+
+TEST(ChartSafetyNative, RefinementKeepsLandAndClearanceInBothDirections) {
+  FixtureChart chart;
+  chart.Ocean();
+  chart.Triangle(chart.Add("LNDARE", GEO_AREA));
+  const auto evidence = ReviewFixture(chart);
+  for (double sign : {-1., 1.}) {
+    double a = .025 - sign * .001, b = .025 + sign * .001;
+    EXPECT_TRUE(ProveNativeCorridor(evidence, .025, a, .025, b, 0, 2.5));
+    EXPECT_FALSE(ProveNativeCorridor(evidence, .025, a, .025, b, .02, 2.5));
+    EXPECT_FALSE(ProveNativeCorridor(evidence, .0253, a, .0253, b, 0, 2.5));
+  }
+}
+}  // namespace
+
+TEST(ChartSafetyNative, DepthBandJoinRequiresMatchingEdgesAndProjection) {
+  auto square = [](double x) {
+    PreparedGeometry g;
+    g.kind = PreparedGeometry::kArea;
+    g.valid = true;
+    g.geographic = {x, 0, x + 1, 1};
+    g.triangles = {{{{x, 0}, {x + 1, 0}, {x, 1}}},
+                   {{{x, 1}, {x + 1, 0}, {x + 1, 1}}}};
+    g.triangle_boxes.assign(2, g.geographic);
+    BuildTriangleBoundary(&g);
+    return g;
+  };
+  const auto left = square(0);
+  auto right = square(1);
+  const CellBox crossing{.9, .4, 1.1, .6};
+  EXPECT_FALSE(TessellationContainsCell(left, crossing));
+  EXPECT_FALSE(TessellationContainsCell(right, crossing));
+  PreparedGeometry joined;
+  ASSERT_TRUE(JoinDepthAreas({&left, &right}, &joined));
+  EXPECT_TRUE(TessellationContainsCell(joined, crossing));
+  right = square(1.0000001);
+  PreparedGeometry gap;
+  ASSERT_TRUE(JoinDepthAreas({&left, &right}, &gap));
+  EXPECT_FALSE(TessellationContainsCell(gap, crossing));
+  right.ref_lat = 1;
+  PreparedGeometry mixed;
+  EXPECT_FALSE(JoinDepthAreas({&left, &right}, &mixed));
+}
+
+TEST(ChartSafetyNative, ProviderHonoursActiveCellsAndDepthAcrossWords) {
+  SegmentSafetyPluginBatchGroup group(66);
+  group.active[0] = group.active[65] = 1;
+  const uint64_t hits[] = {3, 3};
+  ChartSafetyFeature feature{};
+  feature.flags = HostApi123::kChartSafetyFeatureHasDepth |
+                  HostApi123::kChartSafetyFeatureDrying;
+  feature.minimum_depth_m = 2;
+  feature.struct_size = sizeof(feature) - 1;
+  SegmentSafetyPluginBatchVisit(&group, &feature, hits, 2);
+  EXPECT_FALSE(group.has_depth[0]);
+  feature.struct_size = sizeof(feature);
+  SegmentSafetyPluginBatchVisit(&group, &feature, hits, 2);
+  feature.minimum_depth_m = 20;
+  SegmentSafetyPluginBatchVisit(&group, &feature, hits, 2);
+  for (int index : {0, 65}) {
+    EXPECT_TRUE(group.drying[index]);
+    EXPECT_FLOAT_EQ(group.min_depth_m[index], 2);
+  }
+  EXPECT_FALSE(group.has_depth[1]);
+  EXPECT_FALSE(group.drying[64]);
 }

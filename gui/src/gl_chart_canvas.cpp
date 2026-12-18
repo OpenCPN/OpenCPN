@@ -68,6 +68,7 @@
 #include "chartbase.h"
 #include "chart_ctx_factory.h"
 #include "chartdb.h"
+#include "chart_safety_context.h"
 #include "chartimg.h"
 #include "chcanv.h"
 #include "ch_info_win.h"
@@ -4349,6 +4350,8 @@ void glChartCanvas::Render() {
   if (m_pParentCanvas->m_show_focus_bar &&
       (g_canvasConfig != 0)) {  // multi-canvas?
     if (m_pParentCanvas == wxWindow::FindFocus()) {
+      if (g_focusCanvas != m_pParentCanvas)
+        ocpn::chart_safety::chart_context.Invalidate();
       g_focusCanvas = m_pParentCanvas;
 
       wxColour colour = GetGlobalColor("BLUE4");

@@ -151,7 +151,10 @@ inline constexpr long kMaxChartHitLogs = 20;
 inline constexpr long kMaxWorkerTileMissLogs = 20;
 inline constexpr long kMaxQueryLogs = 160;
 
+struct NativeTileEvidence;
 struct CachedPointSafetyGridTile {
+  // Session-only. No borrowed chart objects or serialized geometry.
+  std::shared_ptr<const NativeTileEvidence> native;
   int group_index{0};
   long lat_tile{0};
   long lon_tile{0};
@@ -182,6 +185,7 @@ struct CachedPointSafetyGridTile {
 };
 
 struct CachedSegmentSafetyRouteMaskTile {
+  std::shared_ptr<const NativeTileEvidence> native;
   int group_index{0};
   long lat_tile{0};
   long lon_tile{0};
@@ -230,6 +234,7 @@ struct SegmentSafetyRouteMaskRequest {
   bool check_depth{false};
   double minimum_depth_m{0.0};
   bool force_authoritative_fine{false};
+  std::set<std::string> deferred_grids;
 };
 
 enum SegmentSafetyCoarseRouteMaskState {
@@ -282,6 +287,16 @@ struct CachedSegmentSafetyResult {
 };
 
 struct SegmentSafetyCoreStats {
+  std::shared_ptr<const NativeTileEvidence> native;
+  bool refined{false};
+  bool allow_shoreline{false};
+  bool awaiting_senc{false};
+  bool native_unavailable{false};
+  bool yielded{false};
+  int grid_builds{0};
+  std::set<std::string> *deferred_grids{nullptr};
+  std::chrono::steady_clock::time_point deadline{
+      std::chrono::steady_clock::time_point::max()};
   int chart_stack_entries{0};
   int candidate_chart_count{0};
   int raster_chart_count{0};

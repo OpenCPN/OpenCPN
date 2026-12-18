@@ -89,6 +89,7 @@
 #include "chart_safety_geometry.h"
 #include "chart_safety_api.h"
 #include "chart_safety_service.h"
+#include "chart_safety_context.h"
 #include "chart_safety_internal.h"
 #include "gui_lib.h"
 #include "navutil.h"
@@ -821,24 +822,25 @@ std::string SegmentSafetyRouteMaskKey(long lat_tile, long lon_tile,
                                       double safety_margin_nm, bool check_depth,
                                       double minimum_depth_m) {
   lon_tile = CanonicalLongitudeIndex(lon_tile, 3600);
-  long margin_mm = lround(wxMax(0.0, safety_margin_nm) * 1000.0);
-  long depth_cm = check_depth ? lround(wxMax(0.0, minimum_depth_m) * 100.0) : 0;
-  char buf[160];
-  snprintf(buf, sizeof(buf), "%d:%ld:%ld:r%.8f:m%ld:d%d:%ld",
+  // Rounded buckets can straddle a depth threshold or a halo boundary.
+  char buf[192];
+  snprintf(buf, sizeof(buf), "%d:%ld:%ld:r%.8f:m%.17g:d%d:%.17g",
            SegmentSafetyCurrentGroupIndex(), lat_tile, lon_tile,
-           kGridResolutionDegrees, margin_mm, check_depth ? 1 : 0, depth_cm);
+           kGridResolutionDegrees, safety_margin_nm, check_depth ? 1 : 0,
+           check_depth ? minimum_depth_m : 0.0);
   return std::string(buf);
 }
 
 std::string SegmentSafetyCoarseRouteMaskKeyForGroup(
     int group_index, long lat_cell, long lon_cell, double safety_margin_nm,
     bool check_depth, double minimum_depth_m) {
-  long margin_mm = lround(wxMax(0.0, safety_margin_nm) * 1000.0);
-  long depth_cm = check_depth ? lround(wxMax(0.0, minimum_depth_m) * 100.0) : 0;
-  char buf[160];
-  snprintf(buf, sizeof(buf), "%d:%ld:%ld:cr%.8f:f%d:m%ld:d%d:%ld", group_index,
-           lat_cell, lon_cell, kGridTileDegrees * kCoarseRouteMaskFactor,
-           kCoarseRouteMaskFactor, margin_mm, check_depth ? 1 : 0, depth_cm);
+  // Rounded buckets can straddle a depth threshold or a halo boundary.
+  char buf[192];
+  snprintf(buf, sizeof(buf), "%d:%ld:%ld:cr%.8f:f%d:m%.17g:d%d:%.17g",
+           group_index, lat_cell, lon_cell,
+           kGridTileDegrees * kCoarseRouteMaskFactor, kCoarseRouteMaskFactor,
+           safety_margin_nm, check_depth ? 1 : 0,
+           check_depth ? minimum_depth_m : 0.0);
   return std::string(buf);
 }
 
@@ -1434,6 +1436,7 @@ void SegmentSafetyAppendFeatureRings(s57chart* chart, const char* feature_name,
 }
 
 int SegmentSafetyCurrentGroupIndex() {
+  if (!wxThread::IsMain()) return chart_context.Group();
   ChartCanvas* canvas = gFrame && gFrame->GetFocusCanvas()
                             ? gFrame->GetFocusCanvas()
                             : (gFrame ? gFrame->GetPrimaryCanvas() : NULL);
@@ -1481,17 +1484,16 @@ wxString SegmentSafetyChartIdentity() {
   // Keep only global semantic inputs here.  Individual chart metadata is
   // fingerprinted per tile, allowing a chart update to invalidate affected
   // waters without discarding an otherwise valid regional atlas.
-  SegmentSafetyHashAdd(&hash, "semantic-grid-v7-geometry-prototype-4-dateline");
+  SegmentSafetyHashAdd(&hash, "semantic-grid-v9-native-open");
+  if (NativeRefinementEnabled()) SegmentSafetyHashAdd(&hash, "full-detail-v1");
   SegmentSafetyHashAdd(
       &hash, wxString::Format("group=%d", SegmentSafetyCurrentGroupIndex()));
   if (g_pi_manager)
     SegmentSafetyHashAdd(
         &hash, "batch-providers=" + SegmentSafetyPluginBatchProviderIdentity());
-  // Seam coverage selection and cyclic halo identities changed. Rebuild raw
-  // tiles and dependent certificates; old unknown/clear cells are stale.
-  return wxString::Format(
-      "ocpn-chart-safety-v7-geometry-prototype-4-dateline-%016llx",
-      (unsigned long long)hash);
+  // Older tiles may have been produced before native SENC completion.
+  return wxString::Format("ocpn-chart-safety-v8-native-senc-%016llx",
+                          (unsigned long long)hash);
 }
 
 wxString SegmentSafetyChartCatalogIdentity(bool include_database_path) {
@@ -1523,7 +1525,11 @@ wxString SegmentSafetyChartCatalogIdentity(bool include_database_path) {
 }
 
 void SegmentSafetyRefreshPersistentChartIdentity() {
-  if (!wxThread::IsMain()) return;
+  if (!wxThread::IsMain() || !ChartData || !ChartData->IsValid() ||
+      ChartData->ChartDatabase::IsBusy())
+    return;
+  const int group = SegmentSafetyCurrentGroupIndex();
+  unsigned revision = chart_context.Revision();
   wxString identity = SegmentSafetyChartIdentity();
   wxString catalog_identity = SegmentSafetyChartCatalogIdentity();
   SegmentSafetyTileCacheIdentity identity_callback = nullptr;
@@ -1533,6 +1539,11 @@ void SegmentSafetyRefreshPersistentChartIdentity() {
   bool reload_open_water = false;
   {
     wxMutexLocker lock(s_segment_safety_cache_mutex);
+    if (identity != s_segment_safety_chart_identity ||
+        catalog_identity != s_segment_safety_chart_catalog_identity) {
+      chart_context.Invalidate();
+      revision = chart_context.Revision();
+    }
     if (identity != s_segment_safety_chart_identity) {
       reload_open_water = true;
       wxLogMessage("WR_CERT_SAFE_CACHE chart_identity old=\"%s\" new=\"%s\"",
@@ -1578,6 +1589,11 @@ void SegmentSafetyRefreshPersistentChartIdentity() {
       // available for selective validation.  Derived masks and broad proofs
       // do not, so discard them whenever the catalogue changes.
       if (!initial_catalog) {
+        // Active lookups (including workers) can bypass disk dependency
+        // validation. Keep selective reuse only in the persistent cache.
+        s_segment_safety_grid_cache.clear();
+        s_segment_safety_grid_eviction.Reset();
+        s_segment_safety_pinned_grid_keys.clear();
         s_segment_safety_land_cache.clear();
         s_segment_safety_hazard_snapshot.reset();
         s_segment_safety_point_cache.clear();
@@ -1596,6 +1612,7 @@ void SegmentSafetyRefreshPersistentChartIdentity() {
       }
     }
   }
+  chart_context.Publish(revision, group);
   // Plugin callbacks may perform disk I/O and use their own mutex. Never call
   // them while holding the host cache mutex.
   if (identity_callback) {
@@ -2350,33 +2367,22 @@ std::string SegmentSafetySegmentCacheKey(double lat1, double lon1, double lat2,
                                          double lon2, double safety_margin_nm,
                                          bool check_depth,
                                          double minimum_depth_m) {
-  long a_lat = lround(lat1 / kGridResolutionDegrees);
-  long a_lon = lround(lon1 / kGridResolutionDegrees);
-  long b_lat = lround(lat2 / kGridResolutionDegrees);
-  long b_lon = lround(lon2 / kGridResolutionDegrees);
-  if (std::make_pair(b_lat, b_lon) < std::make_pair(a_lat, a_lon)) {
-    std::swap(a_lat, b_lat);
-    std::swap(a_lon, b_lon);
-  }
-  double mid_lat = (lat1 + lat2) / 2.0;
-  double cell_nm =
-      wxMin(kGridResolutionDegrees * 60.0,
-            kGridResolutionDegrees * 60.0 *
-                wxMax(0.1, fabs(cos(SegmentSafetyDegToRad(mid_lat)))));
-  long margin_bucket = lround(safety_margin_nm / wxMax(0.01, cell_nm));
-  long depth_bucket = lround(minimum_depth_m * 100.0);
-  return wxString::Format("%d:%.6f:%ld:%d:%ld:%ld:%ld:%ld:%ld",
-                          SegmentSafetyCurrentGroupIndex(),
-                          kGridResolutionDegrees, margin_bucket,
-                          check_depth ? 1 : 0, depth_bucket, a_lat, a_lon,
-                          b_lat, b_lon)
-      .ToStdString();
+  // First-hit diagnostics depend on direction and the original endpoints.
+  char buf[256];
+  snprintf(buf, sizeof(buf), "%d:%.17g:%.17g:%.17g:%.17g:m%.17g:d%d:%.17g",
+           SegmentSafetyCurrentGroupIndex(), lat1, lon1, lat2, lon2,
+           safety_margin_nm, check_depth ? 1 : 0,
+           check_depth ? minimum_depth_m : 0.0);
+  return std::string(buf);
 }
 
 void StoreSegmentSafetySegmentCache(const std::string& key,
                                     const CachedSegmentSafetyResult& value,
                                     SegmentSafetyCoreStats* stats) {
   wxMutexLocker lock(s_segment_safety_cache_mutex);
+  if (value.status == kNoData || value.status == kPendingData ||
+      value.status == kError || value.status == kUnknownDepth)
+    return;
   if (s_segment_safety_segment_cache.size() >= kMaxSegmentCacheEntries) {
     s_segment_safety_segment_cache.clear();
   }
@@ -2472,6 +2478,9 @@ CachedSegmentSafetyResult MakeCachedSegmentSafetyResult(
 
 void StoreSegmentSafetyPointCache(
     const std::string& key, const CachedPointSafetyClassification& value) {
+  // A ready chart can explicitly mark unsurveyed or unknown danger.
+  // Keep that evidence for row retries, never cache an absent source.
+  if (value.point_class == kPointNoData && value.source == kSourceNone) return;
   wxMutexLocker lock(s_segment_safety_cache_mutex);
   if (s_segment_safety_point_cache.size() >= kMaxPointCacheEntries) {
     s_segment_safety_point_cache.clear();
@@ -2758,6 +2767,7 @@ void StoreSegmentSafetyGridTile(const std::string& key,
       // Compatibility store for older plugins which use the host-owned
       // persistent cache. New weather-routing builds register an external
       // plugin-owned tile cache instead.
+      stored.native.reset();
       s_segment_safety_persistent_base_tile_cache[key] = stored;
       while (s_segment_safety_persistent_base_tile_cache.size() >
              kMaxPersistentGridTiles)
@@ -2871,10 +2881,25 @@ bool EnsureSegmentSafetyGridTile(long lat_tile, long lon_tile,
     }
   }
 
+  if (stats &&
+      (stats->yielded || stats->awaiting_senc || stats->native_unavailable))
+    return false;
+  // A margin can require multiple cold grids. Keep completed grids and
+  // resume the request on the next turn. Defer each key at most once per
+  // request so eviction of an earlier grid cannot cause a retry loop.
+  if (stats && stats->deferred_grids && stats->grid_builds > 0 &&
+      std::chrono::steady_clock::now() >= stats->deadline &&
+      stats->deferred_grids->insert(key).second) {
+    stats->yielded = true;
+    return false;
+  }
   CachedPointSafetyGridTile tile = BuildSegmentSafetyGridTile(
       lat_tile * kGridTileDegrees, lon_tile * kGridTileDegrees, lat_tile,
       lon_tile, stats, require_depth);
+  // A pending SENC is transient. Never send a partial tile to any cache.
+  if (!tile.built) return false;
   StoreSegmentSafetyGridTile(key, tile);
+  if (stats) ++stats->grid_builds;
   if (built) *built = true;
   return LookupSegmentSafetyGridTile(key, NULL);
 }
@@ -3427,6 +3452,7 @@ CachedSegmentSafetyRouteMaskTile BuildSegmentSafetyRouteMaskTile(
   }
   if (base_tile.classes.empty()) return mask;
 
+  mask.native = base_tile.native;
   mask.group_index = SegmentSafetyCurrentGroupIndex();
   mask.lat_tile = lat_tile;
   mask.lon_tile = lon_tile;
@@ -3580,6 +3606,9 @@ CachedSegmentSafetyRouteMaskTile BuildSegmentSafetyRouteMaskTile(
                 EnsureSegmentSafetyGridTile(source_lat_tile, source_lon_tile,
                                             stats, &source_built, check_depth))
               LookupSegmentSafetyGridTile(source_key, &source_tile);
+            if (!source_tile.built ||
+                (check_depth && !source_tile.depth_complete))
+              return {};
             if (source_built)
               RecordUnexpectedSegmentSafetyTileBuild(stats, source_lat_tile,
                                                      source_lon_tile);

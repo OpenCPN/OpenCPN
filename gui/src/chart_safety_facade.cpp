@@ -86,6 +86,8 @@
 #include "chart_safety_depth.h"
 #include "chart_safety_api.h"
 #include "chart_safety_service.h"
+#include "chart_safety_context.h"
+#include "gshhs.h"
 #include "chart_safety_internal.h"
 #include "navigation_safety.h"
 #include "gui_lib.h"
@@ -125,8 +127,10 @@ wxString PointDiagnostic(double lat, double lon) {
 
 int GetPendingRequestCount() {
   wxMutexLocker lock(s_segment_safety_cache_mutex);
-  return static_cast<int>(s_segment_safety_pending_route_mask_requests.size() +
-                          s_segment_safety_inflight_route_mask_requests.size());
+  return static_cast<int>(
+             s_segment_safety_pending_route_mask_requests.size() +
+             s_segment_safety_inflight_route_mask_requests.size()) +
+         (chart_context.RefreshPending() ? 1 : 0);
 }
 
 bool ServicePendingRequests(int max_requests, int max_milliseconds,
@@ -141,6 +145,13 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
   if (!wxThread::IsMain()) return false;
 
   wxStopWatch timer;
+  if (!ChartData || !ChartData->IsValid() || ChartData->ChartDatabase::IsBusy())
+    return false;
+  SegmentSafetyRefreshPersistentChartIdentity();
+  SegmentSafetyCoreStats work;
+  if (max_milliseconds > 0)
+    work.deadline = std::chrono::steady_clock::now() +
+                    std::chrono::milliseconds(max_milliseconds - timer.Time());
   PollSegmentSafetyTileHelpers();
   int pending_before = GetPendingRequestCount();
   int serviced = 0;
@@ -167,6 +178,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
     }
     if (!have_request) break;
 
+    work.native_unavailable = false;
     bool built = false;
     const bool same_group =
         request.group_index == SegmentSafetyCurrentGroupIndex();
@@ -185,12 +197,28 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
           request.force_authoritative_fine;
       break;
     }
+    work.deferred_grids =
+        max_milliseconds > 0 ? &request.deferred_grids : nullptr;
     bool ok = open_water ||
               (same_group &&
                EnsureSegmentSafetyRouteMaskTile(
                    request.lat_tile, request.lon_tile, request.safety_margin_nm,
-                   request.check_depth, request.minimum_depth_m, NULL, &built,
+                   request.check_depth, request.minimum_depth_m, &work, &built,
                    request.force_authoritative_fine, true));
+    work.deferred_grids = nullptr;
+    if (!ok && (work.yielded || work.awaiting_senc)) {
+      // Completed point classifications can be reused on the next GUI turn.
+      // Never publish an unfinished mask or spin waiting for a SENC event.
+      wxMutexLocker lock(s_segment_safety_cache_mutex);
+      s_segment_safety_inflight_route_mask_requests.erase(request.key);
+      auto& pending = s_segment_safety_pending_route_mask_requests
+                          .emplace(request.key, request)
+                          .first->second;
+      pending.force_authoritative_fine |= request.force_authoritative_fine;
+      pending.deferred_grids.insert(request.deferred_grids.begin(),
+                                    request.deferred_grids.end());
+      break;
+    }
     // A worker stops at the first absent mask and can otherwise incur one GUI
     // timer wake-up per 0.05-degree tile. Populate a bounded lookahead set of
     // exact masks while the chart is already active on the main thread. This
@@ -201,10 +229,11 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
     // force-fine validation demand-only to avoid speculative validation work.
     CachedSegmentSafetyRouteMaskTile centre_mask;
     const bool useful_to_prefetch_neighbours =
-        ok && !open_water &&
+        MayPrefetchNeighbour(max_milliseconds) && ok && !open_water &&
+        !request.force_authoritative_fine &&
         LookupSegmentSafetyRouteMaskTile(request.key, &centre_mask) &&
         centre_mask.clear_count > 0;
-    if (useful_to_prefetch_neighbours && !request.force_authoritative_fine) {
+    if (useful_to_prefetch_neighbours) {
       std::vector<std::pair<long, long>> lookahead =
           ocpn::chart_safety::PlanAdaptiveLookaheadTiles(
               request.lat_tile, request.lon_tile, request.check_depth,
@@ -223,10 +252,6 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       for (std::vector<std::pair<long, long>>::const_iterator tile =
                lookahead.begin();
            tile != lookahead.end(); ++tile) {
-        if (!ocpn::chart_safety::MayPrefetchNeighbour(timer.Time(),
-                                                      max_milliseconds)) {
-          break;
-        }
         {
           wxMutexLocker lock(s_segment_safety_cache_mutex);
           if (s_segment_safety_route_mask_cache.size() >= kMaxGridTiles) break;
@@ -243,7 +268,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
         if (EnsureSegmentSafetyRouteMaskTile(
                 neighbour_lat_tile, neighbour_lon_tile,
                 request.safety_margin_nm, request.check_depth,
-                request.minimum_depth_m, NULL, &neighbour_built, false) &&
+                request.minimum_depth_m, &work, &neighbour_built, false) &&
             neighbour_built) {
           ++built_count;
           ++prefetched_count;
@@ -255,7 +280,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       // sampling. EnsureSegmentSafetyCoarseRouteMaskCell refuses incomplete,
       // mixed, no-chart and depth-unproven evidence; no chart classification
       // is weakened or inferred here.
-      if (adaptive_coarse_lookahead) {
+      if (adaptive_coarse_lookahead && !work.yielded && !work.awaiting_senc) {
         const long coarse_lat =
             (long)floor((double)request.lat_tile / kCoarseRouteMaskFactor);
         const long coarse_lon =
@@ -263,7 +288,7 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
         CachedSegmentSafetyCoarseRouteMaskCell coarse;
         if (EnsureSegmentSafetyCoarseRouteMaskCell(
                 coarse_lat, coarse_lon, request.safety_margin_nm,
-                request.check_depth, request.minimum_depth_m, &coarse, NULL) &&
+                request.check_depth, request.minimum_depth_m, &coarse, &work) &&
             coarse.state == kCoarseCertifiedSafe)
           ++coarse_certified_count;
       }
@@ -278,9 +303,12 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
       ++built_count;
     else if (!ok)
       ++failed;
+    if (work.yielded || work.awaiting_senc) break;
   }
 
-  if (serviced > 0) PrefetchPendingSegmentSafetyTiles();
+  if (serviced > 0 &&
+      (max_milliseconds <= 0 || timer.Time() < max_milliseconds))
+    PrefetchPendingSegmentSafetyTiles();
 
   int pending_after = GetPendingRequestCount();
   // A registered plugin cache checkpoints these tiles incrementally. Keep
@@ -312,11 +340,13 @@ bool ServicePendingRequests(int max_requests, int max_milliseconds,
         "WR_GRID_REQUEST_SERVICE pending_before=%d serviced=%d built=%d "
         "prefetched=%d coarse_certified=%d failed=%d pending_after=%d "
         "elapsed_ms=%ld main_thread=1 mask_cache_size=%zu "
-        "mask_evictions=%llu protected_evictions=%llu",
+        "mask_evictions=%llu protected_evictions=%llu grid_builds=%d "
+        "yielded=%d",
         pending_before, serviced, built_count, prefetched_count,
         coarse_certified_count, failed, pending_after, timer.Time(), masks,
         static_cast<unsigned long long>(evictions),
-        static_cast<unsigned long long>(protected_evictions));
+        static_cast<unsigned long long>(protected_evictions), work.grid_builds,
+        static_cast<int>(work.yielded));
   }
   return failed == 0;
 }
@@ -597,9 +627,9 @@ bool PrepareHazardSnapshot(double min_lat, double min_lon, double max_lat,
   return !snapshot->charts.empty();
 }
 
-bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
-                  const SegmentSafetyOptions* options,
-                  SegmentSafetyResult* result) {
+static bool CheckSegmentImpl(double lat1, double lon1, double lat2, double lon2,
+                             const SegmentSafetyOptions* options,
+                             SegmentSafetyResult* result) {
   std::chrono::steady_clock::time_point query_start =
       std::chrono::steady_clock::now();
   InitSegmentSafetyResult(result);
@@ -612,7 +642,8 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
   // unbounded coordinates into tile-index integer conversions.
   // Follow the short continuous crossing. Cell/tile lookup uses cyclic keys.
   UnwrapSafetySegment(lon1, lon2);
-  if (wxThread::IsMain() && (!ChartData || !ChartData->IsValid())) {
+  if (wxThread::IsMain() && (!ChartData || !ChartData->IsValid() ||
+                             ChartData->ChartDatabase::IsBusy())) {
     SetSegmentSafetyStatus(result, kNoData);
     SetSegmentSafetyDiagnosticReason(result, kDiagnosticNoChartDatabase);
     SetSegmentSafetyMessage(result,
@@ -653,6 +684,7 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
 
   bool chart_data_available = false;
   SegmentSafetyCoreStats stats;
+  stats.allow_shoreline = allow_gshhs_fallback;
   const auto open_water_mode = SegmentSafetyOpenWaterMode();
   SegmentSafetyOpenWaterRegion open_water;
   const bool open_water_proven =
@@ -807,7 +839,8 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
           sizeof(result->depth_source_attribute)))
     result->required_depth_m = minimum_depth_m;
   CachedSegmentSafetyResult cached_segment_result;
-  if (LookupSegmentSafetySegmentCache(segment_cache_key,
+  if (!force_authoritative_fine &&
+      LookupSegmentSafetySegmentCache(segment_cache_key,
                                       &cached_segment_result)) {
     // Replaying unsafe rejects is conservative.  Replaying SAFE accepts is not
     // yet used while the experimental chart/grid service is being hardened,
@@ -829,12 +862,31 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
           minimum_depth_m, force_authoritative_fine, result,
           &chart_data_available, &stats, &open_water_shortcut)) {
     SetSegmentSafetyDiagnosticReason(result, kDiagnosticChartGeometryHit);
-    StoreSegmentSafetySegmentCache(
-        segment_cache_key,
-        MakeCachedSegmentSafetyResult(result, kDiagnosticChartGeometryHit),
-        &stats);
+    if (!force_authoritative_fine)
+      StoreSegmentSafetySegmentCache(
+          segment_cache_key,
+          MakeCachedSegmentSafetyResult(result, kDiagnosticChartGeometryHit),
+          &stats);
     ApplySegmentSafetyStats(result, stats);
     log_query("chart-grid-hit");
+    return true;
+  }
+
+  if (stats.native_unavailable) {
+    SetSegmentSafetyStatus(result, kNoData);
+    SetSegmentSafetySource(result, kSourceNone);
+    SetSegmentSafetyDiagnosticReason(result, kDiagnosticChartLoadFailed);
+    SetSegmentSafetyMessage(result, "native ENC objects unavailable");
+    ApplySegmentSafetyStats(result, stats);
+    return true;
+  }
+
+  if (stats.awaiting_senc) {
+    SetSegmentSafetyStatus(result, kPendingData);
+    SetSegmentSafetySource(result, kSourceNone);
+    SetSegmentSafetyDiagnosticReason(result, kDiagnosticPendingData);
+    SetSegmentSafetyMessage(result, "waiting for native ENC object data");
+    ApplySegmentSafetyStats(result, stats);
     return true;
   }
 
@@ -868,6 +920,9 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
       SetSegmentSafetyDiagnosticReason(result, kDiagnosticChartGeometryClear);
       SetSegmentSafetyMessage(
           result, "segment is clear using chart point land classification");
+      if (stats.refined)
+        SetSegmentSafetyMessage(
+            result, "ENC depth areas cover track and clearance checks passed");
       if (open_water_shortcut) {
         SetSegmentSafetyMessage(
             result,
@@ -882,19 +937,28 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
 
   SegmentSafetyDiagnosticReason unavailable_reason =
       SegmentSafetyUnavailableReason(stats);
+  bool shoreline_available = false;
   if (allow_gshhs_fallback) {
+    for (int quality = 4; quality >= 0 && !shoreline_available; --quality)
+      shoreline_available = GshhsReader::gshhsFilesExists(quality);
+  }
+  if (shoreline_available) {
     SegmentSafetyStatus fallback_status = kSafe;
     bool crosses_land = GshhsSegmentSafetyHitsLand(
         lat1, lon1, lat2, lon2, safety_margin_nm, &fallback_status);
     if (result) {
       SetSegmentSafetySource(result, kSourceGshhsFallback);
       SetSegmentSafetyFallback(result, true);
-      SetSegmentSafetyStatus(result, crosses_land ? fallback_status : kSafe);
+      SetSegmentSafetyStatus(
+          result, ResolveShorelineStatus(fallback_status, check_depth));
       SetSegmentSafetyDiagnosticReason(result, unavailable_reason);
-      SetSegmentSafetyMessage(
-          result, crosses_land
-                      ? "segment crosses GSHHS shoreline fallback"
-                      : SegmentSafetyUnavailableMessage(unavailable_reason));
+      if (crosses_land)
+        SetSegmentSafetyMessage(result, "GSHHS shoreline or margin hit");
+      else if (check_depth)
+        SetSegmentSafetyMessage(result, "GSHHS shoreline cannot verify depth");
+      else
+        SetSegmentSafetyMessage(
+            result, SegmentSafetyUnavailableMessage(unavailable_reason));
       ApplySegmentSafetyStats(result, stats);
       log_query("gshhs-fallback");
     }
@@ -909,6 +973,30 @@ bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
     ApplySegmentSafetyStats(result, stats);
     log_query("no-data");
   }
+  return true;
+}
+
+bool CheckSegment(double lat1, double lon1, double lat2, double lon2,
+                  const SegmentSafetyOptions* options,
+                  SegmentSafetyResult* result) {
+  if (wxThread::IsMain())
+    return CheckSegmentImpl(lat1, lon1, lat2, lon2, options, result);
+
+  const auto token = chart_context.Revision();
+  if (chart_context.Current(token)) {
+    const bool ok = CheckSegmentImpl(lat1, lon1, lat2, lon2, options, result);
+    if (!ok || chart_context.Current(token)) return ok;
+  } else if (!ValidSegmentInput(lat1, lon1, lat2, lon2, options)) {
+    InitSegmentSafetyResult(result);
+    SetSegmentSafetyStatus(result, kError);
+    return false;
+  }
+  chart_context.RequestRefresh();
+  InitSegmentSafetyResult(result);
+  SetSegmentSafetyStatus(result, kPendingData);
+  SetSegmentSafetyDiagnosticReason(result, kDiagnosticPendingData);
+  SetSegmentSafetyMessage(result,
+                          "chart selection changed, retry after GUI refresh");
   return true;
 }
 

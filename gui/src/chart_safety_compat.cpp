@@ -95,6 +95,18 @@ extern "C" DECL_EXP bool PlugIn_ImportSegmentSafetyOpenWaterLayer(
                               message_size);
 }
 
+// Weather Routing queries this optional entry point when displaying the
+// installed starting layer. Shadow mode must not be reported as active.
+extern "C" DECL_EXP bool PlugIn_IsSegmentSafetyOpenWaterLayerActive() {
+  using namespace ocpn::chart_safety::detail;
+  if (!wxThread::IsMain() ||
+      SegmentSafetyOpenWaterMode() != OpenWaterGeometryMode::Use)
+    return false;
+  SegmentSafetyRefreshPersistentChartIdentity();
+  wxMutexLocker lock(s_segment_safety_cache_mutex);
+  return s_segment_safety_installed_open_water_regions > 0;
+}
+
 extern "C" DECL_EXP bool PlugIn_RemoveSegmentSafetyOpenWaterLayer() {
   return RemoveOpenWaterLayer();
 }
