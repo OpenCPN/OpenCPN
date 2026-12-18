@@ -190,6 +190,7 @@ private:
   wxWindow *m_parent_window;
 
   GRIBUICtrlBar *m_pGribCtrlBar;
+  bool m_deinitializing{false};
 
   int m_display_width, m_display_height;
   int m_leftclick_tool_id;
