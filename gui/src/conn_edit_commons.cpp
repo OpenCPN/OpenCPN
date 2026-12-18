@@ -83,6 +83,8 @@ static const std::string kMulticastClient = _("UDP Multicast Send");
 static const std::string kDefaultGpsdPort = "2947";
 static const std::string kDefaultSignalkPort = "3000";
 
+static const std::string kNothingHere = _("No sentences selected");
+
 const std::vector<std::string> kBasicNetViews = {
     kTcpDevice, kUdpReceive, kUdpSend, kGpsdDevice, kSignalkDevice};
 
@@ -484,10 +486,13 @@ class FilterConfigPanelImpl : public conn_edit::FilterConfigPanel {
           m_type(type),
           m_list(list) {
       auto radio_btn_box = new wxBoxSizer(wxHORIZONTAL);
+      m_no_filter_btn =
+          new wxRadioButton(parent, wxID_ANY, _("No filter"), wxDefaultPosition,
+                            wxDefaultSize, wxRB_GROUP);
       m_accept_btn =
-          new wxRadioButton(parent, wxID_ANY, _("Accept only sentences"),
-                            wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
+          new wxRadioButton(parent, wxID_ANY, _("Accept only sentences"));
       m_ignore_btn = new wxRadioButton(parent, wxID_ANY, _("Ignore sentences"));
+      radio_btn_box->Add(m_no_filter_btn, wxSizerFlags().Border());
       radio_btn_box->Add(m_accept_btn, wxSizerFlags().Border());
       radio_btn_box->Add(m_ignore_btn, wxSizerFlags().Border());
 
@@ -514,13 +519,21 @@ class FilterConfigPanelImpl : public conn_edit::FilterConfigPanel {
                          [&](wxCommandEvent& e) { OnDirectionChange(e); });
       m_accept_btn->Bind(wxEVT_RADIOBUTTON,
                          [&](wxCommandEvent& e) { OnDirectionChange(e); });
+      m_no_filter_btn->Bind(wxEVT_RADIOBUTTON,
+                            [&](wxCommandEvent& e) { OnDirectionChange(e); });
     }
 
     void Reload() {
-      m_accept_btn->SetValue(m_type == ListType::WHITELIST);
-      m_ignore_btn->SetValue(m_type == ListType::BLACKLIST);
       auto text = StringArrayToString(m_list);
-      text = text.empty() ? _("No sentences selected") : text;
+      if (text.empty() || text == kNothingHere) {
+        m_no_filter_btn->SetValue(true);
+        m_edit_btn->Disable();
+      } else {
+        m_accept_btn->SetValue(m_type == ListType::WHITELIST);
+        m_ignore_btn->SetValue(m_type == ListType::BLACKLIST);
+        m_edit_btn->Enable();
+      }
+      text = text.empty() ? kNothingHere : text;
       m_sentences_text->SetLabel(text);
       m_parent->GetGrandParent()->Layout();
     }
@@ -549,28 +562,46 @@ in the Advanced info
     wxArrayString& m_list;
     wxRadioButton* m_accept_btn;
     wxRadioButton* m_ignore_btn;
+    wxRadioButton* m_no_filter_btn;
     wxStaticText* m_sentences_text;
     wxButton* m_edit_btn;
 
     void OnDirectionChange(wxCommandEvent& e) {
-      if (m_accept_btn->GetValue()) m_type = ListType::WHITELIST;
-      if (m_ignore_btn->GetValue()) m_type = ListType::BLACKLIST;
+
+      if (m_no_filter_btn->GetValue()) {
+        m_list.clear();
+        m_sentences_text->SetLabel("");
+        m_edit_btn->Disable();
+      } else {
+        if (m_accept_btn->GetValue()) m_type = ListType::WHITELIST;
+        if (m_ignore_btn->GetValue()) m_type = ListType::BLACKLIST;
+        m_edit_btn->Enable();
+        OnEdit();
+      }
       e.Skip();
     }
 
-    void OnEdit(wxCommandEvent&) {
-      static const std::string kNothingHere = _("No sentences selected");
+    void OnEdit(wxCommandEvent&) { OnEdit(); }
+
+    void OnEdit() {
       if (m_sentences_text->GetLabel() == kNothingHere)
         m_sentences_text->SetLabel("");
       const wxArrayString list =
           wxStringTokenize(m_sentences_text->GetLabel(), ",");
       FilterSentenceDlg dlg(m_parent, FILTER_INPUT, m_type, list);
-      if (dlg.ShowModal() != wxID_OK) return;
-
-      std::string text = dlg.GetSentences().ToStdString();
-      m_list = wxStringTokenize(text, ",");
-      if (text.empty()) text = kNothingHere;
+      std::string text;
+      if (dlg.ShowModal() == wxID_OK) {
+        text = dlg.GetSentences().ToStdString();
+        m_list = wxStringTokenize(text, ",");
+        if (text.empty()) text = kNothingHere;
+      } else {
+        m_list = list;
+        text = m_sentences_text->GetLabel();
+        if (text.empty()) text = kNothingHere;
+      }
+      m_edit_btn->Enable(!m_list.empty());
       m_sentences_text->SetLabel(text);
+      if (text == kNothingHere) m_no_filter_btn->SetValue(true);
       m_parent->Layout();
     }
   };  // FilterBox
