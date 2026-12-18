@@ -11,3 +11,4 @@
 0012-tcds_binary_harmonic.cpp-Fix-gcc-16-build-problem-51.patch
 0013-comm_drv_n2k_net-Avoid-unnecessary-allocations.patch
 0015-VERSION.cmake-Add-automatic-git-date-variables-5253.patch
+0016-gl_texture_mgr-Handle-updated-lz4-library-5539.patch
