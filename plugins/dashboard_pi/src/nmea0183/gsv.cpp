@@ -103,7 +103,9 @@ bool GSV::Parse(const SENTENCE& sentence) {
   */
   int nNumberOfDataFields = sentence.GetNumberOfDataFields();
   int satInfoCnt = (nNumberOfDataFields - 3) / 4;
-  if (satInfoCnt < 1) {
+  // At most four satellites per sentence; SatInfo[] has room for no more.
+  const int kMaxSatInfo = sizeof(SatInfo) / sizeof(SatInfo[0]);
+  if (satInfoCnt < 1 || satInfoCnt > kMaxSatInfo) {
     SetErrorMessage("Invalid Field count");
     return (FALSE);
   }
