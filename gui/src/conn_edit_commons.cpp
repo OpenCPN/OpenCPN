@@ -173,6 +173,36 @@ and 29285
 In many (most?) cases NMEA 0183 output data should be filtered
 when OpenCPN is creating these messages. )");
 
+/**
+ * Window with a horizontally scrollable wxStaticText label.
+ */
+class ScrolledLine : public wxScrolledWindow {
+public:
+  ScrolledLine(wxWindow* parent, const char* text)
+      : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                         wxHSCROLL) {
+
+    SetScrollRate(10, 10);
+    auto vbox = new wxBoxSizer(wxVERTICAL);
+    m_text = new wxStaticText(this, wxID_ANY, text);
+    vbox->Add(m_text, wxSizerFlags().Border().Expand());
+    SetSizer(vbox);
+    wxWindow::FitInside();
+  }
+
+  void SetLabel(const wxString& s) override {
+    m_text->SetLabel(s);
+    SetVirtualSize(GetTextExtent(s) + wxSize(GetCharWidth(), GetCharHeight()));
+  }
+
+  [[nodiscard]] wxString GetLabel() const override {
+    return m_text->GetLabel();
+  }
+
+private:
+  wxStaticText* m_text;
+};
+
 class ApRepeaterDataCheckboxImpl : public conn_edit::ApRepeaterDataCheckbox {
 
   friend ApRepeaterDataCheckbox* ApRepeaterDataCheckbox::Create(
@@ -499,14 +529,12 @@ class FilterConfigPanelImpl : public conn_edit::FilterConfigPanel {
       auto setup_box = new wxBoxSizer(wxHORIZONTAL);
       auto flags1 = wxSizerFlags(1);
       auto flags0 = wxSizerFlags(0);
-      m_sentences_text =
-          new wxStaticText(parent, wxID_ANY, "", wxDefaultPosition,
-                           wxDefaultSize, wxST_ELLIPSIZE_END);
-      m_edit_btn = new wxButton(parent, wxID_ANY, "...");
+      m_sentences_text = new ScrolledLine(parent, "");
+      m_edit_btn = new wxButton(parent, wxID_EDIT, "...");
       m_edit_btn->Bind(wxEVT_BUTTON, [&](wxCommandEvent& e) { OnEdit(e); });
       m_edit_btn->SetMaxSize(wxSize(parent->GetCharWidth() * 4, -1));
-      setup_box->Add(m_sentences_text, flags1.Expand());
-      setup_box->Add(m_edit_btn, flags0.Border(wxDOWN | wxRIGHT | wxLEFT));
+      setup_box->Add(m_sentences_text, flags1.Expand().Border());
+      setup_box->Add(m_edit_btn, flags0.Border());
 
       auto vbox = new wxBoxSizer(wxVERTICAL);
       vbox->Add(radio_btn_box, wxSizerFlags());
@@ -534,7 +562,7 @@ class FilterConfigPanelImpl : public conn_edit::FilterConfigPanel {
         m_edit_btn->Enable();
       }
       text = text.empty() ? kNothingHere : text;
-      m_sentences_text->SetLabel(text);
+      m_sentences_text->SetLabel(text.ToStdString());
       m_parent->GetGrandParent()->Layout();
     }
 
@@ -563,7 +591,7 @@ in the Advanced info
     wxRadioButton* m_accept_btn;
     wxRadioButton* m_ignore_btn;
     wxRadioButton* m_no_filter_btn;
-    wxStaticText* m_sentences_text;
+    ScrolledLine* m_sentences_text;
     wxButton* m_edit_btn;
 
     void OnDirectionChange(wxCommandEvent& e) {
