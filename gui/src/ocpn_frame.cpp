@@ -6843,6 +6843,8 @@ void MyFrame::RequestNewMasterToolbar(bool bforcenew) {
   if (btbRebuild && g_MainToolbar) {
     g_MainToolbar->SetAutoHide(g_bAutoHideToolbar);
     g_MainToolbar->SetAutoHideTimer(g_nAutoHideToolbar);
+    // Repaint the chart area exposed when the toolbar shrinks.
+    if (GetPrimaryCanvas()) GetPrimaryCanvas()->Refresh();
   }
 }
 
