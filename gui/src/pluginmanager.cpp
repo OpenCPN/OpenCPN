@@ -2558,6 +2558,7 @@ static bool IsPluginLoaded(const std::string& name) {
     return false;
   }
 }
+#include "ocpn_frame.h"
 
 void PluginListPanel::ReloadPluginPanels() {
   if (m_is_loading.test_and_set()) {
@@ -2574,8 +2575,17 @@ void PluginListPanel::ReloadPluginPanels() {
     wxWindowListNode* node = kids.Item(i);
     wxWindow* win = node->GetData();
     PluginPanel* pp = dynamic_cast<PluginPanel*>(win);
+
+#ifdef __ANDROID__  // Diagnostic, ignore leaks
+    if (pp) {
+      win->Hide();
+      win->Reparent(gFrame);
+    }
+#else
     if (pp) win->Destroy();
+#endif
   }
+
   GetSizer()->Clear();
 
   Hide();
