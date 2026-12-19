@@ -288,7 +288,7 @@ class InternalBtConfigPanel : public wxPanel, public Reloadable {
       auto vbox = new wxBoxSizer(wxVERTICAL);
       auto flags = wxSizerFlags();
       vbox->Add(new GarminCheckBoxImpl(this, m_params), flags);
-      vbox->Add(FilterConfigPanel::Create(this, m_params), flags);
+      vbox->Add(FilterConfigPanel::Create(this, m_params), flags.Expand());
       SetSizer(vbox);
       wxWindowBase::Layout();
     }
@@ -623,7 +623,7 @@ class SerialConfigPanel : public wxPanel, public Reloadable {
       auto flags = wxSizerFlags().Border();
       vbox->Add(new GarminCheckBoxImpl(this, m_params), flags);
       m_filter_panel = FilterConfigPanel::Create(this, m_params),
-      vbox->Add(m_filter_panel, flags);
+      vbox->Add(m_filter_panel, flags.Expand());
       SetSizer(vbox);
       wxWindowBase::Layout();
     }
@@ -664,7 +664,7 @@ public:
     vbox->Add(m_grid, wxSizerFlags().Border().Expand());
     vbox->Add(m_in_out_panel, flags);
     vbox->Add(hbox, flags);
-    vbox->Add(m_advanced_panel, flags);
+    vbox->Add(m_advanced_panel, flags.Expand());
     SetSizer(vbox);
     wxWindow::Layout();
     wxWindow::Show();

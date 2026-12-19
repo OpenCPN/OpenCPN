@@ -538,8 +538,9 @@ class FilterConfigPanelImpl : public conn_edit::FilterConfigPanel {
 
       auto vbox = new wxBoxSizer(wxVERTICAL);
       vbox->Add(radio_btn_box, wxSizerFlags());
-      vbox->Add(setup_box, flags1.DoubleBorder(wxLEFT | wxRIGHT | wxDOWN));
-      Add(vbox);
+      vbox->Add(setup_box,
+                flags1.DoubleBorder(wxLEFT | wxRIGHT | wxDOWN).Expand());
+      Add(vbox, wxSizerFlags().Expand());
       wxSizer::Layout();
 
       Filterbox::Reload();
@@ -652,11 +653,11 @@ protected:
     m_input_filter =
         new Filterbox(this, m_params.input_sentence_list_type,
                       m_params.input_sentence_list, _("Input filtering"));
-    vbox->Add(m_input_filter, flags);
+    vbox->Add(m_input_filter, flags.Expand());
     m_output_filter =
         new Filterbox(this, m_params.output_sentence_list_type,
                       m_params.output_sentence_list, _("Output filtering"));
-    vbox->Add(m_output_filter, flags);
+    vbox->Add(m_output_filter, flags.Expand());
     SetSizer(vbox);
     wxWindowBase::Layout();
   }
@@ -689,7 +690,7 @@ private:
   void OnPortSelected(wxCommandEvent& e) {
     std::string value = GetValue().ToStdString();
     auto it = value.begin();  // strip trailing port info
-    for (; it != value.end(); it++) {
+    for (; it != value.end(); ++it) {
       if (std::isspace(*it)) break;
     }
     m_port = it == value.end() ? value : value.substr(0, it - value.begin());
@@ -1210,7 +1211,7 @@ class NetConfigPanelImpl : public conn_edit::NetConfigPanel {
       m_filter_panel = conn_edit::FilterConfigPanel::Create(this, params);
       m_auth_token_panel = new AuthTokenPanel(this, params);
       auto vbox = new wxBoxSizer(wxVERTICAL);
-      vbox->Add(m_filter_panel);
+      vbox->Add(m_filter_panel, wxSizerFlags().Expand());
       vbox->Add(m_auth_token_panel);
       SetSizer(vbox);
       SetProtocol(params.data_protocol);
@@ -1277,7 +1278,7 @@ protected:
 
     auto hbox = new wxBoxSizer(wxHORIZONTAL);
     hbox->Add(new wxStaticText(this, wxID_ANY, _("Advanced")));
-    hbox->Add(m_expand_advanced_panel);
+    hbox->Add(m_expand_advanced_panel, wxSizerFlags());
     vbox->Add(hbox, flags.Expand());
     vbox->Add(m_advanced_panel, flags.Expand());
 
