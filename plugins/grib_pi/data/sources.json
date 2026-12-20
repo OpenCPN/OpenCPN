@@ -189,2022 +189,6 @@
             ]
         },
         {
-            "source": "OpenSkiron ICON-D2",
-            "url": "https://openskiron.org/en/cosmo-gribs",
-            "areas": [
-                {
-                    "name": "Aarhus",
-                    "boundary": {
-                        "lat_max": 56.95,
-                        "lon_min": 9.35,
-                        "lat_min": 55.21,
-                        "lon_max": 11.989999
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aarhus_ICON-D2_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Blight",
-                    "boundary": {
-                        "lat_max": 56.91,
-                        "lon_min": 6.97,
-                        "lat_min": 53.189999,
-                        "lon_max": 9.609999
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Blight_ICON-D2_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Bornholm",
-                    "boundary": {
-                        "lat_max": 56.709999,
-                        "lon_min": 13.99,
-                        "lat_min": 53.31,
-                        "lon_max": 16.769999
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Bornholm_ICON-D2_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Calais",
-                    "boundary": {
-                        "lat_max": 53.529999,
-                        "lon_min": 0.11,
-                        "lat_min": 48.99,
-                        "lon_max": 4.01
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Calais_ICON-D2_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Copenhagen",
-                    "boundary": {
-                        "lat_max": 56.389999,
-                        "lon_min": 11.49,
-                        "lat_min": 54.97,
-                        "lon_max": 14.51
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Copenhagen_ICON-D2_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Kiel",
-                    "boundary": {
-                        "lat_max": 55.63,
-                        "lon_min": 9.35,
-                        "lat_min": 53.79,
-                        "lon_max": 11.669999
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Kiel_ICON-D2_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Netherlands",
-                    "boundary": {
-                        "lat_max": 55.01,
-                        "lon_min": 3.249999,
-                        "lat_min": 51.25,
-                        "lon_max": 8.029999
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Netherlands_ICON-D2_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Rostok",
-                    "boundary": {
-                        "lat_max": 55.15,
-                        "lon_min": 11.49,
-                        "lat_min": 53.589999,
-                        "lon_max": 14.51
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Rostok_ICON-D2_EWAM.json"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "source": "OpenSkiron ICON",
-            "url": "https://openskiron.org/en/icon-gribs",
-            "areas": [
-                {
-                    "name": "Adriatic",
-                    "boundary": {
-                        "lat_max": 46.59375,
-                        "lon_min": 11.96875,
-                        "lat_min": 40.78125,
-                        "lon_max": 20.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean",
-                    "boundary": {
-                        "lat_max": 42.03125,
-                        "lon_min": 19.96875,
-                        "lat_min": 35.71875,
-                        "lon_max": 30.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baleares",
-                    "boundary": {
-                        "lat_max": 44.03125,
-                        "lon_min": -1.03125,
-                        "lat_min": 37.96875,
-                        "lon_max": 6.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baleares_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baltic Centre",
-                    "boundary": {
-                        "lat_max": 63.21875,
-                        "lon_min": 15.96875,
-                        "lat_min": 57.96875,
-                        "lon_max": 23.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baltic_Centre_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baltic East",
-                    "boundary": {
-                        "lat_max": 61.71875,
-                        "lon_min": 20.96875,
-                        "lat_min": 56.40625,
-                        "lon_max": 31.53125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baltic_East_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baltic North",
-                    "boundary": {
-                        "lat_max": 66.78125,
-                        "lon_min": 16.96875,
-                        "lat_min": 61.96875,
-                        "lon_max": 26.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baltic_North_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baltic South",
-                    "boundary": {
-                        "lat_max": 59.03125,
-                        "lon_min": 12.96875,
-                        "lat_min": 52.46875,
-                        "lon_max": 22.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baltic_South_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Biscay",
-                    "boundary": {
-                        "lat_max": 49.09375,
-                        "lon_min": -10.03125,
-                        "lat_min": 42.71875,
-                        "lon_max": 0.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Biscay_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Black Sea E",
-                    "boundary": {
-                        "lat_max": 48.03125,
-                        "lon_min": 33.96875,
-                        "lat_min": 39.96875,
-                        "lon_max": 43.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Black_Sea_E_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Black Sea W",
-                    "boundary": {
-                        "lat_max": 47.53125,
-                        "lon_min": 26.46875,
-                        "lat_min": 39.96875,
-                        "lon_max": 36.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Black_Sea_W_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Channel",
-                    "boundary": {
-                        "lat_max": 52.71875,
-                        "lon_min": -6.59375,
-                        "lat_min": 47.21875,
-                        "lon_max": 3.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Channel_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Crete",
-                    "boundary": {
-                        "lat_max": 38.03125,
-                        "lon_min": 19.96875,
-                        "lat_min": 30.71875,
-                        "lon_max": 30.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Crete_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Crusade",
-                    "boundary": {
-                        "lat_max": 37.40625,
-                        "lon_min": 26.71875,
-                        "lat_min": 29.46875,
-                        "lon_max": 37.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Crusade_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Denmark",
-                    "boundary": {
-                        "lat_max": 60.03125,
-                        "lon_min": 5.78125,
-                        "lat_min": 52.96875,
-                        "lon_max": 14.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Denmark_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ionian",
-                    "boundary": {
-                        "lat_max": 42.03125,
-                        "lon_min": 15.96875,
-                        "lat_min": 34.78125,
-                        "lon_max": 24.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ionian_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ireland",
-                    "boundary": {
-                        "lat_max": 56.40625,
-                        "lon_min": -11.28125,
-                        "lat_min": 49.78125,
-                        "lon_max": -2.09375
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ireland_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Malaga",
-                    "boundary": {
-                        "lat_max": 40.03125,
-                        "lon_min": -8.03125,
-                        "lat_min": 33.96875,
-                        "lon_max": 1.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Malaga_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "North Sea NE",
-                    "boundary": {
-                        "lat_max": 60.03125,
-                        "lon_min": 0.96875,
-                        "lat_min": 55.96875,
-                        "lon_max": 8.53125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/North_Sea_NE_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "North Sea NW",
-                    "boundary": {
-                        "lat_max": 61.34375,
-                        "lon_min": -4.59375,
-                        "lat_min": 55.15625,
-                        "lon_max": 2.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/North_Sea_NW_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "North Sea SE",
-                    "boundary": {
-                        "lat_max": 56.71875,
-                        "lon_min": 1.96875,
-                        "lat_min": 50.46875,
-                        "lon_max": 10.21875
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/North_Sea_SE_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "North Sea SW",
-                    "boundary": {
-                        "lat_max": 56.40625,
-                        "lon_min": -2.03125,
-                        "lat_min": 49.96875,
-                        "lon_max": 4.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/North_Sea_SW_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Portugal",
-                    "boundary": {
-                        "lat_max": 45.09375,
-                        "lon_min": -12.09375,
-                        "lat_min": 35.21875,
-                        "lon_max": -4.71875
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Portugal_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Riviera",
-                    "boundary": {
-                        "lat_max": 44.53125,
-                        "lon_min": -0.03125,
-                        "lat_min": 39.96875,
-                        "lon_max": 10.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Riviera_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Sardinia",
-                    "boundary": {
-                        "lat_max": 44.71875,
-                        "lon_min": 5.96875,
-                        "lat_min": 37.96875,
-                        "lon_max": 13.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Sardinia_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Scotland",
-                    "boundary": {
-                        "lat_max": 61.28125,
-                        "lon_min": -8.46875,
-                        "lat_min": 54.71875,
-                        "lon_max": 0.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Scotland_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Sicily",
-                    "boundary": {
-                        "lat_max": 42.03125,
-                        "lon_min": 9.96875,
-                        "lat_min": 34.96875,
-                        "lon_max": 18.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Sicily_ICON_EU_EWAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Tunisia",
-                    "boundary": {
-                        "lat_max": 39.03125,
-                        "lon_min": 5.96875,
-                        "lat_min": 31.96875,
-                        "lon_max": 13.03125
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Tunisia_ICON_EU_EWAM.json"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "source": "OpenSkiron openWRF Light",
-            "url": "https://openskiron.org/saildocs/",
-            "areas": [
-                {
-                    "name": "Adriatic Central 4km",
-                    "boundary": {
-                        "lat_max": 43.846,
-                        "lon_min": 12.5980033,
-                        "lat_min": 42.01,
-                        "lon_max": 18.1049967
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_Central_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Adriatic North 4km",
-                    "boundary": {
-                        "lat_max": 45.898,
-                        "lon_min": 12.0580045,
-                        "lat_min": 43.702,
-                        "lon_max": 16.0529955
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_North_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Adriatic South 4km",
-                    "boundary": {
-                        "lat_max": 42.854,
-                        "lon_min": 15.8569958,
-                        "lat_min": 39.686,
-                        "lon_max": 20.1420042
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_South_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean 12km",
-                    "boundary": {
-                        "lat_max": 41.158,
-                        "lon_min": 22.0300068,
-                        "lat_min": 34.462,
-                        "lon_max": 30.0209932
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean NE 4km",
-                    "boundary": {
-                        "lat_max": 41.5009948,
-                        "lon_min": 24.6069932,
-                        "lat_min": 38.0100052,
-                        "lon_max": 27.3080068
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_NE_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean NW 4km",
-                    "boundary": {
-                        "lat_max": 41.5009948,
-                        "lon_min": 22.0160061,
-                        "lat_min": 38.0100052,
-                        "lon_max": 25.0029939
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_NW_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean SE 4km",
-                    "boundary": {
-                        "lat_max": 38.386,
-                        "lon_min": 25.9900072,
-                        "lat_min": 35.182,
-                        "lon_max": 28.5089928
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_SE_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean SW 4km",
-                    "boundary": {
-                        "lat_max": 38.386,
-                        "lon_min": 22.498,
-                        "lat_min": 36.01,
-                        "lon_max": 26.314
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_SW_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Almeria 4km",
-                    "boundary": {
-                        "lat_max": 38.7929952,
-                        "lon_min": -3.0099941,
-                        "lat_min": 35.0140048,
-                        "lon_max": 0.0849941
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Almeria_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Antalya 4km",
-                    "boundary": {
-                        "lat_max": 37.004,
-                        "lon_min": 27.507,
-                        "lat_min": 34.988,
-                        "lon_max": 33.015
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Antalya_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Atlantic Coast 12km",
-                    "boundary": {
-                        "lat_max": 51.022,
-                        "lon_min": -11.79,
-                        "lat_min": 41.95,
-                        "lon_max": -0.342
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Atlantic_Coast_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baleares 4km",
-                    "boundary": {
-                        "lat_max": 41.437006,
-                        "lon_min": -0.418,
-                        "lat_min": 38.375994,
-                        "lon_max": 4.586
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baleares_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Bordeaux 4km",
-                    "boundary": {
-                        "lat_max": 46.306,
-                        "lon_min": -5.4910038,
-                        "lat_min": 43.102,
-                        "lon_max": -0.7379962
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Bordeaux_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Brest 4km",
-                    "boundary": {
-                        "lat_max": 49.005,
-                        "lon_min": -5.4910038,
-                        "lat_min": 45.657,
-                        "lon_max": -0.7379962
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Brest_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Canaries 12km",
-                    "boundary": {
-                        "lat_max": 36.6580037,
-                        "lon_min": -22.0410034,
-                        "lat_min": 21.9689963,
-                        "lon_max": -5.8399966
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Canaries_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Canaries 4km",
-                    "boundary": {
-                        "lat_max": 30.2860042,
-                        "lon_min": -19.015997,
-                        "lat_min": 26.0009958,
-                        "lon_max": -12.897003
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Canaries_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Channel 12km",
-                    "boundary": {
-                        "lat_max": 55.909,
-                        "lon_min": -11.027,
-                        "lat_min": 45.973,
-                        "lon_max": 4.957
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Channel_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Cherbourg 4km",
-                    "boundary": {
-                        "lat_max": 51.0839933,
-                        "lon_min": -2.9979945,
-                        "lat_min": 48.3490067,
-                        "lon_max": 0.3129945
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Cherbourg_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Corsica 4km",
-                    "boundary": {
-                        "lat_max": 43.354,
-                        "lon_min": 7.356995,
-                        "lat_min": 41.014,
-                        "lon_max": 10.994005
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Corsica_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Crete 4km",
-                    "boundary": {
-                        "lat_max": 36.514,
-                        "lon_min": 23.0020045,
-                        "lat_min": 34.606,
-                        "lon_max": 26.9969955
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Crete_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Crusade 12km",
-                    "boundary": {
-                        "lat_max": 37.018,
-                        "lon_min": 28.0799939,
-                        "lat_min": 26.974,
-                        "lon_max": 37.0450061
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Crusade_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Cyprus 4km",
-                    "boundary": {
-                        "lat_max": 36.494,
-                        "lon_min": 32.0150068,
-                        "lat_min": 34.298,
-                        "lon_max": 34.7139932
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Cyprus_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Dunkirk 4km",
-                    "boundary": {
-                        "lat_max": 53.989,
-                        "lon_min": 1.755,
-                        "lat_min": 50.605,
-                        "lon_max": 4.995
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Dunkirk_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "France 12km",
-                    "boundary": {
-                        "lat_max": 44.754,
-                        "lon_min": 0.1140055,
-                        "lat_min": 36.006,
-                        "lon_max": 10.0489945
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/France_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Gibraltar 4km",
-                    "boundary": {
-                        "lat_max": 37.354,
-                        "lon_min": -7.006,
-                        "lat_min": 35.014,
-                        "lon_max": -2.614
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Gibraltar_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Gulf of Lion 4km",
-                    "boundary": {
-                        "lat_max": 43.818,
-                        "lon_min": 1.41,
-                        "lat_min": 40.902,
-                        "lon_max": 6.018
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Gulf_of_Lion_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Hastings 4km",
-                    "boundary": {
-                        "lat_max": 53.9890036,
-                        "lon_min": -1.017,
-                        "lat_min": 48.9839964,
-                        "lon_max": 2.259
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Hastings_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ionian 12km",
-                    "boundary": {
-                        "lat_max": 42.5489928,
-                        "lon_min": 15.9780068,
-                        "lat_min": 34.9900072,
-                        "lon_max": 23.9689932
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ionian_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ionian Islands 4km",
-                    "boundary": {
-                        "lat_max": 39.886,
-                        "lon_min": 19.29,
-                        "lat_min": 36.286,
-                        "lon_max": 22.602
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ionian_Islands_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Irish Sea N 4km",
-                    "boundary": {
-                        "lat_max": 56.011,
-                        "lon_min": -7.009,
-                        "lat_min": 53.203,
-                        "lon_max": -2.617
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Irish_Sea_N_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Irish Sea S 4km",
-                    "boundary": {
-                        "lat_max": 53.707,
-                        "lon_min": -7.261,
-                        "lat_min": 51.007,
-                        "lon_max": -2.293
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Irish_Sea_S_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Israel 4km",
-                    "boundary": {
-                        "lat_max": 33.705,
-                        "lon_min": 33.013,
-                        "lat_min": 29.241,
-                        "lon_max": 36.613
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Israel_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Italy 12km",
-                    "boundary": {
-                        "lat_max": 46.001,
-                        "lon_min": 7.5069956,
-                        "lat_min": 34.661,
-                        "lon_max": 19.9280044
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Italy_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ligurian 4km",
-                    "boundary": {
-                        "lat_max": 44.5049948,
-                        "lon_min": 7.357,
-                        "lat_min": 41.0140052,
-                        "lon_max": 12.253
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ligurian_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Nice 4km",
-                    "boundary": {
-                        "lat_max": 44.7169952,
-                        "lon_min": 5.5140056,
-                        "lat_min": 40.9020048,
-                        "lon_max": 8.7889944
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Nice_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Patras Gulf 4km",
-                    "boundary": {
-                        "lat_max": 39.094,
-                        "lon_min": 20.19,
-                        "lat_min": 37.402,
-                        "lon_max": 23.358
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Patras_Gulf_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Plymouth 4km",
-                    "boundary": {
-                        "lat_max": 51.985,
-                        "lon_min": -5.914,
-                        "lat_min": 48.241,
-                        "lon_max": -1.99
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Plymouth_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Sardinia 4km",
-                    "boundary": {
-                        "lat_max": 41.553,
-                        "lon_min": 7.356995,
-                        "lat_min": 38.565,
-                        "lon_max": 10.994005
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Sardinia_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Sicily 4km",
-                    "boundary": {
-                        "lat_max": 38.766,
-                        "lon_min": 12.008,
-                        "lat_min": 35.706,
-                        "lon_max": 17.696
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Sicily_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Spain 12km",
-                    "boundary": {
-                        "lat_max": 43.006,
-                        "lon_min": -11.254,
-                        "lat_min": 34.042,
-                        "lon_max": 5.054
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Spain_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Taurus 12km",
-                    "boundary": {
-                        "lat_max": 38.48,
-                        "lon_min": 25.023,
-                        "lat_min": 34.052,
-                        "lon_max": 36.039
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Taurus_12km_WRF_MINIMAL.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Tyrrhenian 4km",
-                    "boundary": {
-                        "lat_max": 41.79,
-                        "lon_min": 12.008,
-                        "lat_min": 38.01,
-                        "lon_max": 17.696
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Tyrrhenian_4km_WRF_MINIMAL.json"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "source": "OpenSkiron openWRF 4km",
-            "url": "https://openskiron.org/en/openwrf",
-            "areas": [
-                {
-                    "name": "Adriatic Central",
-                    "boundary": {
-                        "lat_max": 43.846,
-                        "lon_min": 12.5980033,
-                        "lat_min": 42.01,
-                        "lon_max": 18.1049967
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_Central_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Adriatic North",
-                    "boundary": {
-                        "lat_max": 45.898,
-                        "lon_min": 12.0580045,
-                        "lat_min": 43.702,
-                        "lon_max": 16.0529955
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_North_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Adriatic South",
-                    "boundary": {
-                        "lat_max": 42.854,
-                        "lon_min": 15.8569958,
-                        "lat_min": 39.686,
-                        "lon_max": 20.1420042
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_South_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean NE",
-                    "boundary": {
-                        "lat_max": 41.5009948,
-                        "lon_min": 24.6069932,
-                        "lat_min": 38.0100052,
-                        "lon_max": 27.3080068
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_NE_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean NW",
-                    "boundary": {
-                        "lat_max": 41.5009948,
-                        "lon_min": 22.0160061,
-                        "lat_min": 38.0100052,
-                        "lon_max": 25.0029939
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_NW_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean SE",
-                    "boundary": {
-                        "lat_max": 38.386,
-                        "lon_min": 25.9900072,
-                        "lat_min": 35.182,
-                        "lon_max": 28.5089928
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_SE_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean SW",
-                    "boundary": {
-                        "lat_max": 38.386,
-                        "lon_min": 22.498,
-                        "lat_min": 36.01,
-                        "lon_max": 26.314
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_SW_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Almeria",
-                    "boundary": {
-                        "lat_max": 38.7929952,
-                        "lon_min": -3.0099941,
-                        "lat_min": 35.0140048,
-                        "lon_max": 0.0849941
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Almeria_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Antalya",
-                    "boundary": {
-                        "lat_max": 37.004,
-                        "lon_min": 27.507,
-                        "lat_min": 34.988,
-                        "lon_max": 33.015
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Antalya_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baleares",
-                    "boundary": {
-                        "lat_max": 41.437006,
-                        "lon_min": -0.418,
-                        "lat_min": 38.375994,
-                        "lon_max": 4.586
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baleares_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Bordeaux",
-                    "boundary": {
-                        "lat_max": 46.306,
-                        "lon_min": -5.4910038,
-                        "lat_min": 43.102,
-                        "lon_max": -0.7379962
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Bordeaux_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Brest",
-                    "boundary": {
-                        "lat_max": 49.005,
-                        "lon_min": -5.4910038,
-                        "lat_min": 45.657,
-                        "lon_max": -0.7379962
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Brest_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Canaries",
-                    "boundary": {
-                        "lat_max": 30.2860042,
-                        "lon_min": -19.015997,
-                        "lat_min": 26.0009958,
-                        "lon_max": -12.897003
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Canaries_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Cherbourg",
-                    "boundary": {
-                        "lat_max": 51.0839933,
-                        "lon_min": -2.9979945,
-                        "lat_min": 48.3490067,
-                        "lon_max": 0.3129945
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Cherbourg_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Corsica",
-                    "boundary": {
-                        "lat_max": 43.354,
-                        "lon_min": 7.356995,
-                        "lat_min": 41.014,
-                        "lon_max": 10.994005
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Corsica_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Crete",
-                    "boundary": {
-                        "lat_max": 36.514,
-                        "lon_min": 23.0020045,
-                        "lat_min": 34.606,
-                        "lon_max": 26.9969955
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Crete_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Cyprus",
-                    "boundary": {
-                        "lat_max": 36.494,
-                        "lon_min": 32.0150068,
-                        "lat_min": 34.298,
-                        "lon_max": 34.7139932
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Cyprus_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Dunkirk",
-                    "boundary": {
-                        "lat_max": 53.989,
-                        "lon_min": 1.755,
-                        "lat_min": 50.605,
-                        "lon_max": 4.995
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Dunkirk_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Gibraltar",
-                    "boundary": {
-                        "lat_max": 37.354,
-                        "lon_min": -7.006,
-                        "lat_min": 35.014,
-                        "lon_max": -2.614
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Gibraltar_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Gulf of Lion",
-                    "boundary": {
-                        "lat_max": 43.818,
-                        "lon_min": 1.41,
-                        "lat_min": 40.902,
-                        "lon_max": 6.018
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Gulf_of_Lion_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Hastings",
-                    "boundary": {
-                        "lat_max": 53.9890036,
-                        "lon_min": -1.017,
-                        "lat_min": 48.9839964,
-                        "lon_max": 2.259
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Hastings_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ionian Islands",
-                    "boundary": {
-                        "lat_max": 39.886,
-                        "lon_min": 19.29,
-                        "lat_min": 36.286,
-                        "lon_max": 22.602
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ionian_Islands_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Irish Sea N",
-                    "boundary": {
-                        "lat_max": 56.011,
-                        "lon_min": -7.009,
-                        "lat_min": 53.203,
-                        "lon_max": -2.617
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Irish_Sea_N_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Irish Sea S",
-                    "boundary": {
-                        "lat_max": 53.707,
-                        "lon_min": -7.261,
-                        "lat_min": 51.007,
-                        "lon_max": -2.293
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Irish_Sea_S_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Israel",
-                    "boundary": {
-                        "lat_max": 33.705,
-                        "lon_min": 33.013,
-                        "lat_min": 29.241,
-                        "lon_max": 36.613
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Israel_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ligurian",
-                    "boundary": {
-                        "lat_max": 44.5049948,
-                        "lon_min": 7.357,
-                        "lat_min": 41.0140052,
-                        "lon_max": 12.253
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ligurian_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Nice",
-                    "boundary": {
-                        "lat_max": 44.7169952,
-                        "lon_min": 5.5140056,
-                        "lat_min": 40.9020048,
-                        "lon_max": 8.7889944
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Nice_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Patras Gulf",
-                    "boundary": {
-                        "lat_max": 39.094,
-                        "lon_min": 20.19,
-                        "lat_min": 37.402,
-                        "lon_max": 23.358
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Patras_Gulf_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Plymouth",
-                    "boundary": {
-                        "lat_max": 51.985,
-                        "lon_min": -5.914,
-                        "lat_min": 48.241,
-                        "lon_max": -1.99
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Plymouth_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Sardinia",
-                    "boundary": {
-                        "lat_max": 41.553,
-                        "lon_min": 7.356995,
-                        "lat_min": 38.565,
-                        "lon_max": 10.994005
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Sardinia_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Sicily",
-                    "boundary": {
-                        "lat_max": 38.766,
-                        "lon_min": 12.008,
-                        "lat_min": 35.706,
-                        "lon_max": 17.696
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Sicily_4km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Tyrrhenian",
-                    "boundary": {
-                        "lat_max": 41.79,
-                        "lon_min": 12.008,
-                        "lat_min": 38.01,
-                        "lon_max": 17.696
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Tyrrhenian_4km_WRF_WAM.json"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "source": "OpenSkiron openWRF 12km",
-            "url": "https://openskiron.org/en/openwrf",
-            "areas": [
-                {
-                    "name": "Aegean",
-                    "boundary": {
-                        "lat_max": 41.158,
-                        "lon_min": 22.0300068,
-                        "lat_min": 34.462,
-                        "lon_max": 30.0209932
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Atlantic Coast",
-                    "boundary": {
-                        "lat_max": 51.022,
-                        "lon_min": -11.79,
-                        "lat_min": 41.95,
-                        "lon_max": -0.342
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Atlantic_Coast_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Canaries",
-                    "boundary": {
-                        "lat_max": 36.6580037,
-                        "lon_min": -22.0410034,
-                        "lat_min": 21.9689963,
-                        "lon_max": -5.8399966
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Canaries_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Channel",
-                    "boundary": {
-                        "lat_max": 55.909,
-                        "lon_min": -11.027,
-                        "lat_min": 45.973,
-                        "lon_max": 4.957
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Channel_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Crusade",
-                    "boundary": {
-                        "lat_max": 37.018,
-                        "lon_min": 28.0799939,
-                        "lat_min": 26.974,
-                        "lon_max": 37.0450061
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Crusade_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "France",
-                    "boundary": {
-                        "lat_max": 44.754,
-                        "lon_min": 0.1140055,
-                        "lat_min": 36.006,
-                        "lon_max": 10.0489945
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/France_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ionian",
-                    "boundary": {
-                        "lat_max": 42.5489928,
-                        "lon_min": 15.9780068,
-                        "lat_min": 34.9900072,
-                        "lon_max": 23.9689932
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ionian_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Italy",
-                    "boundary": {
-                        "lat_max": 46.001,
-                        "lon_min": 7.5069956,
-                        "lat_min": 34.661,
-                        "lon_max": 19.9280044
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Italy_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Spain",
-                    "boundary": {
-                        "lat_max": 43.006,
-                        "lon_min": -11.254,
-                        "lat_min": 34.042,
-                        "lon_max": 5.054
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Spain_12km_WRF_WAM.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Taurus",
-                    "boundary": {
-                        "lat_max": 38.48,
-                        "lon_min": 25.023,
-                        "lat_min": 34.052,
-                        "lon_max": 36.039
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Taurus_12km_WRF_WAM.json"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "source": "OpenSkiron Gribs",
-            "url": "https://openskiron.org/en/openskiron",
-            "areas": [
-                {
-                    "name": "Adriatic",
-                    "boundary": {
-                        "lat_max": 46.05,
-                        "lon_min": 11.95,
-                        "lat_min": 40.95,
-                        "lon_max": 20.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Adriatic_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Aegean",
-                    "boundary": {
-                        "lat_max": 41.55,
-                        "lon_min": 21.95,
-                        "lat_min": 35.95,
-                        "lon_max": 30.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Aegean_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Azov",
-                    "boundary": {
-                        "lat_max": 47.65,
-                        "lon_min": 33.95,
-                        "lat_min": 44.65,
-                        "lon_max": 40.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Azov_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Baleares",
-                    "boundary": {
-                        "lat_max": 41.05,
-                        "lon_min": -0.05,
-                        "lat_min": 35.95,
-                        "lon_max": 12.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Baleares_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Black E",
-                    "boundary": {
-                        "lat_max": 45.55,
-                        "lon_min": 32.95,
-                        "lat_min": 40.45,
-                        "lon_max": 41.95
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Black_E_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Black W",
-                    "boundary": {
-                        "lat_max": 47.05,
-                        "lon_min": 26.95,
-                        "lat_min": 40.45,
-                        "lon_max": 34.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Black_W_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Crete",
-                    "boundary": {
-                        "lat_max": 38.05,
-                        "lon_min": 21.95,
-                        "lat_min": 30.95,
-                        "lon_max": 29.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Crete_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Cyprus",
-                    "boundary": {
-                        "lat_max": 37.05,
-                        "lon_min": 26.95,
-                        "lat_min": 30.75,
-                        "lon_max": 36.35
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Cyprus_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Ionian",
-                    "boundary": {
-                        "lat_max": 41.55,
-                        "lon_min": 16.95,
-                        "lat_min": 35.95,
-                        "lon_max": 23.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Ionian_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Malaga",
-                    "boundary": {
-                        "lat_max": 41.05,
-                        "lon_min": -7.05,
-                        "lat_min": 34.45,
-                        "lon_max": 1.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Malaga_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Riviera",
-                    "boundary": {
-                        "lat_max": 45.05,
-                        "lon_min": -0.05,
-                        "lat_min": 39.95,
-                        "lon_max": 13.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Riviera_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Sicily",
-                    "boundary": {
-                        "lat_max": 41.05,
-                        "lon_min": 10.95,
-                        "lat_min": 34.95,
-                        "lon_max": 19.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Sicily_SKIRON.json"
-                        }
-                    ]
-                },
-                {
-                    "name": "Tunisia",
-                    "boundary": {
-                        "lat_max": 38.05,
-                        "lon_min": 6.95,
-                        "lat_min": 32.45,
-                        "lon_max": 13.05
-                    },
-                    "gribs": [
-                        {
-                            "name": "All",
-                            "cat_url": "https://raw.githubusercontent.com/chartcatalogs/gribcatalog/main/Tunisia_SKIRON.json"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
             "source": "HARMONIE (NL)",
             "url": "https://www.euroszeilen.utwente.nl/weer/grib/",
             "areas": [
@@ -2455,6 +439,1083 @@
                         {
                             "name": "today+2",
                             "url": "https://filebox.bsh.de/index.php/s/Z8k9NMB3dKVpOXA/download?path=%2Fgrib2%2Ffixname&files=Current_wb_today_plustwo.grb2"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Surface Current Forecasts \u2014 Baltic Sea (Copernicus Marine CMEMS BAL)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Gridded surface current forecasts (tidal + weather forcing) for the Baltic Sea outside the German/Danish waters covered by BSH's fine grids \u2014 Kattegat, Sweden, Finland, the Baltic states and Poland \u2014 extracted from the Copernicus Marine Service BAL analysis-and-forecast model (~1 nm grid) and re-encoded as compact GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Generated using E.U. Copernicus Marine Service Information (https://doi.org/10.48670/moi-00010); this repackaging is NOT an official Copernicus product and is not endorsed by SMHI or Mercator Ocean International.",
+            "areas": [
+                {
+                    "name": "Bothnian Bay",
+                    "boundary": {
+                        "lat_min": 64.099,
+                        "lon_min": 20.5,
+                        "lat_max": 65.9,
+                        "lon_max": 25.7
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_bothnian_bay.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Bothnian Sea (south)",
+                    "boundary": {
+                        "lat_min": 60.5,
+                        "lon_min": 16.8,
+                        "lat_max": 62.6,
+                        "lon_max": 22.4
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_bothnian_sea.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Gulf of Finland",
+                    "boundary": {
+                        "lat_min": 59.0,
+                        "lon_min": 22.3,
+                        "lat_max": 60.9,
+                        "lon_max": 30.21
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_gulf_of_finland.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Gulf of Riga, Latvia & West Estonia",
+                    "boundary": {
+                        "lat_min": 55.8,
+                        "lon_min": 20.4,
+                        "lat_max": 59.3,
+                        "lon_max": 24.6
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_riga_estonia.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Han\u00f6 Bay, Bornholm & Southern Sweden",
+                    "boundary": {
+                        "lat_min": 54.8,
+                        "lon_min": 14.5,
+                        "lat_max": 57.0,
+                        "lon_max": 17.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_hano_bornholm.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "High Coast & Kvarken",
+                    "boundary": {
+                        "lat_min": 62.4,
+                        "lon_min": 16.8,
+                        "lat_max": 64.3,
+                        "lon_max": 24.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_high_coast_kvarken.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Kalmar Sound, \u00d6land & Gotland",
+                    "boundary": {
+                        "lat_min": 56.0,
+                        "lon_min": 15.9,
+                        "lat_max": 58.9,
+                        "lon_max": 19.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_kalmar_gotland.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Kattegat & Swedish West Coast",
+                    "boundary": {
+                        "lat_min": 56.3,
+                        "lon_min": 10.3,
+                        "lat_max": 59.2,
+                        "lon_max": 12.9
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_kattegat.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Polish, Kaliningrad & Lithuanian Coast",
+                    "boundary": {
+                        "lat_min": 53.9,
+                        "lon_min": 14.3,
+                        "lat_max": 55.9,
+                        "lon_max": 21.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_poland_lithuania.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Stockholm Archipelago, \u00c5land & Archipelago Sea",
+                    "boundary": {
+                        "lat_min": 58.6,
+                        "lon_min": 17.3,
+                        "lat_max": 60.9,
+                        "lon_max": 22.6
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_bal.bal_stockholm_aland.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Surface Current Forecasts \u2014 Iberia/Biscay/Gibraltar (Copernicus Marine CMEMS IBI)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Gridded surface current forecasts (tidal + weather + river forcing) for the NE Atlantic / Bay of Biscay / Iberian Peninsula, extracted from the Copernicus Marine Service IBI analysis-and-forecast model and re-encoded as compact GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Generated using E.U. Copernicus Marine Service Information (https://doi.org/10.48670/moi-00027); this repackaging is NOT an official Copernicus product and is not endorsed by Mercator Ocean International.",
+            "areas": [
+                {
+                    "name": "Bay of Biscay",
+                    "boundary": {
+                        "lat_min": 43.0,
+                        "lon_min": -4.5,
+                        "lat_max": 47.0,
+                        "lon_max": -1.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_ibi.ibi_biscay.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Gulf of Cadiz & Gibraltar Strait",
+                    "boundary": {
+                        "lat_min": 35.75,
+                        "lon_min": -7.6,
+                        "lat_max": 37.3,
+                        "lon_max": -5.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_ibi.ibi_gulf_of_cadiz.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "NW Iberia / Galicia (Rias Baixas)",
+                    "boundary": {
+                        "lat_min": 41.5,
+                        "lon_min": -9.5,
+                        "lat_max": 43.7,
+                        "lon_max": -8.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_ibi.ibi_galicia.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Portugal (Atlantic Coast & Algarve)",
+                    "boundary": {
+                        "lat_min": 36.9,
+                        "lon_min": -9.6,
+                        "lat_max": 41.7,
+                        "lon_max": -6.7
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_ibi.ibi_portugal.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Surface Current Forecasts \u2014 Mediterranean Sea (Copernicus Marine CMEMS MED)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Gridded surface current forecasts (tidal + weather forcing) for the Mediterranean Sea, extracted from the Copernicus Marine Service MED analysis-and-forecast model and re-encoded as compact GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Generated using E.U. Copernicus Marine Service Information (https://doi.org/10.48670/mds-00359); this repackaging is NOT an official Copernicus product and is not endorsed by CMCC or Mercator Ocean International.",
+            "areas": [
+                {
+                    "name": "Adriatic Sea",
+                    "boundary": {
+                        "lat_min": 39.5,
+                        "lon_min": 12.0,
+                        "lat_max": 45.9,
+                        "lon_max": 20.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_adriatic.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Aegean Sea",
+                    "boundary": {
+                        "lat_min": 34.5,
+                        "lon_min": 21.8,
+                        "lat_max": 41.0,
+                        "lon_max": 28.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_aegean.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Alboran Sea & Costa del Sol",
+                    "boundary": {
+                        "lat_min": 35.7,
+                        "lon_min": -5.5,
+                        "lat_max": 37.0,
+                        "lon_max": -1.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_alboran.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Balearics, Costa Blanca & Costa Brava",
+                    "boundary": {
+                        "lat_min": 36.8,
+                        "lon_min": -1.3,
+                        "lat_max": 42.5,
+                        "lon_max": 4.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_balearics_costa.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Gulf of Lion & French Riviera",
+                    "boundary": {
+                        "lat_min": 41.0,
+                        "lon_min": 3.0,
+                        "lat_max": 44.0,
+                        "lon_max": 9.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_gulf_lion.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Ionian Sea (Western Greece & Puglia)",
+                    "boundary": {
+                        "lat_min": 36.0,
+                        "lon_min": 15.5,
+                        "lat_max": 40.0,
+                        "lon_max": 22.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_ionian.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Liguria & NW Italy",
+                    "boundary": {
+                        "lat_min": 42.0,
+                        "lon_min": 8.0,
+                        "lat_max": 44.5,
+                        "lon_max": 11.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_liguria_nw_italy.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Sicily & Malta",
+                    "boundary": {
+                        "lat_min": 35.5,
+                        "lon_min": 10.5,
+                        "lat_max": 38.5,
+                        "lon_max": 16.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_sicily_malta.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Turkish Coast & Eastern Mediterranean",
+                    "boundary": {
+                        "lat_min": 34.0,
+                        "lon_min": 26.0,
+                        "lat_max": 40.5,
+                        "lon_max": 36.2
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_turkey_east.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Tyrrhenian Sea (Sardinia, Corsica & Naples)",
+                    "boundary": {
+                        "lat_min": 38.0,
+                        "lon_min": 8.0,
+                        "lat_max": 43.0,
+                        "lon_max": 15.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_med.med_tyrrhenian.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Surface Current Forecasts \u2014 UK, Ireland & English Channel (Copernicus Marine CMEMS NWS)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Gridded surface current forecasts (tidal + weather + river forcing) for the UK, Ireland and English Channel, extracted from the Copernicus Marine Service NWS (North West European Shelf) analysis-and-forecast model and re-encoded as compact GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Generated using E.U. Copernicus Marine Service Information (https://doi.org/10.48670/moi-00054); this repackaging is NOT an official Copernicus product and is not endorsed by the Met Office or Mercator Ocean International.",
+            "areas": [
+                {
+                    "name": "Dover Strait & Eastern Channel",
+                    "boundary": {
+                        "lat_min": 49.5,
+                        "lon_min": -1.0,
+                        "lat_max": 51.3,
+                        "lon_max": 2.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_dover_strait.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "East Scotland & Firth of Forth",
+                    "boundary": {
+                        "lat_min": 55.8,
+                        "lon_min": -2.5,
+                        "lat_max": 59.0,
+                        "lon_max": 0.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_uk_scotland_e.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Firth of Clyde & Southern Hebrides",
+                    "boundary": {
+                        "lat_min": 54.9,
+                        "lon_min": -8.0,
+                        "lat_max": 57.2,
+                        "lon_max": -4.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_scotland_clyde.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Irish Sea, Bristol Channel & North Channel",
+                    "boundary": {
+                        "lat_min": 51.1,
+                        "lon_min": -6.5,
+                        "lat_max": 55.5,
+                        "lon_max": -2.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_irish_sea.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "NE England (Humber to Northumberland)",
+                    "boundary": {
+                        "lat_min": 53.1,
+                        "lon_min": -2.2,
+                        "lat_max": 56.0,
+                        "lon_max": 0.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_uk_ne_england.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Northern Hebrides & NW Scotland",
+                    "boundary": {
+                        "lat_min": 57.0,
+                        "lon_min": -8.0,
+                        "lat_max": 59.5,
+                        "lon_max": -4.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_scotland_north.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Orkney, Shetland & Pentland Firth",
+                    "boundary": {
+                        "lat_min": 58.3,
+                        "lon_min": -4.5,
+                        "lat_max": 61.0,
+                        "lon_max": -0.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_orkney_shetland.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Solent & Central Channel",
+                    "boundary": {
+                        "lat_min": 49.5,
+                        "lon_min": -3.0,
+                        "lat_max": 51.3,
+                        "lon_max": -0.8
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_solent.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "South Ireland (Cork, Kerry & Shannon)",
+                    "boundary": {
+                        "lat_min": 51.0,
+                        "lon_min": -11.2,
+                        "lat_max": 53.2,
+                        "lon_max": -6.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_ireland_south.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Thames Estuary & East Anglia",
+                    "boundary": {
+                        "lat_min": 51.0,
+                        "lon_min": -2.2,
+                        "lat_max": 53.3,
+                        "lon_max": 2.2
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_uk_thames.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "West & Northwest Ireland (Galway & Donegal)",
+                    "boundary": {
+                        "lat_min": 53.2,
+                        "lon_min": -11.2,
+                        "lat_max": 55.5,
+                        "lon_max": -6.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_ireland_north.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Western Channel & Scillies",
+                    "boundary": {
+                        "lat_min": 48.3,
+                        "lon_min": -5.5,
+                        "lat_max": 51.3,
+                        "lon_max": -2.8
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/cmems_nws.nws_west_channel.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Surface Current Forecasts \u2014 Canada (ECCC CIOPS)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Gridded surface current forecasts (tide + weather + river forcing) for British Columbia and Atlantic Canada, extracted from Environment and Climate Change Canada's Coastal Ice Ocean Prediction System (CIOPS-East, CIOPS-West, CIOPS-Salish Sea) and re-encoded as compact GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Data Source: Environment and Climate Change Canada. Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada (https://eccc-msc.github.io/open-data/licence/readme_en/). This repackaging is NOT an official ECCC product and is not endorsed by ECCC. Model currents in narrow passes and rapids are much weaker than reality \u2014 use the CHS station predictions there. Not for navigation.",
+            "areas": [
+                {
+                    "name": "BC Central Coast & Haida Gwaii South",
+                    "boundary": {
+                        "lat_min": 51.0,
+                        "lon_min": -132.5,
+                        "lat_max": 53.3,
+                        "lon_max": -127.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_bc_central_coast.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "BC North Coast, Hecate Strait & Dixon Entrance",
+                    "boundary": {
+                        "lat_min": 53.0,
+                        "lon_min": -134.5,
+                        "lat_max": 55.0,
+                        "lon_max": -129.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_bc_north_coast.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Bay of Fundy",
+                    "boundary": {
+                        "lat_min": 44.2,
+                        "lon_min": -67.3,
+                        "lat_max": 45.9,
+                        "lon_max": -63.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_bay_of_fundy.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Discovery Islands & Seymour Narrows (500 m)",
+                    "boundary": {
+                        "lat_min": 49.9,
+                        "lon_min": -125.6,
+                        "lat_max": 50.6,
+                        "lon_max": -124.6
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_discovery_islands.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Gulf Islands, Haro Strait & Victoria (500 m)",
+                    "boundary": {
+                        "lat_min": 48.2,
+                        "lon_min": -123.9,
+                        "lat_max": 49.22,
+                        "lon_max": -122.7
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_gulf_islands.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Newfoundland & Strait of Belle Isle",
+                    "boundary": {
+                        "lat_min": 46.5,
+                        "lon_min": -59.6,
+                        "lat_max": 52.0,
+                        "lon_max": -52.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_newfoundland.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Nova Scotia Atlantic Coast & Cape Breton",
+                    "boundary": {
+                        "lat_min": 43.3,
+                        "lon_min": -66.4,
+                        "lat_max": 46.3,
+                        "lon_max": -59.6
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_nova_scotia.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Southern Gulf of St. Lawrence",
+                    "boundary": {
+                        "lat_min": 45.6,
+                        "lon_min": -66.0,
+                        "lat_max": 48.6,
+                        "lon_max": -60.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_gulf_st_lawrence.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "St. Lawrence Estuary & Gaspe",
+                    "boundary": {
+                        "lat_min": 47.0,
+                        "lon_min": -71.3,
+                        "lat_max": 50.3,
+                        "lon_max": -64.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/eccc_ciops.ciops_st_lawrence_estuary.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Forecast Currents & Water Levels \u2014 Pacific Islands (NOAA STOFS-2D-Global)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Forecast currents and water levels (tide + surge, depth-averaged) for Pacific islands without a regional model, from NOAA's Surge and Tide Operational Forecast System 2D Global (STOFS-2D-Global, ADCIRC) on the NOAA Open Data Dissemination program, interpolated from the model's unstructured mesh to a regular lat/lon grid and re-encoded as GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Water levels in metres above local mean sea level. Hourly to +96 h (at least +72 h), refreshed four times a day. Source: NOAA/NOS/OCS, public domain. Not an official NOAA product. Not for navigation.",
+            "areas": [
+                {
+                    "name": "New Caledonia (STOFS-2D-Global)",
+                    "boundary": {
+                        "lat_min": -23.2,
+                        "lon_min": 163.4,
+                        "lat_max": -18.8,
+                        "lon_max": 168.6
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/noaa_stofs.stofs_new_caledonia.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Surface Current Forecasts \u2014 Norwegian Coast (MET Norway NorKyst v3)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Gridded surface current forecasts (tide + weather + river forcing) for the Norwegian coast and fjords, extracted from the MET Norway NorKyst v3 (ROMS, 800 m) ocean model, regridded to a regular lat/lon grid and re-encoded as compact GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Open sea far from land is left out to keep files small. Based on data from the Norwegian Meteorological Institute (MET Norway), licensed CC-BY-4.0; this repackaging is NOT an official MET Norway product and is not endorsed by MET Norway. Not for official navigation.",
+            "areas": [
+                {
+                    "name": "Helgeland \u2013 Bod\u00f8 \u2013 Lofoten",
+                    "boundary": {
+                        "lat_min": 63.7,
+                        "lon_min": 9.5,
+                        "lat_max": 68.0,
+                        "lon_max": 17.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/norkyst.norkyst_nordland.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Skagerrak, Oslofjord & S\u00f8rlandet",
+                    "boundary": {
+                        "lat_min": 57.8,
+                        "lon_min": 5.5,
+                        "lat_max": 60.2,
+                        "lon_max": 11.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/norkyst.norkyst_south.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Vester\u00e5len \u2013 Troms\u00f8 \u2013 Finnmark",
+                    "boundary": {
+                        "lat_min": 67.5,
+                        "lon_min": 12.0,
+                        "lat_max": 71.5,
+                        "lon_max": 31.5
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/norkyst.norkyst_north.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "West coast: Stavanger \u2013 Bergen \u2013 \u00c5lesund \u2013 Trondheim",
+                    "boundary": {
+                        "lat_min": 58.8,
+                        "lon_min": 4.0,
+                        "lat_max": 64.0,
+                        "lon_max": 11.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/norkyst.norkyst_west.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Surface Current Forecasts \u2014 US Waters (NOAA OFS)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "Gridded surface current forecasts (tidal + weather + river forcing) for US waters, extracted and re-encoded from official NOAA NOS Operational Forecast System model guidance by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). NOAA data is public domain (U.S. Government work); this repackaging is NOT an official NOAA product and is not endorsed by NOAA.",
+            "areas": [
+                {
+                    "name": "Chesapeake Bay Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 36.1,
+                        "lon_min": -77.4,
+                        "lat_max": 39.7,
+                        "lon_max": -74.7
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.cbofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Cook Inlet Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 56.6,
+                        "lon_min": -156.3,
+                        "lat_max": 61.6,
+                        "lon_max": -148.9
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.ciofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Delaware Bay Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 37.7,
+                        "lon_min": -75.9,
+                        "lat_max": 40.3,
+                        "lon_max": -73.2
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.dbofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Gulf of Maine Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 38.5,
+                        "lon_min": -71.9,
+                        "lat_max": 45.9,
+                        "lon_max": -61.2
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.gomofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Lake Erie Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 41.3,
+                        "lon_min": -83.5,
+                        "lat_max": 43.0,
+                        "lon_max": -78.8
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.leofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Lake Michigan-Huron Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 41.6,
+                        "lon_min": -88.1,
+                        "lat_max": 46.4,
+                        "lon_max": -79.7
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.lmhofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Lake Ontario Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 43.1,
+                        "lon_min": -79.9,
+                        "lat_max": 44.3,
+                        "lon_max": -76.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.loofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Lake Superior Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 46.3,
+                        "lon_min": -92.2,
+                        "lat_max": 49.1,
+                        "lon_max": -84.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.lsofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "New York Harbor Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 40.4,
+                        "lon_min": -74.4,
+                        "lat_max": 41.0,
+                        "lon_max": -73.7
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.nyofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Northern Gulf Of Mexico Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 21.7,
+                        "lon_min": -97.9,
+                        "lat_max": 30.9,
+                        "lon_max": -85.7
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.ngofs2.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Salish Sea and Columbia River Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 44.3,
+                        "lon_min": -129.6,
+                        "lat_max": 52.2,
+                        "lon_max": -121.9
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.sscofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "San Francisco Bay Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 37.4,
+                        "lon_min": -123.1,
+                        "lat_max": 38.3,
+                        "lon_max": -121.6
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.sfbofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "St. Johns River Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 29.5,
+                        "lon_min": -81.8,
+                        "lat_max": 30.5,
+                        "lon_max": -81.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.sjrofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Tampa Bay Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 27.0,
+                        "lon_min": -83.2,
+                        "lat_max": 28.1,
+                        "lon_max": -82.3
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.tbofs.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "West Coast Operational Forecast System",
+                    "boundary": {
+                        "lat_min": 18.4,
+                        "lon_min": -145.4,
+                        "lat_max": 55.8,
+                        "lon_max": -112.0
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/nos_ofs.wcofs.forecast.json"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "remote_catalog": "https://marcelrv.github.io/signalk-router-data/opencpn/sources.json",
+            "source": "Forecast Currents \u2014 Dutch Wadden Sea & Delta (Rijkswaterstaat DCSM-FM)",
+            "url": "https://marcelrv.github.io/signalk-router-data/?type=grib2",
+            "description": "High-resolution (~250 m) forecast currents (tide + wind + surge, depth-averaged) for the Dutch Wadden Sea and the Delta, from Rijkswaterstaat's operational DCSM-FM 100 m model as published on the open NOOS Matroos server, regridded to a regular lat/lon grid and re-encoded as GRIB2 by signalk-router-data scripts (https://github.com/marcelrv/signalk-router-data). Hourly, from the model analysis to +48 h (at least +25 h), refreshed four times a day. Depth-averaged, so speeds are ~20% below surface-current models such as BSH. Source: Rijkswaterstaat / Deltares DCSM-FM (NOOS Matroos), open data (CC0 1.0); processed by signalk-router-data, licensed CC-BY-4.0. Not an official Rijkswaterstaat product and not endorsed by Rijkswaterstaat or Deltares. Not for official navigation.",
+            "areas": [
+                {
+                    "name": "Dutch Delta (DCSM-FM)",
+                    "boundary": {
+                        "lat_min": 51.2,
+                        "lon_min": 3.0,
+                        "lat_max": 52.05,
+                        "lon_max": 4.42
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/rws_dcsm.dcsm_delta.forecast.json"
+                        }
+                    ]
+                },
+                {
+                    "name": "Dutch Wadden Sea (DCSM-FM)",
+                    "boundary": {
+                        "lat_min": 52.88,
+                        "lon_min": 4.55,
+                        "lat_max": 53.72,
+                        "lon_max": 7.35
+                    },
+                    "gribs": [
+                        {
+                            "name": "Currents",
+                            "cat_url": "https://marcelrv.github.io/signalk-router-data/opencpn/rws_dcsm.dcsm_wadden.forecast.json"
                         }
                     ]
                 }
