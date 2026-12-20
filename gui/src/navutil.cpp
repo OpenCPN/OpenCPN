@@ -566,7 +566,7 @@ int MyConfig::LoadMyConfigRaw(bool bAsTemplate) {
   Read("ToolbarY", &g_maintoolbar_y);
   Read("ToolbarOrient", &g_maintoolbar_orient);
   Read("GlobalToolbarConfig", &g_toolbarConfig);
-  Read("ShowToolbarLabels", &g_showToolbarLabels, true);
+  Read("ShowToolbarLabels", &g_showToolbarLabels);
 
   Read("iENCToolbarX", &g_iENCToolbarPosX);
   Read("iENCToolbarY", &g_iENCToolbarPosY);

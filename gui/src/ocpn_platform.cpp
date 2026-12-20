@@ -1171,6 +1171,7 @@ void OCPNPlatform::SetDefaultOptions() {
   gps_watchdog_timeout_ticks = kGpsTimeoutSeconds;
   g_n_ownship_min_mm = 8;
   g_bShowMuiZoomButtons = true;
+  g_showToolbarLabels = true;
   g_bresponsive = false;
 
   // Initial S52/S57 options
