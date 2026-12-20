@@ -2018,10 +2018,6 @@ Files: plugins/wmm_pi/cmake/wxWTranslateCatalog.h.in
 Copyright: 2010-2026, David S. Register
 License: GPL-2+
 
-Files: plugins/wmm_pi/src/*
-Copyright: 2007, Luciano Cattani
-License: wxWidgets
-
 Files: plugins/wmm_pi/src/EGM9615.h
  plugins/wmm_pi/src/GeomagnetismHeader.h
  plugins/wmm_pi/src/icons.cpp

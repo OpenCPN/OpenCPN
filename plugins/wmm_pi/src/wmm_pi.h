@@ -37,8 +37,6 @@
 
 #include "EGM9615.h"
 #include "GeomagnetismHeader.h"
-#include "jsonreader.h"
-#include "jsonwriter.h"
 #include "magnetic_plot_map.h"
 #include "pi_ocpndc.h"
 #include "wmm_ui_dialog.h"
