@@ -1,8 +1,8 @@
-opencpn (1:5.14.2+dfsg-3) UNRELEASED; urgency=medium
+opencpn (1:5.14.2+dfsg-3) unstable; urgency=medium
 
   * Add new lz4 version patch. Closes: #1158147
 
- -- Alec Leamas <leamas.alec@gmail.com>  Fri, 18 Dec 2026 14:58:52 +0100
+ -- Alec Leamas <leamas.alec@gmail.com>  Sun, 20 Dec 2026 15:24:20 +0100
 
 opencpn (1:5.14.2+dfsg-2) unstable; urgency=medium
   * Update d/copyright
