@@ -166,7 +166,11 @@ void ChartTableEntry::SetScale(int scale) {
 ChartTableEntry::ChartTableEntry(ChartBase &theChart, wxString &utf8Path) {
   Clear();
 
-  m_FullPath = std::string(utf8Path.utf8_str());
+  // utf8_str() yields a null buffer if conversion fails; std::string(nullptr)
+  // throws
+  const wxScopedCharBuffer path_buf = utf8Path.utf8_str();
+  m_FullPath = path_buf.data() ? std::string(path_buf.data(), path_buf.length())
+                               : std::string();
 
   SetScale(theChart.GetNativeScale());
 
