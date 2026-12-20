@@ -38,6 +38,8 @@
 
 #include <iostream>
 #include <fstream>
+#include <sstream>
+#include <string>
 
 #if defined(__MSVC__)
 #include "glew.h"
@@ -53,10 +55,9 @@ typedef void (*_GLUfuncptr)();
 #endif
 
 #include <wx/cmdline.h>
-#include <wx/json_defs.h>
-#include <wx/jsonwriter.h>
 #include <wx/glcanvas.h>
-#include <wx/tokenzr.h>
+
+#include "ocpn-nlohmann/json.hpp"
 
 static const char* USAGE = R"""(
 Usage: opencpn-glutil [options] <command> [arguments]
@@ -165,11 +166,20 @@ public:
     return GL_FALSE;
   }
 
+  /** Return glGetString(name), or an empty string if it is not available. */
+  static std::string GetGLString(GLenum name) {
+    auto p = reinterpret_cast<const char*>(glGetString(name));
+    return p ? p : "";
+  }
+
+  /** Format as text, replacing invalid UTF-8 in strings from the driver. */
+  static std::string ToText(const nlohmann::json& v) {
+    return v.dump(3, ' ', false, nlohmann::json::error_handler_t::replace);
+  }
+
   void opengl_info(std::ostream& output) const {
     using namespace std;
-    wxJSONWriter w;
-    wxString out;
-    wxJSONValue v;
+    nlohmann::json v;
 
     // Avoids wxGLCanvas, but not portable - eg. no glut easily available on
     // Windows
@@ -190,7 +200,8 @@ public:
     wxLogDebug("Collecting information");
 #ifndef __WXOSX__
     auto ret = glewInit();
-    v["GL_ERROR_STRING"] = wxString(glewGetErrorString(ret));
+    v["GL_ERROR_STRING"] =
+        reinterpret_cast<const char*>(glewGetErrorString(ret));
     v["GL_ERROR"] = glGetError();
 #ifdef GLEW_ERROR_NO_GLX_DISPLAY
     if (GLEW_OK != ret && GLEW_ERROR_NO_GLX_DISPLAY != ret) {
@@ -198,40 +209,38 @@ public:
     if (GLEW_OK != ret) {
 #endif
       v["GL_USABLE"] = false;
-      w.Write(v, out);
-      cout << out << endl;
+      cout << ToText(v) << endl;
       exit(1);
     }
 #endif
     v["GL_USABLE"] = true;
-    v["GL_VERSION"] = wxString(glGetString(GL_VERSION));
-    v["GL_RENDERER"] = wxString(glGetString(GL_RENDERER));
+    v["GL_VERSION"] = GetGLString(GL_VERSION);
+    v["GL_RENDERER"] = GetGLString(GL_RENDERER);
 #ifdef _WIN32
-    if (v["GL_RENDERER"].AsString() ==
+    if (GetGLString(GL_RENDERER) ==
         "GDI Generic") {  // Windows software renderer is known to be unusable
                           // and causes crashes
       v["GL_USABLE"] = false;
     }
 #endif
-    v["GL_VENDOR"] = wxString(glGetString(GL_VENDOR));
-    v["GL_SHADING_LANGUAGE_VERSION"] =
-        wxString(glGetString(GL_SHADING_LANGUAGE_VERSION));
+    v["GL_VENDOR"] = GetGLString(GL_VENDOR);
+    v["GL_SHADING_LANGUAGE_VERSION"] = GetGLString(GL_SHADING_LANGUAGE_VERSION);
     v["GL_ARB_texture_non_power_of_two"] =
         QueryExtension("GL_ARB_texture_non_power_of_two");
     v["GL_OES_texture_npot"] = QueryExtension("GL_OES_texture_npot");
     v["GL_ARB_texture_rectangle"] = QueryExtension("GL_ARB_texture_rectangle");
     v["GL_EXT_framebuffer_object"] =
         QueryExtension("GL_EXT_framebuffer_object");
-    wxStringTokenizer tkz(wxString(glGetString(GL_EXTENSIONS)), " ");
-    while (tkz.HasMoreTokens()) {
-      v["GL_EXTENSIONS"].Append(tkz.GetNextToken());
+    istringstream extensions(GetGLString(GL_EXTENSIONS));
+    string extension;
+    while (extensions >> extension) {
+      v["GL_EXTENSIONS"].push_back(extension);
     }
 #ifdef __WXOSX__
     v["GL_ERROR"] = glGetError();
-    v["GL_ERROR_STRING"] = wxString("No error");
+    v["GL_ERROR_STRING"] = "No error";
 #endif
-    w.Write(v, out);
-    output << out << endl;
+    output << ToText(v) << endl;
     frame.Close();
     // glutDestroyWindow(winid);
   }
