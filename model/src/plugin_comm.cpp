@@ -25,9 +25,6 @@
 #include <setjmp.h>
 
 #include <wx/event.h>
-#include <wx/jsonval.h>
-#include <wx/jsonreader.h>
-#include <wx/jsonwriter.h>
 
 #include "model/comm_appmsg.h"
 #include "model/comm_navmsg_bus.h"

@@ -25,7 +25,6 @@
 #define PLUGIN_COMM_H
 
 #include <wx/event.h>
-#include <wx/jsonval.h>
 #include <wx/string.h>
 
 #include "ocpn-nlohmann/json.hpp"
