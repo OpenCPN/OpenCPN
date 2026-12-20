@@ -99,6 +99,7 @@ public:
 
   ~PlugInContainer() = default;
 
+  wxBitmap GetPluginIcon();
   opencpn_plugin* m_pplugin;
   wxDynamicLibrary m_library;
   destroy_t* m_destroy_fn;

@@ -243,6 +243,29 @@ std::string PluginLoader::GetPluginVersion(
 PlugInContainer::PlugInContainer()
     : PlugInData(), m_pplugin(nullptr), m_library(), m_destroy_fn(nullptr) {}
 
+wxBitmap PlugInContainer::GetPluginIcon() {
+  auto pi_default = PluginLoader::GetInstance()->GetPluginDefaultIcon();
+  if (!m_pplugin) return *pi_default;
+
+  wxBitmap* pbm0 = m_pplugin->GetPlugInBitmap();
+  if (pbm0) {
+    wxImage image = pbm0->ConvertToImage();
+    if (image.IsOk()) {
+      wxBitmap coreBitmap(image);
+      if (coreBitmap.IsOk())
+        return coreBitmap;
+      else
+        return *pi_default;
+    } else {
+      return *pi_default;
+      ;
+    }
+  } else {
+    return *pi_default;
+    ;
+  }
+}
+
 PlugInData::PlugInData()
     : m_has_setup_options(false),
       m_enabled(false),
@@ -666,14 +689,7 @@ bool PluginLoader::LoadPluginCandidate(const wxString& file_name,
       pic->m_version_major = pic->m_pplugin->GetPlugInVersionMajor();
       pic->m_version_minor = pic->m_pplugin->GetPlugInVersionMinor();
       m_on_activate_cb(pic);
-
-      auto pbm0 = pic->m_pplugin->GetPlugInBitmap();
-      if (!pbm0->IsOk()) {
-        pbm0 = (wxBitmap*)GetPluginDefaultIcon();
-      }
-      pic->m_bitmap = wxBitmap(pbm0->GetSubBitmap(
-          wxRect(0, 0, pbm0->GetWidth(), pbm0->GetHeight())));
-
+      pic->m_bitmap = pic->GetPluginIcon();
       if (!pic->m_enabled && pic->m_destroy_fn) {
         pic->m_destroy_fn(pic->m_pplugin);
         pic->m_destroy_fn = nullptr;
@@ -850,17 +866,12 @@ bool PluginLoader::UpdatePlugIns() {
       pic->m_long_description = pic->m_pplugin->GetLongDescription();
       pic->m_version_major = pic->m_pplugin->GetPlugInVersionMajor();
       pic->m_version_minor = pic->m_pplugin->GetPlugInVersionMinor();
-      wxBitmap* pbm0 = pic->m_pplugin->GetPlugInBitmap();
-      pic->m_bitmap = wxBitmap(pbm0->GetSubBitmap(
-          wxRect(0, 0, pbm0->GetWidth(), pbm0->GetHeight())));
+      pic->m_bitmap = pic->GetPluginIcon();
       m_on_activate_cb(pic);
       bret = true;
     } else if (!pic->m_enabled && pic->m_init_state) {
       // Save a local copy of the plugin icon before unloading
-      wxBitmap* pbm0 = pic->m_pplugin->GetPlugInBitmap();
-      pic->m_bitmap = wxBitmap(pbm0->GetSubBitmap(
-          wxRect(0, 0, pbm0->GetWidth(), pbm0->GetHeight())));
-
+      pic->m_bitmap = pic->GetPluginIcon();
       bret = DeactivatePlugIn(pic);
       if (pic->m_pplugin) pic->m_destroy_fn(pic->m_pplugin);
       if (pic->m_library.IsLoaded()) pic->m_library.Unload();
