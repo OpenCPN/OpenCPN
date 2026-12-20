@@ -34,7 +34,7 @@
 #include "pi_gl.h"
 
 #include "grib_request_dlg.h"
-#include "grib_json.h"
+#include "ocpn-nlohmann/json_utils.h"
 #include "grib_overlay_factory.h"
 #include <wx/file.h>
 #include "grib_pi.h"

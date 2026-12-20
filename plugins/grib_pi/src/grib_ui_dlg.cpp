@@ -40,7 +40,7 @@
 #include <math.h>
 #include <time.h>
 
-#include "grib_json.h"
+#include "ocpn-nlohmann/json_utils.h"
 #include "ocpn_plugin.h"
 #include "grib_pi.h"
 #include "grib_table.h"

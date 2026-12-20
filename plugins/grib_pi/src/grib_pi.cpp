@@ -38,7 +38,7 @@
 
 #include "grib_pi.h"
 
-#include "grib_json.h"
+#include "ocpn-nlohmann/json_utils.h"
 
 #ifdef __WXQT__
 #include "qdebug.h"

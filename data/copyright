@@ -1833,10 +1833,6 @@ Files: plugins/dashboard_pi/CMakeLists.txt
 Copyright: 2010-2026, David S. Register
 License: GPL-2+
 
-Files: plugins/dashboard_pi/include/*
-Copyright: 2007, Luciano Cattani
-License: GPL-2+
-
 Files: plugins/dashboard_pi/src/altitude.cpp
  plugins/dashboard_pi/src/altitude.h
  plugins/dashboard_pi/src/baro_history.cpp
@@ -1890,10 +1886,6 @@ License: GPL-2+
 Files: plugins/dashboard_pi/src/iirfilter.h
 Copyright: 2016
 License: GPL-2+
-
-Files: plugins/dashboard_pi/src/wxJSON/*
-Copyright: 2007, Luciano Cattani
-License: wxWidgets
 
 Files: plugins/demo_pi_sample/CMakeLists.txt
 Copyright: 2010, David S. Register
