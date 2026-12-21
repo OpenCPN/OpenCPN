@@ -30,7 +30,10 @@
 
 /** Parse text, return a discarded value (no members) on errors. */
 inline nlohmann::json ParseJson(const wxString &text) {
-  return nlohmann::json::parse(text.ToStdString(wxConvUTF8), nullptr, false);
+  // wxWidgets 3.0 (Android) has no ToStdString(conv)
+  const auto utf8 = text.ToUTF8();
+  return nlohmann::json::parse(utf8.data(), utf8.data() + utf8.length(),
+                               nullptr, false);
 }
 
 /** Return v[key], or def if it is missing or has an incompatible type. */
