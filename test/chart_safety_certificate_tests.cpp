@@ -157,6 +157,10 @@ TEST(ChartCertificateCache, InvalidEntriesCannotBecomeOrChangeAProof) {
     entry[field] = value;
     invalid.push_back(entry);
   };
+  for (const auto* name : {"key", "certified_safe"}) {
+    invalid.push_back(valid);
+    invalid.back().erase(name);
+  }
   change("min_lon", "-13");
   change("min_lon", -12.0);
   change("min_lat", .00001);
@@ -226,6 +230,20 @@ TEST(ChartCertificateCache, AlreadyMalformedCacheFailsClosed) {
   {
     std::ofstream out(fixture.path.ToStdString());
     out << "{\"format_version\":3,\"entries\":[{\"min_lon\":-nan}]}";
+  }
+  EXPECT_FALSE(SegmentSafetyPersistentCacheLoadLocked(fixture.path));
+  EXPECT_TRUE(s_segment_safety_persistent_certified_safe_cache.empty());
+}
+
+TEST(ChartCertificateCache, MissingCatalogueIdentityRejectsTheFile) {
+  CertificateCacheFixture fixture;
+  fixture.Write(nlohmann::json::array({fixture.Entry(fixture.Cell())}));
+  auto root = ParseJsonFile(fixture.path);
+  ASSERT_EQ(root.erase("chart_catalog_identity"), 1u);
+  {
+    std::ofstream out(fixture.path.ToStdString());
+    out << root.dump();
+    ASSERT_TRUE(out.good());
   }
   EXPECT_FALSE(SegmentSafetyPersistentCacheLoadLocked(fixture.path));
   EXPECT_TRUE(s_segment_safety_persistent_certified_safe_cache.empty());
