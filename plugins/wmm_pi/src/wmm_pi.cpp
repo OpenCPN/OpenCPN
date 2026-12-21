@@ -38,6 +38,7 @@
 #include "qdebug.h"
 #endif
 
+#include "ocpn-nlohmann/json_utils.h"
 #include "version.h"
 
 float g_piGLMinSymbolLineWidth = 0.9;
@@ -682,14 +683,12 @@ void WmmPi::SetPositionFix(PlugIn_Position_Fix &pfix) {
 // Demo implementation of response mechanism
 void WmmPi::SetPluginMessage(wxString &message_id, wxString &message_body) {
   if (message_id == "WMM_VARIATION_REQUEST") {
-    wxJSONReader r;
-    wxJSONValue v;
-    r.Parse(message_body, &v);
-    double lat = v["Lat"].AsDouble();
-    double lon = v["Lon"].AsDouble();
-    int year = v["Year"].AsInt();
-    int month = v["Month"].AsInt();
-    int day = v["Day"].AsInt();
+    const nlohmann::json v = ParseJson(message_body);
+    double lat = JsonGet(v, "Lat", 0.0);
+    double lon = JsonGet(v, "Lon", 0.0);
+    int year = JsonGet(v, "Year", 0);
+    int month = JsonGet(v, "Month", 0);
+    int day = JsonGet(v, "Day", 0);
     SendVariationAt(lat, lon, year, month, day);
   } else if (message_id == "WMM_VARIATION_BOAT_REQUEST") {
     SendBoatVariation();
@@ -700,7 +699,7 @@ void WmmPi::SetPluginMessage(wxString &message_id, wxString &message_body) {
 
 void WmmPi::SendVariationAt(double lat, double lon, int year, int month,
                             int day) {
-  wxJSONValue v;
+  nlohmann::json v;
   v["Lat"] = lat;
   v["Lon"] = lon;
   v["Year"] = year;
@@ -743,14 +742,11 @@ void WmmPi::SendVariationAt(double lat, double lon, int year, int month,
   v["Ydot"] = GeoMagneticElements.Ydot;
   v["Z"] = GeoMagneticElements.Z;
   v["Zdot"] = GeoMagneticElements.Zdot;
-  wxJSONWriter w;
-  wxString out;
-  w.Write(v, out);
-  SendPluginMessage(wxString("WMM_VARIATION"), out);
+  SendPluginMessage(wxString("WMM_VARIATION"), v.dump());
 }
 
 void WmmPi::SendBoatVariation() {
-  wxJSONValue v;
+  nlohmann::json v;
   v["Decl"] = m_boatVariation.Decl;
   v["Decldot"] = m_boatVariation.Decldot;
   v["F"] = m_boatVariation.F;
@@ -767,17 +763,14 @@ void WmmPi::SendBoatVariation() {
   v["Ydot"] = m_boatVariation.Ydot;
   v["Z"] = m_boatVariation.Z;
   v["Zdot"] = m_boatVariation.Zdot;
-  wxJSONWriter w;
-  wxString out;
-  w.Write(v, out);
-  SendPluginMessage(wxString("WMM_VARIATION_BOAT"), out);
+  SendPluginMessage(wxString("WMM_VARIATION_BOAT"), v.dump());
   // Send boat variation as NMEA HVD for the Priority List.
   SendBoatVarHVD(m_boatVariation.Decl);
   SendPGN127258(m_boatVariation.Decl);
 }
 
 void WmmPi::SendCursorVariation() {
-  wxJSONValue v;
+  nlohmann::json v;
   v["Decl"] = m_cursorVariation.Decl;
   v["Decldot"] = m_cursorVariation.Decldot;
   v["F"] = m_cursorVariation.F;
@@ -794,10 +787,7 @@ void WmmPi::SendCursorVariation() {
   v["Ydot"] = m_cursorVariation.Ydot;
   v["Z"] = m_cursorVariation.Z;
   v["Zdot"] = m_cursorVariation.Zdot;
-  wxJSONWriter w;
-  wxString out;
-  w.Write(v, out);
-  SendPluginMessage(wxString("WMM_VARIATION_CURSOR"), out);
+  SendPluginMessage(wxString("WMM_VARIATION_CURSOR"), v.dump());
 }
 
 wxString WmmPi::AngleToText(double angle) {

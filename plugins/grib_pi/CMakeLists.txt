@@ -99,7 +99,6 @@ set(SRC_GRIB
     src/grib_ui_dlg.h
     src/cursor_data.cpp
     src/cursor_data.h
-    src/grib_json.h
     src/grib_settings_dlg.cpp
     src/grib_settings_dlg.h
     src/grib_request_dlg.cpp

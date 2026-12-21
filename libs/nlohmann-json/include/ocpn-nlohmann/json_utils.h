@@ -16,11 +16,11 @@
 /**
  * \file
  *
- * Non-throwing access to JSON from outside: catalogs and plugin messages.
+ * Non-throwing access to JSON from outside, e.g. files and plugin messages.
  */
 
-#ifndef GRIB_JSON_H_
-#define GRIB_JSON_H_
+#ifndef OCPN_JSON_UTILS_H_
+#define OCPN_JSON_UTILS_H_
 
 #include <string>
 
@@ -48,4 +48,4 @@ inline wxString JsonGetString(const nlohmann::json &v, const char *key) {
   return wxString::FromUTF8(JsonGet(v, key, std::string()).c_str());
 }
 
-#endif  // GRIB_JSON_H_
+#endif  // OCPN_JSON_UTILS_H_

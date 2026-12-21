@@ -36,7 +36,7 @@
 #include <wx/clrpicker.h>
 #include <wx/fileconf.h>
 #include <wx/fontpicker.h>
-#include <wx/jsonval.h>
+#include "ocpn-nlohmann/json.hpp"
 #include <wx/listctrl.h>
 #include <wx/notebook.h>
 #include <wx/spinctrl.h>
@@ -247,8 +247,9 @@ private:
   void CalculateAndUpdateTWDS(double awsKnots, double awaDegrees);
 
   void ParseSignalK(wxString &msg);
-  void handleSKUpdate(wxJSONValue &update);
-  void updateSKItem(wxJSONValue &item, wxString &talker, wxString &sfixtime);
+  void handleSKUpdate(const nlohmann::json &update);
+  void updateSKItem(const nlohmann::json &item, wxString &talker,
+                    wxString &sfixtime);
 
   void HandleN2K_127245(ObservedEvt &ev);
   void HandleN2K_127257(ObservedEvt &ev);
