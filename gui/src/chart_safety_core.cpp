@@ -1723,7 +1723,7 @@ bool SegmentSafetyPersistentCacheLoadLocked(const wxString& path) {
   // to the same catalogue generation which invalidates these proofs in RAM.
   if (s_segment_safety_chart_catalog_identity.empty() ||
       !JsonMember(root, "chart_catalog_identity", nullptr).is_string() ||
-      wxString::FromUTF8(root["chart_catalog_identity"].get<std::string>()) !=
+      JsonGetString(root, "chart_catalog_identity") !=
           s_segment_safety_chart_catalog_identity) {
     ++s_segment_safety_persistent_stale_ignored;
     wxLogMessage(
@@ -1754,7 +1754,7 @@ bool SegmentSafetyPersistentCacheLoadLocked(const wxString& path) {
         JsonMember(entry, "source", (int)kSourceVectorChart).get<int>());
     const auto permission = JsonMember(entry, "persistent_cache_allowed",
                                        cell.source != kSourcePluginVector);
-    const auto key = wxString::FromUTF8(entry["key"].get<std::string>());
+    const auto key = JsonGetString(entry, "key");
     double resolution = kGridResolutionDegrees;
     if (!permission.is_boolean() ||
         !SegmentSafetyReadCertificateNumber(entry, "coarse_degrees",

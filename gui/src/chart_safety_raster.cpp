@@ -3940,7 +3940,7 @@ bool ReadVerifiedOpenWaterRegions(const wxString& path,
   nlohmann::json document;
   const auto matches = [&](const char* name, const wxString& expected) {
     return document.contains(name) && document[name].is_string() &&
-           wxString::FromUTF8(document[name].get<std::string>()) == expected;
+           JsonGetString(document, name) == expected;
   };
   if (identity.empty() || catalogue.empty() ||
       !ReadOpenWaterLayer(path, &document) ||
