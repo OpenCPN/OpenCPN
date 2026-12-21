@@ -388,10 +388,10 @@ void ScheduleTileHelperBatch(std::set<HelperTileKey> needed,
                              bool require_depth) {
   for (auto& lane : s_tile_helpers.lanes) {
     if (!lane.requested.empty() || needed.empty()) continue;
-    wxJSONValue job;
+    nlohmann::json job;
     lane.require_depth = require_depth;
     job["depth"] = require_depth;
-    wxJSONValue rows(wxJSONTYPE_ARRAY);
+    nlohmann::json rows = nlohmann::json::array();
     const auto idle =
         std::count_if(s_tile_helpers.lanes.begin(), s_tile_helpers.lanes.end(),
                       [](const auto& item) { return item.requested.empty(); });
@@ -400,20 +400,15 @@ void ScheduleTileHelperBatch(std::set<HelperTileKey> needed,
     while (!needed.empty() && lane.requested.size() < quota) {
       auto key = *needed.begin();
       needed.erase(needed.begin());
-      wxJSONValue row(wxJSONTYPE_ARRAY);
-      row.Append(static_cast<int>(key.first));
-      row.Append(static_cast<int>(key.second));
-      rows.Append(row);
+      rows.push_back(
+          {static_cast<int>(key.first), static_cast<int>(key.second)});
       lane.requested.insert(key);
     }
-    job["tiles"] = rows;
-    wxJSONWriter writer;
-    wxString text;
-    writer.Write(job, text);
+    job["tiles"] = std::move(rows);
     const auto path = lane.directory + "/request.json";
     {
       std::ofstream out((path + ".new").ToStdString());
-      out << text.ToStdString();
+      out << job.dump();
     }
     wxRenameFile(path + ".new", path, true);
     lane.submitted = std::chrono::steady_clock::now();
@@ -672,37 +667,37 @@ bool RunTileWorkerCompat(const char* directory) {
       wxMilliSleep(10);
       continue;
     }
-    wxFileInputStream input(path);
-    wxJSONReader reader;
-    wxJSONValue job;
+    const nlohmann::json job = ParseJsonFile(path);
     std::vector<CachedPointSafetyGridTile> tiles;
-    const bool valid = reader.Parse(input, &job) == 0 &&
-                       job["tiles"].IsArray() && job["tiles"].Size() <= 64 &&
-                       job["depth"].IsBool();
+    const bool valid = job.is_object() && job.contains("tiles") &&
+                       job["tiles"].is_array() && job["tiles"].size() <= 64 &&
+                       job.contains("depth") && job["depth"].is_boolean();
+    const auto tile_index = [](const nlohmann::json& row, long* lat,
+                               long* lon) {
+      if (!row.is_array() || row.size() != 2 || !JsonIsInt(row[0]) ||
+          !JsonIsInt(row[1]))
+        return false;
+      *lat = row[0].get<int>();
+      *lon = row[1].get<int>();
+      return true;
+    };
     std::set<HelperTileKey> requested;
+    long lat, lon;
     if (valid)
-      for (int n = 0; n < job["tiles"].Size(); ++n) {
-        auto row = job["tiles"][n];
-        if (row.IsArray() && row.Size() == 2 && row[0].IsInt() &&
-            row[1].IsInt() && row[0].AsInt() >= -1800 &&
-            row[0].AsInt() < 1800 && row[1].AsInt() >= -3600 &&
-            row[1].AsInt() < 3600)
-          requested.emplace(row[0].AsInt(), row[1].AsInt());
-      }
+      for (const auto& row : job["tiles"])
+        if (tile_index(row, &lat, &lon) && lat >= -1800 && lat < 1800 &&
+            lon >= -3600 && lon < 3600)
+          requested.emplace(lat, lon);
     SegmentSafetyCoreStats stats;
     if (!requested.empty())
       PrebuildSegmentSafetyPluginVectorGridTiles(requested, &stats,
-                                                 job["depth"].AsBool());
+                                                 job["depth"].get<bool>());
     if (valid)
-      for (int n = 0; n < job["tiles"].Size(); ++n) {
-        auto row = job["tiles"][n];
-        if (!row.IsArray() || row.Size() != 2 || !row[0].IsInt() ||
-            !row[1].IsInt())
-          continue;
-        const long lat = row[0].AsInt(), lon = row[1].AsInt();
+      for (const auto& row : job["tiles"]) {
+        if (!tile_index(row, &lat, &lon)) continue;
         if (lat < -1800 || lat >= 1800 || lon < -3600 || lon >= 3600) continue;
         if (!EnsureSegmentSafetyGridTile(lat, lon, nullptr, nullptr,
-                                         job["depth"].AsBool()))
+                                         job["depth"].get<bool>()))
           continue;
         CachedPointSafetyGridTile tile;
         if (LookupSegmentSafetyGridTile(

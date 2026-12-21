@@ -17,7 +17,7 @@
 #include <tuple>
 #include "chart_safety_cache_eviction.h"
 #include "chart_safety_service.h"
-#include <wx/jsonval.h>
+#include "ocpn-nlohmann/json_utils.h"
 
 #include <wx/gdicmn.h>
 #include <wx/string.h>
@@ -34,6 +34,13 @@ class ViewPort;
 class s57chart;
 
 namespace ocpn::chart_safety::detail {
+
+// Same contract as wxJSON IsInt(): an integral number that fits an int.
+inline bool JsonIsInt(const nlohmann::json &value) {
+  if (value.is_number_unsigned()) return value.get<uint64_t>() <= INT_MAX;
+  return value.is_number_integer() && value.get<int64_t>() >= INT_MIN &&
+         value.get<int64_t>() <= INT_MAX;
+}
 
 enum class OpenWaterGeometryMode { Use, Shadow, Off };
 inline constexpr int kOpenWaterRegionTiles = 20;
@@ -680,8 +687,8 @@ SegmentSafetyOpenWaterRegion BuildSegmentSafetyOpenWaterRegion(
     bool *prepared_cm93 = nullptr);
 wxString OpenWaterLayerCatalogueIdentity();
 wxString InstalledOpenWaterLayerPath();
-bool ReadOpenWaterLayer(const wxString &path, wxJSONValue *document);
-bool ReadOpenWaterRegionKey(const wxJSONValue &row, int fields, int group,
+bool ReadOpenWaterLayer(const wxString &path, nlohmann::json *document);
+bool ReadOpenWaterRegionKey(const nlohmann::json &row, int fields, int group,
                             OpenWaterRegionKey *key);
 bool ReadVerifiedOpenWaterRegions(const wxString &path,
                                   const wxString &identity,
