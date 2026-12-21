@@ -53,9 +53,6 @@
 #include <wx/window.h>
 #include <wx/filefn.h>
 #include <wx/filename.h>
-#include <wx/jsonreader.h>
-#include <wx/jsonval.h>
-#include <wx/jsonwriter.h>
 #include <wx/wfstream.h>
 
 #include "o_sound/o_sound.h"
@@ -2063,7 +2060,7 @@ bool ImportOpenWaterLayer(const char* path_utf8,
   if (!ChartData || !ChartData->GetChartTableEntries())
     return report(_("Load charts for the starting layer first."));
 
-  wxJSONValue input;
+  nlohmann::json input;
   if (!path_utf8 || !ReadOpenWaterLayer(wxString::FromUTF8(path_utf8), &input))
     return report(_("Invalid or unsupported open-water starting layer."));
   SegmentSafetyRefreshPersistentChartIdentity();
@@ -2073,11 +2070,10 @@ bool ImportOpenWaterLayer(const char* path_utf8,
     return report(
         _("Cannot identify all loaded chart files for verification."));
   const int group = SegmentSafetyCurrentGroupIndex();
-  const wxJSONValue proposals = input["regions"];
   std::set<OpenWaterRegionKey> keys;
-  for (int i = 0; i < proposals.Size(); ++i) {
+  for (const auto& proposal : input["regions"]) {
     OpenWaterRegionKey key;
-    if (!ReadOpenWaterRegionKey(proposals.ItemAt(i), 3, group, &key) ||
+    if (!ReadOpenWaterRegionKey(proposal, 3, group, &key) ||
         !keys.insert(key).second)
       return report(
           _("The starting layer contains an invalid or duplicate region."));
@@ -2088,7 +2084,7 @@ bool ImportOpenWaterLayer(const char* path_utf8,
     ~ImportGuard() { s_segment_safety_open_water_importing = false; }
   } guard;
   OpenWaterRegions verified;
-  wxJSONValue rows(wxJSONTYPE_ARRAY);
+  nlohmann::json rows = nlohmann::json::array();
   int done = 0, proven = 0;
   const int total = static_cast<int>(keys.size());
   OpenWaterRegions worker_results;
@@ -2110,13 +2106,8 @@ bool ImportOpenWaterLayer(const char* path_utf8,
                            ? BuildSegmentSafetyOpenWaterRegion(lat, lon, size)
                            : worker_results.at(key);
     verified.emplace(key, proof);
-    wxJSONValue row(wxJSONTYPE_ARRAY);
-    row.Append(size);
-    row.Append(static_cast<int>(lat));
-    row.Append(static_cast<int>(lon));
-    row.Append(static_cast<int>(proof.source));
-    row.Append(proof.minimum_depth_m);
-    rows.Append(row);
+    rows.push_back({size, static_cast<int>(lat), static_cast<int>(lon),
+                    static_cast<int>(proof.source), proof.minimum_depth_m});
     proven += proof.source != kSourceNone ? 1 : 0;
     ++done;
   }
@@ -2128,16 +2119,15 @@ bool ImportOpenWaterLayer(const char* path_utf8,
     return report(
         _("The loaded charts could not prove any regions in this layer."));
 
-  wxJSONValue document;
+  nlohmann::json document;
   document["version"] = kOpenWaterLayerVersion;
-  document["chart_identity"] = chart_identity;
-  document["catalogue_identity"] = catalogue;
-  document["regions"] = rows;
+  document["chart_identity"] = chart_identity.ToUTF8().data();
+  document["catalogue_identity"] = catalogue.ToUTF8().data();
+  document["regions"] = std::move(rows);
   wxTempFileOutputStream out(InstalledOpenWaterLayerPath());
   if (!out.IsOk()) return report(_("Cannot save the verified starting layer."));
-  wxJSONWriter writer(wxJSONWRITER_NONE);
-  writer.Write(document, out);
-  if (!out.IsOk() || !out.Commit())
+  const std::string text = document.dump();
+  if (!out.WriteAll(text.data(), text.size()) || !out.Commit())
     return report(_("Cannot save the verified starting layer."));
   {
     wxMutexLocker lock(s_segment_safety_cache_mutex);

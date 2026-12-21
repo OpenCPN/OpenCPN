@@ -53,9 +53,6 @@
 #include <wx/window.h>
 #include <wx/filefn.h>
 #include <wx/filename.h>
-#include <wx/jsonreader.h>
-#include <wx/jsonval.h>
-#include <wx/jsonwriter.h>
 #include <wx/wfstream.h>
 
 #include "o_sound/o_sound.h"
@@ -3906,27 +3903,28 @@ wxString InstalledOpenWaterLayerPath() {
          "chart_open_water_layer.json";
 }
 
-bool ReadOpenWaterLayer(const wxString& path, wxJSONValue* document) {
+bool ReadOpenWaterLayer(const wxString& path, nlohmann::json* document) {
   const auto bytes = wxFileName(path).GetSize();
   if (bytes == wxInvalidSize || bytes.GetValue() > kMaximumOpenWaterLayerBytes)
     return false;
-  wxFileInputStream input(path);
-  wxJSONReader reader;
-  return input.IsOk() && reader.Parse(input, document) == 0 &&
-         document->IsObject() && document->Get("version", 0).IsInt() &&
-         document->Get("version", 0).AsInt() == kOpenWaterLayerVersion &&
-         (*document)["regions"].IsArray() &&
-         (*document)["regions"].Size() > 0 &&
-         (*document)["regions"].Size() <= kMaximumOpenWaterLayerRegions;
+  *document = ParseJsonFile(path);
+  if (!document->is_object() || !document->contains("version") ||
+      !JsonIsInt((*document)["version"]) ||
+      (*document)["version"].get<int>() != kOpenWaterLayerVersion ||
+      !document->contains("regions"))
+    return false;
+  const auto& regions = (*document)["regions"];
+  return regions.is_array() && !regions.empty() &&
+         regions.size() <= kMaximumOpenWaterLayerRegions;
 }
 
-bool ReadOpenWaterRegionKey(const wxJSONValue& row, int fields, int group,
+bool ReadOpenWaterRegionKey(const nlohmann::json& row, int fields, int group,
                             OpenWaterRegionKey* key) {
-  if (!row.IsArray() || row.Size() != fields || !row.ItemAt(0).IsInt() ||
-      !row.ItemAt(1).IsInt() || !row.ItemAt(2).IsInt())
+  if (!row.is_array() || row.size() != static_cast<size_t>(fields) ||
+      !JsonIsInt(row[0]) || !JsonIsInt(row[1]) || !JsonIsInt(row[2]))
     return false;
-  const int size = row.ItemAt(0).AsInt();
-  const long lat = row.ItemAt(1).AsInt(), lon = row.ItemAt(2).AsInt();
+  const int size = row[0].get<int>();
+  const long lat = row[1].get<int>(), lon = row[2].get<int>();
   if ((size != kOpenWaterRegionTiles && size != kOpenWaterSubregionTiles) ||
       lat < -1400 || lat >= 1400 || lon < -3600 || lon >= 3600 || lat % size ||
       lon % size)
@@ -3939,27 +3937,27 @@ bool ReadVerifiedOpenWaterRegions(const wxString& path,
                                   const wxString& identity,
                                   const wxString& catalogue,
                                   OpenWaterRegions* verified) {
-  wxJSONValue document;
+  nlohmann::json document;
+  const auto matches = [&](const char* name, const wxString& expected) {
+    return document.contains(name) && document[name].is_string() &&
+           wxString::FromUTF8(document[name].get<std::string>()) == expected;
+  };
   if (identity.empty() || catalogue.empty() ||
       !ReadOpenWaterLayer(path, &document) ||
-      !document["chart_identity"].IsString() ||
-      document["chart_identity"].AsString() != identity ||
-      !document["catalogue_identity"].IsString() ||
-      document["catalogue_identity"].AsString() != catalogue)
+      !matches("chart_identity", identity) ||
+      !matches("catalogue_identity", catalogue))
     return false;
 
   const int group = SegmentSafetyCurrentGroupIndex();
-  const wxJSONValue rows = document["regions"];
   OpenWaterRegions parsed;
-  for (int i = 0; i < rows.Size(); ++i) {
-    const auto row = rows.ItemAt(i);
+  for (const auto& row : document["regions"]) {
     OpenWaterRegionKey key;
-    if (!ReadOpenWaterRegionKey(row, 5, group, &key) || !row.ItemAt(3).IsInt())
+    if (!ReadOpenWaterRegionKey(row, 5, group, &key) || !JsonIsInt(row[3]))
       return false;
-    const auto value = row.ItemAt(4);
-    if (!value.IsDouble() && !value.IsInt()) return false;
-    const int source = row.ItemAt(3).AsInt();
-    const double depth = value.IsDouble() ? value.AsDouble() : value.AsInt();
+    const auto& value = row[4];
+    if (!value.is_number_float() && !JsonIsInt(value)) return false;
+    const int source = row[3].get<int>();
+    const double depth = value.get<double>();
     const bool clear = source == kSourceCm93 || source == kSourceVectorChart;
     if (clear ? (!std::isfinite(depth) || depth < kOpenWaterMinimumChartDepthM)
               : (source != kSourceNone || depth != 0.0))
@@ -4024,26 +4022,20 @@ bool ReadDetailedRegionKeys(const wxString& path, const wxString& identity,
 bool WriteDetailedRegionKeys(const wxString& path, const wxString& identity,
                              const wxString& catalogue,
                              const std::set<OpenWaterRegionKey>& keys) {
-  wxJSONValue rows(wxJSONTYPE_ARRAY);
-  for (const auto& key : keys) {
-    wxJSONValue row(wxJSONTYPE_ARRAY);
-    row.Append(std::get<1>(key));
-    row.Append(static_cast<int>(std::get<2>(key)));
-    row.Append(static_cast<int>(std::get<3>(key)));
-    row.Append(static_cast<int>(kSourceNone));
-    row.Append(0);
-    rows.Append(row);
-  }
-  wxJSONValue document;
+  nlohmann::json rows = nlohmann::json::array();
+  for (const auto& key : keys)
+    rows.push_back({std::get<1>(key), static_cast<int>(std::get<2>(key)),
+                    static_cast<int>(std::get<3>(key)),
+                    static_cast<int>(kSourceNone), 0});
+  nlohmann::json document;
   document["version"] = kOpenWaterLayerVersion;
-  document["chart_identity"] = identity;
-  document["catalogue_identity"] = catalogue;
-  document["regions"] = rows;
+  document["chart_identity"] = identity.ToUTF8().data();
+  document["catalogue_identity"] = catalogue.ToUTF8().data();
+  document["regions"] = std::move(rows);
   wxTempFileOutputStream out(path);
   if (!out.IsOk()) return false;
-  wxJSONWriter writer(wxJSONWRITER_NONE);
-  writer.Write(document, out);
-  return out.IsOk() && out.Commit();
+  const std::string text = document.dump();
+  return out.WriteAll(text.data(), text.size()) && out.Commit();
 }
 
 void LoadOpenWaterDetailedRegions(const wxString& identity,

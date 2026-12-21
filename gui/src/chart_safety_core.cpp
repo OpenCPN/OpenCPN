@@ -55,9 +55,6 @@
 #include <wx/window.h>
 #include <wx/filefn.h>
 #include <wx/filename.h>
-#include <wx/jsonreader.h>
-#include <wx/jsonval.h>
-#include <wx/jsonwriter.h>
 #include <wx/wfstream.h>
 
 #include "o_sound/o_sound.h"
@@ -1634,33 +1631,26 @@ std::string SegmentSafetyPersistentProofKey(long lat_cell, long lon_cell,
       .ToStdString();
 }
 
-bool SegmentSafetyReadFiniteNumber(const wxJSONValue& value, double* result) {
-  if (!result) return false;
-  if (value.IsDouble()) {
-    *result = value.AsDouble();
-#if defined(wxJSON_64BIT_INT)
-  } else if (value.IsInt64()) {
-    *result = static_cast<double>(value.AsInt64());
-  } else if (value.IsUInt64()) {
-    *result = static_cast<double>(value.AsUInt64());
-#else
-  } else if (value.IsLong()) {
-    *result = static_cast<double>(value.AsLong());
-  } else if (value.IsULong()) {
-    *result = static_cast<double>(value.AsULong());
-#endif
-  } else {
-    return false;
-  }
+// Raw member, or fallback when absent; unlike JsonGet() it keeps the
+// stored type, so callers can reject e.g. 180.5 where an int is required.
+nlohmann::json JsonMember(const nlohmann::json& object, const char* name,
+                          const nlohmann::json& fallback) {
+  const auto it = object.find(name);
+  return it == object.end() ? fallback : *it;
+}
+
+bool SegmentSafetyReadFiniteNumber(const nlohmann::json& value,
+                                   double* result) {
+  if (!result || !value.is_number()) return false;
+  *result = value.get<double>();
   return std::isfinite(*result);
 }
 
-bool SegmentSafetyReadCertificateNumber(const wxJSONValue& entry,
+bool SegmentSafetyReadCertificateNumber(const nlohmann::json& entry,
                                         const char* name, double fallback,
                                         double* result) {
-  if (entry.HasMember(name))
-    return SegmentSafetyReadFiniteNumber(entry.Get(name, wxJSONValue()),
-                                         result);
+  if (entry.contains(name))
+    return SegmentSafetyReadFiniteNumber(entry[name], result);
   *result = fallback;
   return std::isfinite(fallback);
 }
@@ -1714,38 +1704,26 @@ bool SegmentSafetyPersistentCacheLoadLocked(const wxString& path) {
     return true;
   }
 
-  wxFileInputStream input(path);
-  if (!input.IsOk()) {
-    ++s_segment_safety_persistent_malformed_ignored;
-    wxLogMessage(
-        "WR_CERT_SAFE_CACHE load enabled=1 cache_malformed_ignored=1 "
-        "cache_file_path=\"%s\" reason=open_failed",
-        path);
-    return false;
-  }
-
-  wxJSONReader reader;
-  wxJSONValue root;
-  int errors = reader.Parse(input, &root);
-  if (errors || !root.IsObject() || !root.Get("format_version", 0).IsInt() ||
-      !root.Get("route_mask_algorithm_version", 0).IsInt() ||
-      root.Get("format_version", 0).AsInt() != kPersistentCacheVersion ||
-      root.Get("route_mask_algorithm_version", 0).AsInt() !=
+  const nlohmann::json root = ParseJsonFile(path);
+  if (!root.is_object() || !JsonIsInt(JsonMember(root, "format_version", 0)) ||
+      !JsonIsInt(JsonMember(root, "route_mask_algorithm_version", 0)) ||
+      root.value("format_version", 0) != kPersistentCacheVersion ||
+      root.value("route_mask_algorithm_version", 0) !=
           kRouteMaskAlgorithmVersion ||
-      !root.HasMember("entries") || !root["entries"].IsArray()) {
+      !root.contains("entries") || !root["entries"].is_array()) {
     ++s_segment_safety_persistent_malformed_ignored;
     wxLogMessage(
         "WR_CERT_SAFE_CACHE load enabled=1 cache_malformed_ignored=1 "
-        "cache_file_path=\"%s\" reason=parse_or_version errors=%d",
-        path, errors);
+        "cache_file_path=\"%s\" reason=%s",
+        path, root.is_discarded() ? "open_or_parse_failed" : "version");
     return false;
   }
 
   // Derived certificates do not carry per-tile dependencies. Bind the file
   // to the same catalogue generation which invalidates these proofs in RAM.
   if (s_segment_safety_chart_catalog_identity.empty() ||
-      !root.Get("chart_catalog_identity", "").IsString() ||
-      root.Get("chart_catalog_identity", "").AsString() !=
+      !JsonMember(root, "chart_catalog_identity", nullptr).is_string() ||
+      wxString::FromUTF8(root["chart_catalog_identity"].get<std::string>()) !=
           s_segment_safety_chart_catalog_identity) {
     ++s_segment_safety_persistent_stale_ignored;
     wxLogMessage(
@@ -1755,32 +1733,30 @@ bool SegmentSafetyPersistentCacheLoadLocked(const wxString& path) {
     return false;
   }
 
-  wxJSONValue entries = root["entries"];
-  for (int i = 0; i < entries.Size(); ++i) {
-    wxJSONValue entry = entries[i];
-    if (!entry.IsObject() || !entry.Get("key", "").IsString() ||
-        !entry.Get("certified_safe", false).IsBool() ||
-        !entry.Get("certified_safe", false).AsBool() ||
-        !entry.Get("group_index", 0).IsInt() ||
-        !entry.Get("lat_cell", wxJSONValue()).IsInt() ||
-        !entry.Get("lon_cell", wxJSONValue()).IsInt() ||
-        !entry.Get("check_depth", false).IsBool() ||
-        !entry.Get("source", (int)kSourceVectorChart).IsInt()) {
+  for (const auto& entry : root["entries"]) {
+    if (!entry.is_object() || !JsonMember(entry, "key", nullptr).is_string() ||
+        !JsonMember(entry, "certified_safe", nullptr).is_boolean() ||
+        !entry["certified_safe"].get<bool>() ||
+        !JsonIsInt(JsonMember(entry, "group_index", 0)) ||
+        !JsonIsInt(JsonMember(entry, "lat_cell", nullptr)) ||
+        !JsonIsInt(JsonMember(entry, "lon_cell", nullptr)) ||
+        !JsonMember(entry, "check_depth", false).is_boolean() ||
+        !JsonIsInt(JsonMember(entry, "source", (int)kSourceVectorChart))) {
       ++s_segment_safety_persistent_entries_ignored;
       continue;
     }
     CachedSegmentSafetyCoarseRouteMaskCell cell;
-    cell.group_index = entry.Get("group_index", 0).AsInt();
-    cell.lat_cell = entry.Get("lat_cell", 0).AsInt();
-    cell.lon_cell = entry.Get("lon_cell", 0).AsInt();
-    cell.check_depth = entry.Get("check_depth", false).AsBool();
+    cell.group_index = JsonMember(entry, "group_index", 0).get<int>();
+    cell.lat_cell = entry["lat_cell"].get<int>();
+    cell.lon_cell = entry["lon_cell"].get<int>();
+    cell.check_depth = JsonMember(entry, "check_depth", false).get<bool>();
     cell.source = static_cast<SegmentSafetySource>(
-        entry.Get("source", (int)kSourceVectorChart).AsInt());
-    const auto permission = entry.Get("persistent_cache_allowed",
-                                      cell.source != kSourcePluginVector);
-    const auto key = entry.Get("key", "").AsString();
+        JsonMember(entry, "source", (int)kSourceVectorChart).get<int>());
+    const auto permission = JsonMember(entry, "persistent_cache_allowed",
+                                       cell.source != kSourcePluginVector);
+    const auto key = wxString::FromUTF8(entry["key"].get<std::string>());
     double resolution = kGridResolutionDegrees;
-    if (!permission.IsBool() ||
+    if (!permission.is_boolean() ||
         !SegmentSafetyReadCertificateNumber(entry, "coarse_degrees",
                                             cell.degrees, &cell.degrees) ||
         !SegmentSafetyReadCertificateNumber(
@@ -1795,13 +1771,13 @@ bool SegmentSafetyPersistentCacheLoadLocked(const wxString& path) {
                                             kGridResolutionDegrees,
                                             &resolution) ||
         std::abs(resolution - kGridResolutionDegrees) > 1e-12 ||
-        (entry.HasMember("coarse_factor") &&
-         (!entry.Get("coarse_factor", 0).IsInt() ||
-          entry.Get("coarse_factor", 0).AsInt() != kCoarseRouteMaskFactor))) {
+        (entry.contains("coarse_factor") &&
+         (!JsonIsInt(entry["coarse_factor"]) ||
+          entry["coarse_factor"].get<int>() != kCoarseRouteMaskFactor))) {
       ++s_segment_safety_persistent_entries_ignored;
       continue;
     }
-    cell.persistent_cache_allowed = permission.AsBool();
+    cell.persistent_cache_allowed = permission.get<bool>();
     if (!SegmentSafetyValidCertificate(cell) ||
         !SegmentSafetyCertificateKeyMatches(key, cell)) {
       ++s_segment_safety_persistent_entries_ignored;
@@ -2073,12 +2049,14 @@ bool SegmentSafetyPersistentCertifiedCacheSaveTo(const wxString& path) {
     return false;
   }
 
-  wxJSONValue root;
+  nlohmann::json root;
   root["format_version"] = kPersistentCacheVersion;
-  root["chart_catalog_identity"] = s_segment_safety_chart_catalog_identity;
+  root["chart_catalog_identity"] =
+      s_segment_safety_chart_catalog_identity.ToUTF8().data();
   root["route_mask_algorithm_version"] = kRouteMaskAlgorithmVersion;
-  root["updated_utc"] = wxDateTime::UNow().ToUTC().FormatISOCombined('T');
-  wxJSONValue entries(wxJSONTYPE_ARRAY);
+  root["updated_utc"] =
+      wxDateTime::UNow().ToUTC().FormatISOCombined('T').ToUTF8().data();
+  nlohmann::json entries = nlohmann::json::array();
   long saved = 0;
   long invalid = 0;
   for (std::map<std::string,
@@ -2093,12 +2071,12 @@ bool SegmentSafetyPersistentCertifiedCacheSaveTo(const wxString& path) {
       ++invalid;
       continue;
     }
-    wxJSONValue entry;
-    entry["key"] = wxString::FromUTF8(it->first.c_str());
+    nlohmann::json entry;
+    entry["key"] = it->first;  // valid UTF-8: KeyMatches decoded it above
     entry["certified_safe"] = true;
     entry["group_index"] = cell.group_index;
-    entry["lat_cell"] = (wxInt64)cell.lat_cell;
-    entry["lon_cell"] = (wxInt64)cell.lon_cell;
+    entry["lat_cell"] = cell.lat_cell;
+    entry["lon_cell"] = cell.lon_cell;
     entry["min_lat"] = cell.min_lat;
     entry["min_lon"] = cell.min_lon;
     entry["coarse_degrees"] = cell.degrees;
@@ -2109,10 +2087,10 @@ bool SegmentSafetyPersistentCertifiedCacheSaveTo(const wxString& path) {
     entry["minimum_depth_m"] = cell.minimum_depth_m;
     entry["source"] = (int)cell.source;
     entry["persistent_cache_allowed"] = cell.persistent_cache_allowed;
-    entries.Append(entry);
+    entries.push_back(std::move(entry));
     ++saved;
   }
-  root["entries"] = entries;
+  root["entries"] = std::move(entries);
 
   wxFileName::Mkdir(wxFileName(path).GetPath(), wxS_DIR_DEFAULT,
                     wxPATH_MKDIR_FULL);
@@ -2122,9 +2100,8 @@ bool SegmentSafetyPersistentCertifiedCacheSaveTo(const wxString& path) {
   {
     wxFileOutputStream output(tmp_path);
     if (output.IsOk()) {
-      wxJSONWriter writer(wxJSONWRITER_STYLED);
-      writer.Write(root, output);
-      write_ok = output.IsOk();
+      const std::string text = root.dump(2);
+      write_ok = output.WriteAll(text.data(), text.size()) && output.IsOk();
     }
   }
   if (!write_ok) {
