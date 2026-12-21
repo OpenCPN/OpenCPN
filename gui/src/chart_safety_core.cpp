@@ -1722,7 +1722,7 @@ bool SegmentSafetyPersistentCacheLoadLocked(const wxString& path) {
   // Derived certificates do not carry per-tile dependencies. Bind the file
   // to the same catalogue generation which invalidates these proofs in RAM.
   if (s_segment_safety_chart_catalog_identity.empty() ||
-      !JsonMember(root, "chart_catalog_identity", "").is_string() ||
+      !JsonMember(root, "chart_catalog_identity", nullptr).is_string() ||
       wxString::FromUTF8(root["chart_catalog_identity"].get<std::string>()) !=
           s_segment_safety_chart_catalog_identity) {
     ++s_segment_safety_persistent_stale_ignored;
@@ -1734,8 +1734,8 @@ bool SegmentSafetyPersistentCacheLoadLocked(const wxString& path) {
   }
 
   for (const auto& entry : root["entries"]) {
-    if (!entry.is_object() || !JsonMember(entry, "key", "").is_string() ||
-        !JsonMember(entry, "certified_safe", false).is_boolean() ||
+    if (!entry.is_object() || !JsonMember(entry, "key", nullptr).is_string() ||
+        !JsonMember(entry, "certified_safe", nullptr).is_boolean() ||
         !entry["certified_safe"].get<bool>() ||
         !JsonIsInt(JsonMember(entry, "group_index", 0)) ||
         !JsonIsInt(JsonMember(entry, "lat_cell", nullptr)) ||
