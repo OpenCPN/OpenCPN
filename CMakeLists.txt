@@ -2528,24 +2528,17 @@ if (WIN32)
           COPYONLY
   )
 
-  # Fixup the install directory for x64 build
-  if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    file(READ
-            "${CMAKE_BINARY_DIR}/NSIS.template.in"
-            NSIS_TEMPLATE
-            )
-    string(REPLACE
-            "@NSIS_INSTALL_PROGRAMFILES@"
-            "$PROGRAMFILES64"
-            NSIS_TEMPLATE
-            "${NSIS_TEMPLATE}"
-            )
-    file(WRITE
-            "${CMAKE_BINARY_DIR}/NSIS.template.in"
-            "${NSIS_TEMPLATE}"
-            )
-  endif()
-
+  # Set the install directory matching the target architecture
+  if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(_nsis_program_files "$PROGRAMFILES64")
+  else ()
+    set(_nsis_program_files "$PROGRAMFILES32")
+  endif ()
+  file(READ "${CMAKE_BINARY_DIR}/NSIS.template.in" NSIS_TEMPLATE)
+  string(REPLACE "@NSIS_INSTALL_PROGRAMFILES@" "${_nsis_program_files}"
+         NSIS_TEMPLATE "${NSIS_TEMPLATE}"
+  )
+  file(WRITE "${CMAKE_BINARY_DIR}/NSIS.template.in" "${NSIS_TEMPLATE}")
 endif ()
 
 #

@@ -718,12 +718,15 @@ Section "-Topmost Section" SecTopmost ;# this needs to be always the first secti
 	${OrIf} $INSTALL_TYPE == 3
 		ReadRegStr $0 HKLM "$Prev_Install_RegKey" "UninstallString"
 		${StrFilter} "$0" "" "" "$\"" $0
+		;# The previous version may live elsewhere than $INSTDIR, read before the uninstaller deletes the key
+		ReadRegStr $1 HKLM "$Prev_Install_RegKey" "InstallLocation"
 		ClearErrors
-		ExecWait '"$0" /S /type=1 _?=$INSTDIR'
+		ExecWait '"$0" /S /type=1 _?=$1'
 		IfErrors 0 +2
 		DetailPrint "Error on uninstalling"
 		Sleep 100
 		Delete $0
+		RMDir "$1" ;# only removed if empty
 	${EndIf}
 SectionEnd
 
@@ -1047,6 +1050,22 @@ Function .onInit
 
 	;# check for previous installed versions conforming to this installer
 	Call Check_Prev_Installs
+
+	;# /D= may point to the 32-bit Program Files
+	Push $INSTDIR
+	Call To_Native_ProgramFiles
+	Pop $INSTDIR
+
+	;# No install type page in silent mode, replace a version found in the 32-bit Program Files
+	${If} ${Silent}
+		ReadRegStr $0 HKLM "$Prev_Install_RegKey" "InstallLocation"
+		Push $0
+		Call To_Native_ProgramFiles
+		Pop $1
+		${If} $1 != $0
+			StrCpy $INSTALL_TYPE 2
+		${EndIf}
+	${EndIf}
 
 	;# check for old installed versions prior to the ones that uses this installer
 	StrCpy $OLD_INSTALLS 0
@@ -2147,8 +2166,12 @@ FunctionEnd
                 ${Endif}
 
 		${If} $INSTALL_TYPE == 4
-			StrCpy $INSTDIR "$PROGRAMFILES\OpenCPN @CPACK_PACKAGE_VERSION@"
+			StrCpy $INSTDIR "@NSIS_INSTALL_PROGRAMFILES@\OpenCPN @CPACK_PACKAGE_VERSION@"
 		${EndIf}
+
+		Push $INSTDIR
+		Call To_Native_ProgramFiles
+		Pop $INSTDIR
 	FunctionEnd
 
 ;--------------------------------
@@ -2252,7 +2275,12 @@ FunctionEnd
 ;# Page_Directory_Leave
 	Function Page_Directory_Leave
 		GetInstDirError $R0
+		;# NSIS resets $INSTDIR from the edit box after this function, so reject instead of redirecting
+		Push $INSTDIR
+		Call To_Native_ProgramFiles
+		Pop $0
 		${If} $R0 > 0 ;# Invalid path entered
+		${OrIf} $0 != $INSTDIR ;# 32-bit Program Files
 			MessageBox MB_OK|MB_ICONSTOP "$(Msg_Path_Invalid)"
 			Abort
 		${EndIf}
@@ -2749,6 +2777,25 @@ Function Check_Config_Exists
 		;SectionSetFlags ${SecSetConfig} ${SF_RO}
 		StrCpy $SetConfig 0
 	${EndIf}
+FunctionEnd
+
+
+;# Moves a path (on the stack) from the 32-bit to the 64-bit Program Files in x64 builds
+Function To_Native_ProgramFiles
+!if "@NSIS_INSTALL_PROGRAMFILES@" == "$PROGRAMFILES64"
+	Exch $0
+	Push $1
+	Push $2
+	StrLen $1 "$PROGRAMFILES32\"
+	StrCpy $2 "$0\" $1
+	${If} $2 == "$PROGRAMFILES32\"
+		StrCpy $0 $0 "" $1
+		StrCpy $0 "$PROGRAMFILES64\$0"
+	${EndIf}
+	Pop $2
+	Pop $1
+	Exch $0
+!endif
 FunctionEnd
 
 
