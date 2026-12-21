@@ -757,14 +757,6 @@ void GribRequestSetting::FillTreeCtrl(const nlohmann::json &data) {
   m_SourcesTreeCtrl1->Expand(root);
 }
 
-/** Parse a file, return a value without members if it cannot be read. */
-static nlohmann::json ParseJsonFile(const wxString &path) {
-  wxFile file(path);
-  wxString text;
-  if (!file.IsOpened() || !file.ReadAll(&text)) return nlohmann::json();
-  return ParseJson(text);
-}
-
 void GribRequestSetting::ReadLocalCatalog() {
   FillTreeCtrl(ParseJsonFile(m_parent.pPlugIn->m_local_sources_catalog));
 }

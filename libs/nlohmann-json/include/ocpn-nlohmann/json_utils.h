@@ -24,6 +24,7 @@
 
 #include <string>
 
+#include <wx/file.h>
 #include <wx/string.h>
 
 #include "ocpn-nlohmann/json.hpp"
@@ -31,6 +32,15 @@
 /** Parse text, return a discarded value (no members) on errors. */
 inline nlohmann::json ParseJson(const wxString &text) {
   return nlohmann::json::parse(text.ToStdString(wxConvUTF8), nullptr, false);
+}
+
+/** Parse a file, return a discarded value (no members) if unreadable. */
+inline nlohmann::json ParseJsonFile(const wxString &path) {
+  wxFile file(path);
+  wxString text;
+  if (!file.IsOpened() || !file.ReadAll(&text))
+    return nlohmann::json(nlohmann::json::value_t::discarded);
+  return ParseJson(text);
 }
 
 /** Return v[key], or def if it is missing or has an incompatible type. */
