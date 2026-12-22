@@ -7924,5 +7924,11 @@ public:
   virtual void SetSegmentSafetyHelperProcessLimit(int limit) = 0;
   virtual void EnableSegmentSafetyTileHelpers(bool enabled) = 0;
   virtual bool RunSegmentSafetyTileWorker(const char *directory) = 0;
+
+  /**
+   * Return source identifier (iface) of a received n0183 message of type id
+   * in ev. Messages from different connections have different identifiers.
+   */
+  virtual std::string GetN0183Source(NMEA0183Id id, ObservedEvt ev);
 };
 #endif  //_PLUGIN_H_
