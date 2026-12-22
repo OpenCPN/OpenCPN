@@ -699,6 +699,18 @@ int dashboard_pi::Init() {
   listener_130313 = GetListener(id_130313, EVT_N2K_130313, this);
   Bind(EVT_N2K_130313, [&](ObservedEvt &ev) { HandleN2K_130313(ev); });
 
+  // Depth below transducer, NMEA 0183 DBT
+  wxDEFINE_EVENT(EVT_N0183_DBT, ObservedEvt);
+  auto id_dbt = NMEA0183Id("DBT");
+  listener_dbt = GetListener(id_dbt, EVT_N0183_DBT, this);
+  Bind(EVT_N0183_DBT, [&](ObservedEvt &ev) { HandleN0183_DBT(ev); });
+
+  // Depth, NMEA 0183 DPT
+  wxDEFINE_EVENT(EVT_N0183_DPT, ObservedEvt);
+  auto id_dpt = NMEA0183Id("DPT");
+  listener_dpt = GetListener(id_dpt, EVT_N0183_DPT, this);
+  Bind(EVT_N0183_DPT, [&](ObservedEvt &ev) { HandleN0183_DPT(ev); });
+
   Start(1000, wxTIMER_CONTINUOUS);
 
   return (WANTS_CURSOR_LATLON | WANTS_TOOLBAR_CALLBACK | INSTALLS_TOOLBAR_TOOL |
@@ -1012,64 +1024,75 @@ void dashboard_pi::SendSatInfoToAllInstruments(int cnt, int seq,
   }
 }
 
+// Depth below transducer, NMEA 0183 DBT
+void dashboard_pi::HandleN0183_DBT(ObservedEvt &ev) {
+  NMEA0183Id id_dbt("DBT");
+  wxString sentence(GetN0183Payload(id_dbt, ev));
+  m_nmea0183 << sentence;
+
+  if (m_pri_depth >= 5) {
+    if (m_nmea0183.Parse()) {
+      /*
+       double m_NMEA0183.Dbt.DepthFeet;
+       double m_NMEA0183.Dbt.DepthMeters;
+       double m_NMEA0183.Dbt.DepthFathoms;
+       */
+      double depth = NAN;
+      if (!std::isnan(m_nmea0183.Dbt.DepthMeters))
+        depth = m_nmea0183.Dbt.DepthMeters;
+      else if (!std::isnan(m_nmea0183.Dbt.DepthFeet))
+        depth = m_nmea0183.Dbt.DepthFeet * 0.3048;
+      else if (!std::isnan(m_nmea0183.Dbt.DepthFathoms))
+        depth = m_nmea0183.Dbt.DepthFathoms * 1.82880;
+      if (!std::isnan(depth)) depth += g_dDashDBTOffset;
+      if (!std::isnan(depth)) {
+        SendSentenceToAllInstruments(
+            OCPN_DBP_STC_DPT,
+            toUsrDistance_Plugin(depth / 1852.0, g_iDashDepthUnit),
+            getUsrDistanceUnit_Plugin(g_iDashDepthUnit));
+        m_pri_depth = 5;
+        m_dpt_dbt_watchdog = gps_watchdog_timeout_ticks;
+      }
+    }
+  }
+}
+
+// Depth, NMEA 0183 DPT
+void dashboard_pi::HandleN0183_DPT(ObservedEvt &ev) {
+  NMEA0183Id id_dpt("DPT");
+  wxString sentence(GetN0183Payload(id_dpt, ev));
+  m_nmea0183 << sentence;
+
+  if (m_pri_depth >= 4) {
+    if (m_nmea0183.Parse()) {
+      /*
+       double m_NMEA0183.Dpt.DepthMeters
+       double m_NMEA0183.Dpt.OffsetFromTransducerMeters
+       */
+      double depth = m_nmea0183.Dpt.DepthMeters;
+      if (!std::isnan(m_nmea0183.Dpt.OffsetFromTransducerMeters)) {
+        depth += m_nmea0183.Dpt.OffsetFromTransducerMeters;
+      }
+      depth += g_dDashDBTOffset;
+      if (!std::isnan(depth)) {
+        SendSentenceToAllInstruments(
+            OCPN_DBP_STC_DPT,
+            toUsrDistance_Plugin(depth / 1852.0, g_iDashDepthUnit),
+            getUsrDistanceUnit_Plugin(g_iDashDepthUnit));
+        m_pri_depth = 4;
+        m_dpt_dbt_watchdog = gps_watchdog_timeout_ticks;
+      }
+    }
+  }
+}
+
 // NMEA 0183 N0183.....
 void dashboard_pi::SetNMEASentence(wxString &sentence) {
   m_nmea0183 << sentence;
 
   if (m_nmea0183.PreParse()) {
-    if (m_nmea0183.LastSentenceIDReceived == "DBT") {
-      if (m_pri_depth >= 5) {
-        if (m_nmea0183.Parse()) {
-          /*
-           double m_NMEA0183.Dbt.DepthFeet;
-           double m_NMEA0183.Dbt.DepthMeters;
-           double m_NMEA0183.Dbt.DepthFathoms;
-           */
-          double depth = NAN;
-          if (!std::isnan(m_nmea0183.Dbt.DepthMeters))
-            depth = m_nmea0183.Dbt.DepthMeters;
-          else if (!std::isnan(m_nmea0183.Dbt.DepthFeet))
-            depth = m_nmea0183.Dbt.DepthFeet * 0.3048;
-          else if (!std::isnan(m_nmea0183.Dbt.DepthFathoms))
-            depth = m_nmea0183.Dbt.DepthFathoms * 1.82880;
-          if (!std::isnan(depth)) depth += g_dDashDBTOffset;
-          if (!std::isnan(depth)) {
-            SendSentenceToAllInstruments(
-                OCPN_DBP_STC_DPT,
-                toUsrDistance_Plugin(depth / 1852.0, g_iDashDepthUnit),
-                getUsrDistanceUnit_Plugin(g_iDashDepthUnit));
-            m_pri_depth = 5;
-            m_dpt_dbt_watchdog = gps_watchdog_timeout_ticks;
-          }
-        }
-      }
-    }
-
-    else if (m_nmea0183.LastSentenceIDReceived == "DPT") {
-      if (m_pri_depth >= 4) {
-        if (m_nmea0183.Parse()) {
-          /*
-           double m_NMEA0183.Dpt.DepthMeters
-           double m_NMEA0183.Dpt.OffsetFromTransducerMeters
-           */
-          double depth = m_nmea0183.Dpt.DepthMeters;
-          if (!std::isnan(m_nmea0183.Dpt.OffsetFromTransducerMeters)) {
-            depth += m_nmea0183.Dpt.OffsetFromTransducerMeters;
-          }
-          depth += g_dDashDBTOffset;
-          if (!std::isnan(depth)) {
-            SendSentenceToAllInstruments(
-                OCPN_DBP_STC_DPT,
-                toUsrDistance_Plugin(depth / 1852.0, g_iDashDepthUnit),
-                getUsrDistanceUnit_Plugin(g_iDashDepthUnit));
-            m_pri_depth = 4;
-            m_dpt_dbt_watchdog = gps_watchdog_timeout_ticks;
-          }
-        }
-      }
-    }
     // TODO: GBS - GPS Satellite fault detection
-    else if (m_nmea0183.LastSentenceIDReceived == "GGA") {
+    if (m_nmea0183.LastSentenceIDReceived == "GGA") {
       if (false)  // debug output
         printf("GGA mPriPosition=%d mPriSatUsed=%d \tnSat=%d alt=%3.2f\n",
                m_pri_position, m_pri_sat_used,
