@@ -179,7 +179,8 @@ In many (most?) cases NMEA 0183 output data should be filtered
 when OpenCPN is creating these messages. )");
 
 /**
- * Window with a horizontally scrollable wxStaticText label.
+ * Window with a horizontally scrollable wxStaticText label,
+ * typically a single line.
  */
 class ScrolledLine : public wxScrolledWindow {
 public:
@@ -192,13 +193,15 @@ public:
     m_text = new wxStaticText(this, wxID_ANY, text);
     vbox->Add(m_text, wxSizerFlags().Border().Expand());
     SetSizer(vbox);
+    // Windows needs extra space for the srollbar:
     if (IsWindows()) SetInitialSize({-1, 3 * GetCharHeight()});
     wxWindow::FitInside();
   }
 
   void SetLabel(const wxString& s) override {
     m_text->SetLabel(s);
-    SetVirtualSize(GetTextExtent(s) + wxSize(GetCharWidth(), GetCharHeight()));
+    int height = IsWindows() ? 3 * GetCharHeight() : GetCharHeight();
+    SetVirtualSize(GetTextExtent(s) + wxSize(GetCharWidth(), height));
   }
 
   [[nodiscard]] wxString GetLabel() const override {
