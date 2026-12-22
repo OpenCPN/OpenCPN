@@ -759,13 +759,20 @@ void dashboard_pi::Notify() {
       wxWindowListNode *node = list.GetFirst();
       for (size_t i = 0; i < list.GetCount(); i++) {
         wxWindow *win = node->GetData();
-        //                qDebug() << "Refresh Dash child:" << i;
+        // qDebug() << "Refresh Dash child:" << i;
         win->Refresh();
         node = node->GetNext();
       }
 #endif
     }
   }
+
+#ifdef __OCPN__ANDROID__
+  // Qt5.15+: AUI manager update required to propagate
+  // refreshes of managed Dashboard child windows.
+  m_pauimgr->Update();
+#endif
+
   //  Manage the watchdogs
 
   mHDx_Watchdog--;
