@@ -58,3 +58,8 @@ std::string HostApi122::GetSignalkPayload(ObservedEvt ev) {
 const std::set<std::string>& HostApi122::GetActiveMessages() {
   return NavMsgBus::GetInstance().GetActiveMessages();
 }
+
+std::string HostApi123::GetN0183Source(NMEA0183Id id, ObservedEvt ev) {
+  auto msg = obs::UnpackEvtPointer<Nmea0183Msg>(ev);
+  return msg->source->to_string();
+}

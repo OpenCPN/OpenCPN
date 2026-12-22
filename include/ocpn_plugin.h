@@ -7449,5 +7449,11 @@ public:
 class HostApi123 : public HostApi122 {
 public:
   HostApi123(Api122Impl *support) : HostApi122(support) {}
+
+  /**
+   * Return source identifier (iface) of a received n0183 message of type id
+   * in ev. Messages from different connections have different identifiers.
+   */
+  virtual std::string GetN0183Source(NMEA0183Id id, ObservedEvt ev);
 };
 #endif  //_PLUGIN_H_

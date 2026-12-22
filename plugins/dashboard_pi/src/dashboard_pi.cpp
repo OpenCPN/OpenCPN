@@ -699,6 +699,10 @@ int dashboard_pi::Init() {
   listener_130313 = GetListener(id_130313, EVT_N2K_130313, this);
   Bind(EVT_N2K_130313, [&](ObservedEvt &ev) { HandleN2K_130313(ev); });
 
+  // Used to get the source of NMEA 0183 messages
+  std::shared_ptr<HostApi> host_api = GetHostApi();
+  m_host_api = std::dynamic_pointer_cast<HostApi123>(host_api);
+
   // Depth below transducer, NMEA 0183 DBT
   wxDEFINE_EVENT(EVT_N0183_DBT, ObservedEvt);
   auto id_dbt = NMEA0183Id("DBT");
@@ -1030,7 +1034,17 @@ void dashboard_pi::HandleN0183_DBT(ObservedEvt &ev) {
   wxString sentence(GetN0183Payload(id_dbt, ev));
   m_nmea0183 << sentence;
 
+  // Get a unique ID to prioritize source(s)
+  std::string source;
+  if (m_host_api) source = m_host_api->GetN0183Source(id_dbt, ev);
+
   if (m_pri_depth >= 5) {
+    if (m_pri_depth == 5) {
+      if (source != prioDBT) return;
+    } else {
+      prioDBT = source;
+    }
+
     if (m_nmea0183.Parse()) {
       /*
        double m_NMEA0183.Dbt.DepthFeet;
@@ -1063,7 +1077,17 @@ void dashboard_pi::HandleN0183_DPT(ObservedEvt &ev) {
   wxString sentence(GetN0183Payload(id_dpt, ev));
   m_nmea0183 << sentence;
 
+  // Get a unique ID to prioritize source(s)
+  std::string source;
+  if (m_host_api) source = m_host_api->GetN0183Source(id_dpt, ev);
+
   if (m_pri_depth >= 4) {
+    if (m_pri_depth == 4) {
+      if (source != prioDPT) return;
+    } else {
+      prioDPT = source;
+    }
+
     if (m_nmea0183.Parse()) {
       /*
        double m_NMEA0183.Dpt.DepthMeters
