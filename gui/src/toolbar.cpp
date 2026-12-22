@@ -117,6 +117,22 @@ public:
 
   wxCoord GetHeight() const { return m_height; }
 
+  wxString ButtonLabel() const {
+    switch (GetId()) {
+      case ID_MASTERTOGGLE:
+        return _("Hide Toolbar");
+      case ID_MENU_ROUTE_NEW:
+        return _("Create Route");
+      case ID_TRACK:
+        return _("Tracking");
+      case ID_MOB:
+        return _("Drop MOB Marker");
+      default:
+        if (GetShortHelp().empty()) return toolname;
+        return GetShortHelp().BeforeFirst('\n');
+    }
+  }
+
   wxString GetToolname() { return toolname; }
 
   void SetIconName(wxString name) { iconName = name; }
@@ -1070,6 +1086,23 @@ bool ocpnToolBarSimple::Realize() {
   m_maxWidth = 0;
   m_maxHeight = 0;
 
+  // Keep the collapsed menu button compact and the icon bitmaps square.
+  m_labelWidth = 0;
+  if (IsVertical() && m_parentContainer == g_MainToolbar &&
+      g_showToolbarLabels && m_nShowTools > 1) {
+    wxBitmap sample(1, 1);
+    wxMemoryDC dc(sample);
+    dc.SetFont(*GetOCPNScaledFont(_("Dialog")));
+    const int limit = 24 * dc.GetCharWidth();
+    for (auto *item : m_tools) {
+      auto *tool = static_cast<ocpnToolBarTool *>(item);
+      if (!tool->IsButton()) continue;
+      int width = dc.GetTextExtent(tool->ButtonLabel()).x;
+      m_labelWidth = wxMax(m_labelWidth, wxMin(width, limit));
+    }
+    m_labelWidth += 2 * dc.GetCharWidth();
+  }
+
   ocpnToolBarTool *lastTool = NULL;
   bool firstNode = true;
   wxToolBarToolsList::compatibility_iterator node = m_tools.GetFirst();
@@ -1085,7 +1118,7 @@ bool ocpnToolBarSimple::Realize() {
     // the first one
     if (toolSize.x == -1) {
       if (!tool->IsSeparator()) {
-        toolSize.x = tool->m_width;
+        toolSize.x = tool->m_width + m_labelWidth;
         toolSize.y = tool->m_height;
       }
     }
@@ -1195,18 +1228,32 @@ wxBitmap &ocpnToolBarSimple::CreateBitmap(double display_scale) {
   mdc.SetBackground(wxBrush(GetBackgroundColour()));
   mdc.Clear();
 
+  if (m_labelWidth) {
+    mdc.SetFont(*GetOCPNScaledFont(_("Dialog")));
+    mdc.SetTextForeground(GetGlobalColor("GREY1"));
+  }
+
+  int remaining = m_nShowTools;
   //  In a loop, draw the tools
   for (wxToolBarToolsList::compatibility_iterator node = m_tools.GetFirst();
        node; node = node->GetNext()) {
     wxToolBarToolBase *tool = node->GetData();
     ocpnToolBarTool *tools = (ocpnToolBarTool *)tool;
-    wxRect toolRect = tools->trect;
+    if (remaining-- <= 0) break;
     CreateToolBitmap(tool);
 
     if (tools->m_activeBitmap.IsOk()) {
       mdc.DrawBitmap(tools->m_activeBitmap, tools->m_x, tools->m_y, false);
     }
-    int yyp = 5;
+    if (m_labelWidth && tools->IsButton()) {
+      const int padding = mdc.GetCharWidth();
+      wxRect rect(tools->m_x + tools->GetWidth() + padding, tools->m_y,
+                  m_labelWidth - 2 * padding, tools->GetHeight());
+      wxString label = wxControl::Ellipsize(tools->ButtonLabel(), mdc,
+                                            wxELLIPSIZE_END, rect.width);
+      mdc.DrawText(label, rect.x,
+                   rect.y + (rect.height - mdc.GetTextExtent(label).y) / 2);
+    }
   }
 
   mdc.SelectObject(wxNullBitmap);
@@ -1228,7 +1275,7 @@ void ocpnToolBarSimple::OnToolTipTimerEvent(wxTimerEvent &event) {
       if (s.Len()) {
         // Calculate tooltip position relative to the tool
         wxPoint pos_in_toolbar(m_last_ro_tool->m_x, m_last_ro_tool->m_y);
-        pos_in_toolbar.x += m_last_ro_tool->m_width + 2;
+        pos_in_toolbar.x += m_last_ro_tool->m_width + m_labelWidth + 2;
 
         wxPoint screenPosition =
             top_frame::Get()->GetAbstractPrimaryCanvas()->ClientToScreen(
@@ -1651,10 +1698,11 @@ void ocpnToolBarSimple::DrawTool(wxDC &dc, wxToolBarToolBase *toolBase) {
 wxToolBarToolBase *ocpnToolBarSimple::FindToolForPosition(wxCoord x,
                                                           wxCoord y) {
   wxToolBarToolsList::compatibility_iterator node = m_tools.GetFirst();
-  while (node) {
+  int remaining = m_nShowTools;
+  while (node && remaining-- > 0) {
     ocpnToolBarTool *tool = (ocpnToolBarTool *)node->GetData();
     if ((x >= tool->m_x) && (y >= tool->m_y) &&
-        (x < (tool->m_x + tool->GetWidth())) &&
+        (x < (tool->m_x + tool->GetWidth() + m_labelWidth)) &&
         (y < (tool->m_y + tool->GetHeight()))) {
       return tool;
     }
@@ -2195,6 +2243,13 @@ void ToolbarChoicesDialog::CreateControls() {
   wxBoxSizer *itemBoxSizer2 = new wxBoxSizer(wxVERTICAL);
   itemDialog1->SetSizer(itemBoxSizer2);
 
+  if (g_MainToolbar && m_ToolbarDialogAncestor == g_MainToolbar &&
+      g_MainToolbar->GetToolbar()->IsVertical()) {
+    m_showLabels = new wxCheckBox(itemDialog1, wxID_ANY, _("Show button names"));
+    m_showLabels->SetValue(g_showToolbarLabels);
+    itemBoxSizer2->Add(m_showLabels, 0, wxALL, 5);
+  }
+
   wxStaticBox *itemStaticBoxSizer3Static =
       new wxStaticBox(itemDialog1, wxID_ANY, _("Choose Toolbar Icons"));
   wxStaticBoxSizer *itemStaticBoxSizer3 =
@@ -2319,6 +2374,7 @@ void ToolbarChoicesDialog::OnOkClick(wxCommandEvent &event) {
          }
      }
 #endif
+  if (m_showLabels) g_showToolbarLabels = m_showLabels->GetValue();
   m_ToolbarDialogAncestor->SetToolConfigString(new_toolbarConfig);
 
   EndModal(wxID_OK);

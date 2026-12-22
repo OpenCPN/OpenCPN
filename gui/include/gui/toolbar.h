@@ -370,6 +370,7 @@ protected:
   int m_last_plugin_down_id;
   bool m_leftDown;
   int m_nShowTools;
+  int m_labelWidth = 0;
   bool m_tbenableRolloverBitmaps;
 
   wxBitmap m_bitmap;
@@ -593,6 +594,7 @@ public:
 
   std::vector<wxCheckBox *> cboxes;
   wxMenu *m_configMenu;
+  wxCheckBox *m_showLabels = nullptr;
   ocpnFloatingToolbarDialog *m_ToolbarDialogAncestor;
 };
 
