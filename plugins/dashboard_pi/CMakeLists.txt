@@ -112,12 +112,6 @@ SET(SRC_DASHBOARD
     src/baro_history.h
     src/from_ownship.cpp
     src/from_ownship.h
-    src/wxJSON/jsonval.cpp
-    src/wxJSON/jsonreader.cpp
-    include/wx/json_defs.h
-    include/wx/jsonreader.h
-    include/wx/jsonval.h
-    include/wx/jsonwriter.h
 )
 
 SET(SRC_NMEA0183
@@ -201,14 +195,13 @@ endif ()
 # FIXME (leamas) Remove horrible hack MSVC vs others
 
 target_include_directories(${PACKAGE_NAME} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/wx
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/nmea0183
 )
 target_link_libraries(${PACKAGE_NAME} ocpn::opencpn )
 target_link_libraries(${PACKAGE_NAME} ocpn::N2KParser )
 target_link_libraries(${PACKAGE_NAME} ocpn::manual )
+target_link_libraries(${PACKAGE_NAME} nlohmann::json )
 
 IF (WIN32 AND NOT MSVC)
   SET( CMAKE_SHARED_LINKER_FLAGS "-L../../" )

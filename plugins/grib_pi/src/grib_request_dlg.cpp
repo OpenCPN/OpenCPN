@@ -34,9 +34,9 @@
 #include "pi_gl.h"
 
 #include "grib_request_dlg.h"
+#include "ocpn-nlohmann/json_utils.h"
 #include "grib_overlay_factory.h"
 #include <wx/file.h>
-#include <wx/wfstream.h>
 #include "grib_pi.h"
 
 #include <unordered_map>
@@ -192,7 +192,7 @@ void GribRequestSetting::SaveConfig() {
 
     int sel = m_chWorldModel->GetSelection();
     if (sel != wxNOT_FOUND) {
-      pConf->Write("WorldModel", m_world_models[sel]["name"].AsString());
+      pConf->Write("WorldModel", JsonGetString(m_world_models[sel], "name"));
     }
     pConf->Write("WorldForecastLength", m_spForecastLength->GetValue());
   }
@@ -615,7 +615,7 @@ void GribRequestSetting::OnWorldDownload(wxCommandEvent &event) {
   m_staticTextInfo->SetLabelText(_("Preparing data on server..."));
   wxYieldIfNeeded();
   wxString model =
-      m_world_models[m_chWorldModel->GetSelection()]["name"].AsString();
+      JsonGetString(m_world_models[m_chWorldModel->GetSelection()], "name");
   int length = m_spForecastLength->GetValue();
   std::ostringstream oss;
   oss << "https://grib.bosun.io/grib?";
@@ -712,79 +712,64 @@ struct GribCatalogInfo : public wxTreeItemData {
   double lonmax;
 };
 
-void GribRequestSetting::FillTreeCtrl(wxJSONValue &data) {
+void GribRequestSetting::FillTreeCtrl(const nlohmann::json &data) {
   m_SourcesTreeCtrl1->DeleteAllItems();
   wxTreeItemId root =
       m_SourcesTreeCtrl1->AddRoot(_("Local high resolution forecasts"));
-  if (data.HasMember("sources") && data["sources"].IsArray()) {
-    for (int i = 0; i < data["sources"].Size(); i++) {
-      wxJSONValue source = data["sources"][i];
-      auto info = new GribCatalogInfo(
-          LocalSourceItem::SOURCE, source["source"].AsString(),
-          source["description"].AsString(), source["url"].AsString(),
-          wxEmptyString, LocalGribDownloadType::WEBPAGE, 0, 0, 0, 0);
-      wxTreeItemId src_id = m_SourcesTreeCtrl1->AppendItem(
-          root, source["source"].AsString(), -1, -1, info);
-      if (source.HasMember("areas") && source["areas"].IsArray()) {
-        for (int j = 0; j < source["areas"].Size(); j++) {
-          wxJSONValue area = source["areas"][j];
-          auto info_1 = new GribCatalogInfo(
-              LocalSourceItem::AREA, area["name"].AsString(),
-              source["description"].AsString(), source["url"].AsString(),
-              wxEmptyString, LocalGribDownloadType::WEBPAGE,
-              area["boundary"]["lat_min"].AsDouble(),
-              area["boundary"]["lon_min"].AsDouble(),
-              area["boundary"]["lat_max"].AsDouble(),
-              area["boundary"]["lon_max"].AsDouble());
-          m_SourcesTreeCtrl1->AppendItem(src_id, area["name"].AsString(), -1,
-                                         -1, info_1);
-          if (area.HasMember("gribs") && area["gribs"].IsArray()) {
-            for (int k = 0; k < area["gribs"].Size(); k++) {
-              wxJSONValue grib = area["gribs"][k];
-              auto inf_1 = new GribCatalogInfo(
-                  LocalSourceItem::GRIB, grib["name"].AsString(),
-                  source["description"].AsString(),
-                  grib.HasMember("url") ? grib["url"].AsString()
-                                        : grib["cat_url"].AsString(),
-                  grib.HasMember("filename") ? grib["filename"].AsString() : "",
-                  grib.HasMember("url") ? LocalGribDownloadType::DIRECT
-                                        : LocalGribDownloadType::MANIFEST,
-                  area["boundary"]["lat_min"].AsDouble(),
-                  area["boundary"]["lon_min"].AsDouble(),
-                  area["boundary"]["lat_max"].AsDouble(),
-                  area["boundary"]["lon_max"].AsDouble());
-              m_SourcesTreeCtrl1->AppendItem(
-                  m_SourcesTreeCtrl1->GetLastChild(src_id),
-                  grib["name"].AsString(), -1, -1, inf_1);
-            }
-          }
-        }
+  const nlohmann::json none = nlohmann::json::array();
+  for (const auto &source : JsonGet(data, "sources", none)) {
+    const wxString source_name = JsonGetString(source, "source");
+    const wxString description = JsonGetString(source, "description");
+    const wxString source_url = JsonGetString(source, "url");
+    auto info = new GribCatalogInfo(LocalSourceItem::SOURCE, source_name,
+                                    description, source_url, wxEmptyString,
+                                    LocalGribDownloadType::WEBPAGE, 0, 0, 0, 0);
+    wxTreeItemId src_id =
+        m_SourcesTreeCtrl1->AppendItem(root, source_name, -1, -1, info);
+    for (const auto &area : JsonGet(source, "areas", none)) {
+      const wxString area_name = JsonGetString(area, "name");
+      const auto boundary = JsonGet(area, "boundary", nlohmann::json());
+      const double lat_min = JsonGet(boundary, "lat_min", 0.0);
+      const double lon_min = JsonGet(boundary, "lon_min", 0.0);
+      const double lat_max = JsonGet(boundary, "lat_max", 0.0);
+      const double lon_max = JsonGet(boundary, "lon_max", 0.0);
+      auto info_1 = new GribCatalogInfo(LocalSourceItem::AREA, area_name,
+                                        description, source_url, wxEmptyString,
+                                        LocalGribDownloadType::WEBPAGE, lat_min,
+                                        lon_min, lat_max, lon_max);
+      wxTreeItemId area_id =
+          m_SourcesTreeCtrl1->AppendItem(src_id, area_name, -1, -1, info_1);
+      for (const auto &grib : JsonGet(area, "gribs", none)) {
+        const wxString grib_name = JsonGetString(grib, "name");
+        const bool direct = grib.contains("url");
+        auto info_2 =
+            new GribCatalogInfo(LocalSourceItem::GRIB, grib_name, description,
+                                JsonGetString(grib, direct ? "url" : "cat_url"),
+                                JsonGetString(grib, "filename"),
+                                direct ? LocalGribDownloadType::DIRECT
+                                       : LocalGribDownloadType::MANIFEST,
+                                lat_min, lon_min, lat_max, lon_max);
+        m_SourcesTreeCtrl1->AppendItem(area_id, grib_name, -1, -1, info_2);
       }
-      m_SourcesTreeCtrl1->CollapseAllChildren(src_id);
     }
+    m_SourcesTreeCtrl1->CollapseAllChildren(src_id);
   }
   m_SourcesTreeCtrl1->Expand(root);
 }
 
 void GribRequestSetting::ReadLocalCatalog() {
-  wxJSONReader reader;
-  wxFileInputStream str(m_parent.pPlugIn->m_local_sources_catalog);
-  wxJSONValue root;
-  reader.Parse(str, &root);
-  FillTreeCtrl(root);
+  FillTreeCtrl(ParseJsonFile(m_parent.pPlugIn->m_local_sources_catalog));
 }
 
 void GribRequestSetting::ReadWorldModels() {
   int sel = m_chWorldModel->GetSelection();
   wxString current =
-      sel == wxNOT_FOUND ? "" : m_world_models[sel]["name"].AsString();
-  wxJSONReader reader;
-  wxFileInputStream str(m_parent.pPlugIn->m_world_models_catalog);
-  m_world_models = wxJSONValue();
-  if (str.IsOk()) reader.Parse(str, &m_world_models);
+      sel == wxNOT_FOUND ? "" : JsonGetString(m_world_models[sel], "name");
+  m_world_models = ParseJsonFile(m_parent.pPlugIn->m_world_models_catalog);
+  if (!m_world_models.is_array()) m_world_models = nlohmann::json::array();
   m_chWorldModel->Clear();
-  for (int i = 0; i < m_world_models.Size(); i++) {
-    m_chWorldModel->Append(m_world_models[i]["title"].AsString());
+  for (const auto &model : m_world_models) {
+    m_chWorldModel->Append(JsonGetString(model, "title"));
   }
   sel = FindWorldModel(current);
   m_chWorldModel->SetSelection(
@@ -794,8 +779,8 @@ void GribRequestSetting::ReadWorldModels() {
 }
 
 int GribRequestSetting::FindWorldModel(const wxString &name) {
-  for (int i = 0; i < m_world_models.Size(); i++) {
-    if (m_world_models[i]["name"].AsString() == name) return i;
+  for (int i = 0; i < (int)m_world_models.size(); i++) {
+    if (JsonGetString(m_world_models[i], "name") == name) return i;
   }
   return wxNOT_FOUND;
 }
@@ -822,11 +807,9 @@ void GribRequestSetting::OnUpdateWorldModels(wxCommandEvent &event) {
   }
   if (!m_canceled) {
     // Only replace the current list with a non-empty, parseable one
-    wxJSONValue models;
-    wxJSONReader reader;
-    wxFileInputStream str(tmp);
-    if (m_bTransferSuccess && str.IsOk() && reader.Parse(str, &models) == 0 &&
-        models.IsArray() && models.Size() > 0) {
+    nlohmann::json models;
+    if (m_bTransferSuccess) models = ParseJsonFile(tmp);
+    if (models.is_array() && !models.empty()) {
       wxRenameFile(tmp, m_parent.pPlugIn->m_world_models_catalog, true);
       ReadWorldModels();
       m_staticTextInfo->SetLabelText(_("Model list update complete."));
@@ -843,7 +826,7 @@ void GribRequestSetting::OnUpdateWorldModels(wxCommandEvent &event) {
 void GribRequestSetting::OnWorldModelChoice(wxCommandEvent &event) {
   int sel = m_chWorldModel->GetSelection();
   if (sel == wxNOT_FOUND) return;
-  int max = m_world_models[sel]["maxlength"].AsInt();
+  int max = JsonGet(m_world_models[sel], "maxlength", 1);
   m_spForecastLength->SetRange(1, max);
   m_spForecastLength->SetValue(std::min(m_spForecastLength->GetValue(), max));
 }
@@ -990,12 +973,9 @@ void GribRequestSetting::OnDownloadLocal(wxCommandEvent &event) {
       m_stLocalDownloadInfo->SetLabelText(_("Download canceled"));
     }
     if (success) {
-      wxJSONReader reader;
-      wxFileInputStream str(path);
-      wxJSONValue root;
-      reader.Parse(str, &root);
-      if (root.HasMember("url")) {
-        wxString parsed = root["url"].AsString();
+      nlohmann::json root = ParseJsonFile(path);
+      if (root.contains("url")) {
+        wxString parsed = JsonGetString(root, "url");
         if (parsed.StartsWith("http")) {
           url = parsed;
         } else {

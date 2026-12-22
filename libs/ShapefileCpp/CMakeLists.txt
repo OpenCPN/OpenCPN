@@ -42,12 +42,14 @@ execute_process(
   COMMAND ${CMAKE_COMMAND} -E echo "PatchFileCpp: using patched sources at ${src_dir}"
 )
 foreach (patch ${patches})
+  message(STATUS "Applying patch ${patch}")
+  # Not a second COMMAND: that is a pipe, and SIGPIPE can interrupt the patching
   execute_process(
     COMMAND ${CMAKE_COMMAND}
       -Dpatch_file=${CMAKE_CURRENT_SOURCE_DIR}/patches/${patch}
       -Dpatch_dir=${src_dir}
       -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/PatchFile.cmake
-    COMMAND ${CMAKE_COMMAND} -E echo "-- Applying patch ${patch}"
+    OUTPUT_QUIET
   )
 endforeach ()
 

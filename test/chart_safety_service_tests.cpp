@@ -287,8 +287,9 @@ TEST(ChartSafetyService, PinnedEvictionIndexMatchesOriginalThroughKeyChanges) {
             actual.erase(chosen);
             expected.erase(victim);
           }
-        if (!expected.count(key) && expected.size() >= 17)
+        if (!expected.count(key) && expected.size() >= 17) {
           ASSERT_EQ(index.First(actual, pins), actual.end());
+        }
         actual[key] = expected[key] = {step, step ^ 127};
         index.Stored(key, pins);
     }

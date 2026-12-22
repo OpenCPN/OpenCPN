@@ -706,15 +706,14 @@ TEST(ChartSafetyNative, DetailedRegionFileRequiresMatchingChartDependencies) {
   EXPECT_TRUE(ReadDetailedRegionKeys(path, "chart", "files", &keys));
   EXPECT_EQ(keys, expected);
 
-  wxJSONValue document;
+  nlohmann::json document;
   ASSERT_TRUE(ReadOpenWaterLayer(path, &document));
   document["regions"][0][3] = static_cast<int>(kSourceCm93);
   document["regions"][0][4] = 100;
   {
-    wxFileOutputStream file(path);
-    wxJSONWriter writer(wxJSONWRITER_NONE);
-    writer.Write(document, file);
-    ASSERT_TRUE(file.IsOk());
+    std::ofstream file(path.ToStdString());
+    file << document.dump();
+    ASSERT_TRUE(file.good());
   }
   EXPECT_FALSE(ReadDetailedRegionKeys(path, "chart", "files", &keys));
   EXPECT_EQ(keys, expected);
@@ -754,7 +753,8 @@ TEST(ChartSafetyNative, RememberedFailureStillRequiresFineChecks) {
       s_segment_safety_persistent_cache_enabled = persistent;
     }
   } restore{std::move(s_segment_safety_open_water_regions),
-            std::move(s_detailed_regions), s_segment_safety_open_water_requested,
+            std::move(s_detailed_regions),
+            s_segment_safety_open_water_requested,
             s_segment_safety_persistent_cache_enabled};
   s_segment_safety_open_water_regions.clear();
   s_detailed_regions = {};
@@ -769,12 +769,12 @@ TEST(ChartSafetyNative, RememberedFailureStillRequiresFineChecks) {
   EXPECT_FALSE(PrepareSegmentSafetyOpenWaterRegion(24, 24, .4, false, 0.0));
   EXPECT_EQ(s_detailed_regions.hits, 2u);
   SegmentSafetyOpenWaterRegion proof;
-  EXPECT_FALSE(SegmentSafetyOpenWaterForChord(1.22, 1.22, 1.29, 1.29, .4,
-                                              false, 0.0, &proof));
+  EXPECT_FALSE(SegmentSafetyOpenWaterForChord(1.22, 1.22, 1.29, 1.29, .4, false,
+                                              0.0, &proof));
   s_segment_safety_open_water_regions[subregion] = {kSourceCm93, 100.0};
   EXPECT_TRUE(PrepareSegmentSafetyOpenWaterRegion(24, 24, .4, true, 3.0));
-  EXPECT_TRUE(SegmentSafetyOpenWaterForChord(1.22, 1.22, 1.29, 1.29, .4,
-                                             true, 3.0, &proof));
+  EXPECT_TRUE(SegmentSafetyOpenWaterForChord(1.22, 1.22, 1.29, 1.29, .4, true,
+                                             3.0, &proof));
 }
 
 TEST(ChartSafetyNative, OpenWaterCrossingsNeedEvidenceForEveryTouchedRegion) {

@@ -1833,10 +1833,6 @@ Files: plugins/dashboard_pi/CMakeLists.txt
 Copyright: 2010-2026, David S. Register
 License: GPL-2+
 
-Files: plugins/dashboard_pi/include/*
-Copyright: 2007, Luciano Cattani
-License: GPL-2+
-
 Files: plugins/dashboard_pi/src/altitude.cpp
  plugins/dashboard_pi/src/altitude.h
  plugins/dashboard_pi/src/baro_history.cpp
@@ -1890,10 +1886,6 @@ License: GPL-2+
 Files: plugins/dashboard_pi/src/iirfilter.h
 Copyright: 2016
 License: GPL-2+
-
-Files: plugins/dashboard_pi/src/wxJSON/*
-Copyright: 2007, Luciano Cattani
-License: wxWidgets
 
 Files: plugins/demo_pi_sample/CMakeLists.txt
 Copyright: 2010, David S. Register
@@ -2001,16 +1993,6 @@ Files: plugins/grib_pi/src/email.cpp
 Copyright: Julian Smart
 License: GPL-3+
 
-Files: plugins/grib_pi/src/json_defs.h
- plugins/grib_pi/src/jsonreader.cpp
- plugins/grib_pi/src/jsonreader.h
- plugins/grib_pi/src/jsonval.cpp
- plugins/grib_pi/src/jsonval.h
- plugins/grib_pi/src/jsonwriter.cpp
- plugins/grib_pi/src/jsonwriter.h
-Copyright: 2007, Luciano Cattani
-License: wxWidgets
-
 Files: plugins/grib_pi/src/linmath.h
 Copyright: 2011, OpenCPN Development Team
 License: GPL-2+
@@ -2035,10 +2017,6 @@ License: GPL-2+
 Files: plugins/wmm_pi/cmake/wxWTranslateCatalog.h.in
 Copyright: 2010-2026, David S. Register
 License: GPL-2+
-
-Files: plugins/wmm_pi/src/*
-Copyright: 2007, Luciano Cattani
-License: wxWidgets
 
 Files: plugins/wmm_pi/src/EGM9615.h
  plugins/wmm_pi/src/GeomagnetismHeader.h

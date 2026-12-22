@@ -43,8 +43,41 @@
 
 #include "priority_gui.h"
 
+#include "libgui/help_utils.h"
 #include "model/comm_bridge.h"
 #include "ocpn_plugin.h"
+
+// Make _() return std::string instead of wxString;
+#undef _
+#if wxCHECK_VERSION(3, 2, 0)
+#define _(s) wxGetTranslation(wxASCII_STR(s)).ToStdString()
+#else
+#define _(s) wxGetTranslation((s)).ToStdString()
+#endif
+
+static const std::string kHelp = _(R"(
+Change priority order if multiple sources are received and
+thus listed.
+
+Always start by setting position sources priorities. The
+position is also the primary source for speed and course
+(COG/SOG). Move desired source to the top position with
+the Move Up button. The top source has the highest priority.
+
+If top position source data is not available next source is
+used.
+
+Once the position priority is set review the other priority
+types. They can be adjusted individually as desired.
+
+Heading priority is not adjusted automatically when position
+priority is set. If there are several available move the most
+reliable to top.
+
+Clicking Refresh or dialog close-open updates view again.
+)");
+
+static const std::string kHelpTitle = _("Priorities help");
 
 class PriorityEntry : public wxTreeItemData {
 public:
@@ -94,22 +127,23 @@ PriorityDlg::PriorityDlg(wxWindow* parent)
   btnMoveUp->Disable();
   btnMoveDown->Disable();
 
-  btnEntrySizer->Add(btnMoveUp, 0, wxALL, 5);
-  btnEntrySizer->Add(btnMoveDown, 0, wxALL, 5);
+  auto btn_flags = wxSizerFlags().Expand().Border();
+  btnEntrySizer->Add(btnMoveUp, btn_flags);
+  btnEntrySizer->Add(btnMoveDown, btn_flags);
 
   btnEntrySizer->AddSpacer(15);
 
   btnRefresh = new wxButton(this, wxID_ANY, _("Refresh"));
   btnClear = new wxButton(this, wxID_ANY, _("Clear All"));
 
-  btnEntrySizer->Add(btnRefresh, 0, wxALL, 5);
-  btnEntrySizer->Add(btnClear, 0, wxALL, 5);
+  btnEntrySizer->Add(btnRefresh, btn_flags);
+  btnEntrySizer->Add(btnClear, btn_flags);
+  wxButton* help_btn = new libgui::HelpButton(this, kHelpTitle, kHelp);
+  btnEntrySizer->Add(help_btn, btn_flags);
 
   wxStdDialogButtonSizer* btnSizer = new wxStdDialogButtonSizer();
-  wxButton* btnOK = new wxButton(this, wxID_OK);
-  wxButton* btnCancel = new wxButton(this, wxID_CANCEL, _("Cancel"));
-  btnSizer->AddButton(btnOK);
-  btnSizer->AddButton(btnCancel);
+  wxButton* close_btn = new wxButton(this, wxID_CLOSE);
+  btnSizer->AddButton(close_btn);
   btnSizer->Realize();
   mainSizer->Add(btnSizer, 0, wxALL | wxEXPAND, 5);
 
@@ -132,6 +166,9 @@ PriorityDlg::PriorityDlg(wxWindow* parent)
   m_prioTree->Connect(wxEVT_TREE_SEL_CHANGED,
                       wxCommandEventHandler(PriorityDlg::OnItemSelected), NULL,
                       this);
+  Bind(wxEVT_CLOSE_WINDOW, [&](wxCloseEvent&) { Hide(); });
+  close_btn->Bind(wxEVT_COMMAND_BUTTON_CLICKED,
+                  [&](wxCommandEvent&) { Hide(); });
 
   // Get the current status
   m_map = CommBridge::GetInstance().GetPriorityMaps();

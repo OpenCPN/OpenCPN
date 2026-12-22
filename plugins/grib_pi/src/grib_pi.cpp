@@ -38,7 +38,7 @@
 
 #include "grib_pi.h"
 
-#include "jsonwriter.h"
+#include "ocpn-nlohmann/json_utils.h"
 
 #ifdef __WXQT__
 #include "qdebug.h"
@@ -646,97 +646,92 @@ void GribPi::SetDialogFont(wxWindow *dialog, wxFont *font) {
   dialog->Refresh();
 }
 
+static wxDateTime JsonGetDateTime(const nlohmann::json &v) {
+  return wxDateTime(JsonGet(v, "Day", 0),
+                    (wxDateTime::Month)JsonGet(v, "Month", 0),
+                    JsonGet(v, "Year", 0), JsonGet(v, "Hour", 0),
+                    JsonGet(v, "Minute", 0), JsonGet(v, "Second", 0));
+}
+
 void GribPi::SetPluginMessage(wxString &message_id, wxString &message_body) {
   if (message_id == "GRIB_VALUES_REQUEST") {
     if (!m_pGribCtrlBar) OnToolbarToolCallback(-1);
 
     // lat, lon, time, what
-    wxJSONReader r;
-    wxJSONValue v;
-    r.Parse(message_body, &v);
-    if (!v.HasMember("Day")) {
+    nlohmann::json v = ParseJson(message_body);
+    if (!v.contains("Day")) {
       // bogus or loading grib
       SendPluginMessage(wxString("GRIB_VALUES"), "");
       return;
     }
-    wxDateTime time(v["Day"].AsInt(), (wxDateTime::Month)v["Month"].AsInt(),
-                    v["Year"].AsInt(), v["Hour"].AsInt(), v["Minute"].AsInt(),
-                    v["Second"].AsInt());
-    double lat = v["lat"].AsDouble();
-    double lon = v["lon"].AsDouble();
+    wxDateTime time = JsonGetDateTime(v);
+    double lat = JsonGet(v, "lat", 0.0);
+    double lon = JsonGet(v, "lon", 0.0);
 
     if (m_pGribCtrlBar) {
-      if (v.HasMember("WIND SPEED")) {
+      if (v.contains("WIND SPEED")) {
         double vkn, ang;
         if (m_pGribCtrlBar->getTimeInterpolatedValues(
                 vkn, ang, Idx_WIND_VX, Idx_WIND_VY, lon, lat, time) &&
             vkn != GRIB_NOTDEF) {
-          v["Type"] = wxString("Reply");
+          v["Type"] = "Reply";
           v["WIND SPEED"] = vkn;
           v["WIND DIR"] = ang;
         } else {
-          v.Remove("WIND SPEED");
-          v.Remove("WIND DIR");
+          v.erase("WIND SPEED");
+          v.erase("WIND DIR");
         }
       }
-      if (v.HasMember("CURRENT SPEED")) {
+      if (v.contains("CURRENT SPEED")) {
         double vkn, ang;
         if (m_pGribCtrlBar->getTimeInterpolatedValues(
                 vkn, ang, Idx_SEACURRENT_VX, Idx_SEACURRENT_VY, lon, lat,
                 time) &&
             vkn != GRIB_NOTDEF) {
-          v["Type"] = wxString("Reply");
+          v["Type"] = "Reply";
           v["CURRENT SPEED"] = vkn;
           v["CURRENT DIR"] = ang;
         } else {
-          v.Remove("CURRENT SPEED");
-          v.Remove("CURRENT DIR");
+          v.erase("CURRENT SPEED");
+          v.erase("CURRENT DIR");
         }
       }
-      if (v.HasMember("GUST")) {
+      if (v.contains("GUST")) {
         double vkn = m_pGribCtrlBar->getTimeInterpolatedValue(Idx_WIND_GUST,
                                                               lon, lat, time);
         if (vkn != GRIB_NOTDEF) {
-          v["Type"] = wxString("Reply");
+          v["Type"] = "Reply";
           v["GUST"] = vkn;
         } else
-          v.Remove("GUST");
+          v.erase("GUST");
       }
-      if (v.HasMember("SWELL")) {
+      if (v.contains("SWELL")) {
         double vkn = m_pGribCtrlBar->getTimeInterpolatedValue(Idx_HTSIGW, lon,
                                                               lat, time);
         if (vkn != GRIB_NOTDEF) {
-          v["Type"] = wxString("Reply");
+          v["Type"] = "Reply";
           v["SWELL"] = vkn;
         } else
-          v.Remove("SWELL");
+          v.erase("SWELL");
       }
 
-      wxJSONWriter w;
-      wxString out;
-      w.Write(v, out);
-      SendPluginMessage(wxString("GRIB_VALUES"), out);
+      SendPluginMessage(wxString("GRIB_VALUES"),
+                        wxString::FromUTF8(v.dump().c_str()));
     }
   } else if (message_id == "GRIB_VERSION_REQUEST") {
-    wxJSONValue v;
+    nlohmann::json v;
     v["GribVersionMinor"] = GetAPIVersionMinor();
     v["GribVersionMajor"] = GetAPIVersionMajor();
 
-    wxJSONWriter w;
-    wxString out;
-    w.Write(v, out);
-    SendPluginMessage(wxString("GRIB_VERSION"), out);
+    SendPluginMessage(wxString("GRIB_VERSION"), v.dump());
   } else if (message_id == "GRIB_TIMELINE_REQUEST") {
     // local time
     SendTimelineMessage(m_pGribCtrlBar ? m_pGribCtrlBar->TimelineTime()
                                        : wxDateTime::Now());
   } else if (message_id == "GRIB_TIMELINE_RECORD_REQUEST") {
-    wxJSONReader r;
-    wxJSONValue v;
-    r.Parse(message_body, &v);
-    wxDateTime time(v["Day"].AsInt(), (wxDateTime::Month)v["Month"].AsInt(),
-                    v["Year"].AsInt(), v["Hour"].AsInt(), v["Minute"].AsInt(),
-                    v["Second"].AsInt());
+    nlohmann::json v = ParseJson(message_body);
+    if (!v.is_object()) return;
+    wxDateTime time = JsonGetDateTime(v);
 
     if (!m_pGribCtrlBar) OnToolbarToolCallback(-1);
 
@@ -748,12 +743,10 @@ void GribPi::SetPluginMessage(wxString &message_id, wxString &message_body) {
 
     v["GribVersionMajor"] = PLUGIN_VERSION_MAJOR;
     v["GribVersionMinor"] = PLUGIN_VERSION_MINOR;
-    v["TimelineSetPtr"] = wxString::From8BitData(ptr);
+    v["TimelineSetPtr"] = ptr;
 
-    wxJSONWriter w;
-    wxString out;
-    w.Write(v, out);
-    SendPluginMessage(wxString("GRIB_TIMELINE_RECORD"), out);
+    SendPluginMessage(wxString("GRIB_TIMELINE_RECORD"),
+                      wxString::FromUTF8(v.dump().c_str()));
     delete m_pLastTimelineSet;
     m_pLastTimelineSet = set;
   }
@@ -847,7 +840,7 @@ void GribPi::SetColorScheme(PI_ColorScheme cs) {
 void GribPi::SendTimelineMessage(wxDateTime time) {
   if (!m_pGribCtrlBar) return;
 
-  wxJSONValue v;
+  nlohmann::json v;
   if (time.IsValid()) {
     v["Day"] = time.GetDay();
     v["Month"] = time.GetMonth();
@@ -863,10 +856,7 @@ void GribPi::SendTimelineMessage(wxDateTime time) {
     v["Minute"] = -1;
     v["Second"] = -1;
   }
-  wxJSONWriter w;
-  wxString out;
-  w.Write(v, out);
-  SendPluginMessage(wxString("GRIB_TIMELINE"), out);
+  SendPluginMessage(wxString("GRIB_TIMELINE"), v.dump());
 }
 
 void GribPi::SetPositionFixEx(PlugIn_Position_Fix_Ex &pfix) {

@@ -46,6 +46,11 @@
 #define _(s) wxGetTranslation((s)).ToStdString()
 #endif
 
+static const std::string kPortHelp =
+    _("Port number (1025 - 65535, often 10110)");
+
+static const std::string kDefaultOutputFilter = "ECRMC,ECRMB,ECAPB,ECXTE";
+
 namespace conn_edit {
 
 /** Return first wxWindow parent of given type or nullptr. */
@@ -56,9 +61,6 @@ T* FindParentOfType(wxWindow* w) {
   }
   return nullptr;
 }
-
-static const std::string kPortHelp =
-    _("Port number (1025 - 65535, often 10110)");
 
 /**
  * Interface implemented by widgets reflecting a ConnectionParams
@@ -127,6 +129,9 @@ class FilterConfigPanel : public wxPanel, public Reloadable {
 public:
   static FilterConfigPanel* Create(wxWindow* parent, ConnectionParams& params);
 
+  /** Install given output filter if user approves. */
+  virtual void OfferDefaultOutputFilter(const std::string& filter) const = 0;
+
 protected:
   explicit FilterConfigPanel(wxWindow* parent) : wxPanel(parent, wxID_ANY) {}
 };
@@ -134,7 +139,8 @@ protected:
 /** Two checkboxes for enabling port input and/or output. */
 class InputOutputPanel : public wxPanel {
 public:
-  static InputOutputPanel* Create(wxWindow* parent, ConnectionParams& params);
+  static InputOutputPanel* Create(wxWindow* parent, ConnectionParams& params,
+                                  std::function<void()> on_ap_data_enabled);
 
   virtual void EnableOutput(bool enable) = 0;
 

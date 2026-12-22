@@ -46,7 +46,7 @@
 #define GRIBsettingSDIALOG_H_
 
 #include "grib_ui_dlg_base.h"
-#include "jsonval.h"
+#include "ocpn-nlohmann/json.hpp"
 
 //-------------------------------------------------------------
 //    Grib OverlaySettings Specification
@@ -58,9 +58,9 @@ struct GribOverlaySettings {
   void Write();
   void SaveSettingGroups(wxFileConfig* pConf, int settings, int group);
 
-  wxString SettingsToJSON(wxString json);
+  wxString SettingsToJSON();
   bool JSONToSettings(wxString json);
-  bool UpdateJSONval(wxJSONValue& v, int settings, int group);
+  bool UpdateJSONval(nlohmann::json& v, int settings, int group);
 
   double CalibrationOffset(int settings);
   double CalibrationFactor(int settings, double input, bool reverse = false);

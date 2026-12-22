@@ -68,13 +68,13 @@ struct CertificateCacheFixture {
                                    .c_str()))
         .ToStdString();
   }
-  wxJSONValue Entry(const CachedSegmentSafetyCoarseRouteMaskCell& cell) {
-    wxJSONValue entry;
-    entry["key"] = wxString::FromUTF8(Key(cell).c_str());
+  nlohmann::json Entry(const CachedSegmentSafetyCoarseRouteMaskCell& cell) {
+    nlohmann::json entry;
+    entry["key"] = Key(cell);
     entry["certified_safe"] = true;
     entry["group_index"] = cell.group_index;
-    entry["lat_cell"] = (wxInt64)cell.lat_cell;
-    entry["lon_cell"] = (wxInt64)cell.lon_cell;
+    entry["lat_cell"] = cell.lat_cell;
+    entry["lon_cell"] = cell.lon_cell;
     entry["min_lat"] = cell.min_lat;
     entry["min_lon"] = cell.min_lon;
     entry["coarse_degrees"] = cell.degrees;
@@ -85,16 +85,16 @@ struct CertificateCacheFixture {
     entry["persistent_cache_allowed"] = cell.persistent_cache_allowed;
     return entry;
   }
-  void Write(const wxJSONValue& entries) {
-    wxJSONValue root;
+  void Write(const nlohmann::json& entries) {
+    nlohmann::json root;
     root["format_version"] = kPersistentCacheVersion;
-    root["chart_catalog_identity"] = s_segment_safety_chart_catalog_identity;
+    root["chart_catalog_identity"] =
+        s_segment_safety_chart_catalog_identity.ToStdString();
     root["route_mask_algorithm_version"] = kRouteMaskAlgorithmVersion;
     root["entries"] = entries;
-    wxFileOutputStream out(path);
-    wxJSONWriter writer;
-    writer.Write(root, out);
-    ASSERT_TRUE(out.IsOk());
+    std::ofstream out(path.ToStdString());
+    out << root.dump(2);
+    ASSERT_TRUE(out.good());
   }
 };
 }  // namespace
@@ -134,9 +134,9 @@ TEST(ChartCertificateCache, LegacyMissingCoordinateFieldsUseCanonicalDefaults) {
   auto entry = fixture.Entry(cell);
   for (auto name : {"min_lat", "min_lon", "coarse_degrees", "source",
                     "persistent_cache_allowed"})
-    entry.Remove(name);
-  wxJSONValue entries(wxJSONTYPE_ARRAY);
-  entries.Append(entry);
+    entry.erase(name);
+  nlohmann::json entries = nlohmann::json::array();
+  entries.push_back(entry);
   fixture.Write(entries);
   ASSERT_TRUE(SegmentSafetyPersistentCacheLoadLocked(fixture.path));
   ASSERT_EQ(s_segment_safety_persistent_certified_safe_cache.size(), 1u);
@@ -151,13 +151,17 @@ TEST(ChartCertificateCache, LegacyMissingCoordinateFieldsUseCanonicalDefaults) {
 TEST(ChartCertificateCache, InvalidEntriesCannotBecomeOrChangeAProof) {
   CertificateCacheFixture fixture;
   auto valid = fixture.Entry(fixture.Cell());
-  std::vector<wxJSONValue> invalid;
-  const auto change = [&](const char* field, const wxJSONValue& value) {
+  std::vector<nlohmann::json> invalid;
+  const auto change = [&](const char* field, const nlohmann::json& value) {
     auto entry = valid;
     entry[field] = value;
     invalid.push_back(entry);
   };
-  change("min_lon", wxString("-13"));
+  for (const auto* name : {"key", "certified_safe"}) {
+    invalid.push_back(valid);
+    invalid.back().erase(name);
+  }
+  change("min_lon", "-13");
   change("min_lon", -12.0);
   change("min_lat", .00001);
   change("lat_cell", 180.5);
@@ -172,18 +176,17 @@ TEST(ChartCertificateCache, InvalidEntriesCannotBecomeOrChangeAProof) {
   change("safety_margin_nm", -1);
   change("safety_margin_nm", true);
   change("source", (int)kSourceNone);
-  change("persistent_cache_allowed", wxString("true"));
+  change("persistent_cache_allowed", "true");
   change("grid_resolution_degrees", .01);
   change("coarse_factor", 8);
-  change("key",
-         wxString("other-chart:0:180:-65:cr0.20000000:f4:m1000:d1:1000"));
+  change("key", "other-chart:0:180:-65:cr0.20000000:f4:m1000:d1:1000");
   auto plugin = valid;
   plugin["source"] = (int)kSourcePluginVector;
   plugin["persistent_cache_allowed"] = false;
   invalid.push_back(plugin);
-  wxJSONValue entries(wxJSONTYPE_ARRAY);
-  entries.Append(valid);
-  for (const auto& entry : invalid) entries.Append(entry);
+  nlohmann::json entries = nlohmann::json::array();
+  entries.push_back(valid);
+  for (const auto& entry : invalid) entries.push_back(entry);
   fixture.Write(entries);
   ASSERT_TRUE(SegmentSafetyPersistentCacheLoadLocked(fixture.path));
   ASSERT_EQ(s_segment_safety_persistent_certified_safe_cache.size(), 1u);
@@ -191,9 +194,7 @@ TEST(ChartCertificateCache, InvalidEntriesCannotBecomeOrChangeAProof) {
   for (size_t i = 0; i < invalid.size(); ++i) {
     SCOPED_TRACE(i);
     fixture.Reset();
-    wxJSONValue one(wxJSONTYPE_ARRAY);
-    one.Append(invalid[i]);
-    fixture.Write(one);
+    fixture.Write(nlohmann::json::array({invalid[i]}));
     ASSERT_TRUE(SegmentSafetyPersistentCacheLoadLocked(fixture.path));
     EXPECT_TRUE(s_segment_safety_persistent_certified_safe_cache.empty());
   }
@@ -234,10 +235,24 @@ TEST(ChartCertificateCache, AlreadyMalformedCacheFailsClosed) {
   EXPECT_TRUE(s_segment_safety_persistent_certified_safe_cache.empty());
 }
 
+TEST(ChartCertificateCache, MissingCatalogueIdentityRejectsTheFile) {
+  CertificateCacheFixture fixture;
+  fixture.Write(nlohmann::json::array({fixture.Entry(fixture.Cell())}));
+  auto root = ParseJsonFile(fixture.path);
+  ASSERT_EQ(root.erase("chart_catalog_identity"), 1u);
+  {
+    std::ofstream out(fixture.path.ToStdString());
+    out << root.dump();
+    ASSERT_TRUE(out.good());
+  }
+  EXPECT_FALSE(SegmentSafetyPersistentCacheLoadLocked(fixture.path));
+  EXPECT_TRUE(s_segment_safety_persistent_certified_safe_cache.empty());
+}
+
 TEST(ChartCertificateCache, CatalogueChangesAcrossRestartInvalidateTheFile) {
   CertificateCacheFixture fixture;
-  wxJSONValue entries(wxJSONTYPE_ARRAY);
-  entries.Append(fixture.Entry(fixture.Cell()));
+  nlohmann::json entries = nlohmann::json::array();
+  entries.push_back(fixture.Entry(fixture.Cell()));
   fixture.Write(entries);
   s_segment_safety_chart_catalog_identity = "updated-catalogue";
   EXPECT_FALSE(SegmentSafetyPersistentCacheLoadLocked(fixture.path));

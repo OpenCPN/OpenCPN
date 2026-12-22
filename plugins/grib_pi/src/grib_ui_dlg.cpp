@@ -40,7 +40,7 @@
 #include <math.h>
 #include <time.h>
 
-#include "jsonwriter.h"
+#include "ocpn-nlohmann/json_utils.h"
 #include "ocpn_plugin.h"
 #include "grib_pi.h"
 #include "grib_table.h"
@@ -1204,8 +1204,7 @@ void GRIBUICtrlBar::OnCompositeDialog(wxCommandEvent &event) {
   GribOverlaySettings initSettings = m_OverlaySettings;
   initSettings.Read();
 
-  wxString json;
-  wxString json_begin = initSettings.SettingsToJSON(json);
+  wxString json_begin = initSettings.SettingsToJSON();
   wxLogMessage(json_begin);
 
   //  Pick up the required options from the Request dialog
@@ -1220,12 +1219,8 @@ void GRIBUICtrlBar::OnCompositeDialog(wxCommandEvent &event) {
   double lat_min = wxRound(current_vp.lat_min) - 1;
   double lat_max = wxRound(current_vp.lat_max) + 1;
 
-  wxJSONValue v;
-  wxJSONReader reader;
-  int numErrors = reader.Parse(json_begin, &v);
-  if (numErrors > 0) {
-    return;
-  }
+  nlohmann::json v = ParseJson(json_begin);
+  if (!v.is_object()) return;
 
   v["latMin"] = lat_min;
   v["latMax"] = lat_max;
@@ -1236,9 +1231,7 @@ void GRIBUICtrlBar::OnCompositeDialog(wxCommandEvent &event) {
   //  be returned
   v["grib_file"] = "";
 
-  wxJSONWriter w;
-  wxString json_final;
-  w.Write(v, json_final);
+  wxString json_final = v.dump();
   wxLogMessage(json_final);
 
 #ifdef __ANDROID__
@@ -1250,17 +1243,7 @@ void GRIBUICtrlBar::OnCompositeDialog(wxCommandEvent &event) {
 }
 
 void GRIBUICtrlBar::OpenFileFromJSON(wxString json) {
-  // construct the JSON root object
-  wxJSONValue root;
-  // construct a JSON parser
-  wxJSONReader reader;
-
-  int numErrors = reader.Parse(json, &root);
-  if (numErrors > 0) {
-    return;
-  }
-
-  wxString file = root[("grib_file")].AsString();
+  wxString file = JsonGetString(ParseJson(json), "grib_file");
 
   if (file.Length() && wxFileExists(file)) {
     wxFileName fn(file);

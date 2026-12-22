@@ -23,7 +23,7 @@
 
 #include "pi_gl.h"
 
-#include "jsonwriter.h"
+#include "ocpn-nlohmann/json_utils.h"
 
 #include "grib_pi.h"
 #include "folder.xpm"
@@ -1174,13 +1174,12 @@ void GribSettingsDialog::OnSpacingModeChange(wxCommandEvent &event) {
   }
 }
 
-wxString GribOverlaySettings::SettingsToJSON(wxString json) {
-  wxJSONValue v(json);
+wxString GribOverlaySettings::SettingsToJSON() {
+  nlohmann::json v;
 
   for (int i = 0; i < SETTINGS_COUNT; i++) {
-    wxString units;
-    units.Printf("%d", (int)Settings[i].m_Units);
-    v[name_from_index[i] + "Units"] = units;
+    v[name_from_index[i].ToStdString() + "Units"] =
+        std::to_string((int)Settings[i].m_Units);
 
     if (i == WIND) {
       UpdateJSONval(v, i, B_ARROWS);
@@ -1208,15 +1207,12 @@ wxString GribOverlaySettings::SettingsToJSON(wxString json) {
     }
   }
 
-  wxJSONWriter w;
-  wxString out;
-  w.Write(v, out);
-  return out;
+  return v.dump();
 }
 
-bool GribOverlaySettings::UpdateJSONval(wxJSONValue &v, int settings,
+bool GribOverlaySettings::UpdateJSONval(nlohmann::json &v, int settings,
                                         int group) {
-  wxString Name = name_from_index[settings];
+  std::string Name = name_from_index[settings].ToStdString();
 
   switch (group) {
     case B_ARROWS:
@@ -1266,20 +1262,13 @@ bool GribOverlaySettings::UpdateJSONval(wxJSONValue &v, int settings,
 }
 
 bool GribOverlaySettings::JSONToSettings(wxString json) {
-  wxJSONValue root;
-  wxJSONReader reader;
-
-  // now read the JSON text and store it in the 'root' structure
-  // check for errors before retreiving values...
-  int numErrors = reader.Parse(json, &root);
-  if (numErrors > 0) {
-    return false;
-  }
+  nlohmann::json root = ParseJson(json);
+  if (!root.is_object()) return false;
 
   //  Read all the JSON values, and populate the local settings
 
-  if (root["overlay_transparency"].IsString()) {
-    wxString s = root["overlay_transparency"].AsString();
+  if (root["overlay_transparency"].is_string()) {
+    wxString s = root["overlay_transparency"].get<std::string>();
     long transparency = -1;
     s.ToLong(&transparency);
     transparency = wxMax(1, transparency);
@@ -1288,11 +1277,10 @@ bool GribOverlaySettings::JSONToSettings(wxString json) {
   }
 
   for (int i = 0; i < SETTINGS_COUNT; i++) {
-    wxString Name = name_from_index[i];
-    wxString s;
+    std::string Name = name_from_index[i].ToStdString();
 
-    if (root[Name + "Units"].IsString()) {
-      wxString ss = root[Name + "Units"].AsString();
+    if (root[Name + "Units"].is_string()) {
+      wxString ss = root[Name + "Units"].get<std::string>();
       long units = -1;
       ss.ToLong(&units);
       for (int j = 0; !unit_names[unittype[i]][j].empty(); j++)
@@ -1301,105 +1289,107 @@ bool GribOverlaySettings::JSONToSettings(wxString json) {
                                   : (SettingsType)units;
     }
 
-    if (root[Name + "BarbedArrows"].IsBool())
-      Settings[i].m_bBarbedArrows = root[Name + "BarbedArrows"].AsBool();
+    if (root[Name + "BarbedArrows"].is_boolean())
+      Settings[i].m_bBarbedArrows = root[Name + "BarbedArrows"].get<bool>();
 
-    if (root[Name + "BarbedVisibility"].IsBool())
+    if (root[Name + "BarbedVisibility"].is_boolean())
       Settings[i].m_iBarbedVisibility =
-          root[Name + "BarbedVisibility"].AsBool();
+          root[Name + "BarbedVisibility"].get<bool>();
 
-    if (root[Name + "BarbedColors"].IsString()) {
-      wxString ss = root[Name + "BarbedColors"].AsString();
+    if (root[Name + "BarbedColors"].is_string()) {
+      wxString ss = root[Name + "BarbedColors"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iBarbedColour = val;
     }
 
-    if (root[Name + "BarbedArrowFixedSpacing"].IsBool())
+    if (root[Name + "BarbedArrowFixedSpacing"].is_boolean())
       Settings[i].m_bBarbArrFixSpac =
-          root[Name + "BarbedArrowFixedSpacing"].AsBool();
+          root[Name + "BarbedArrowFixedSpacing"].get<bool>();
 
-    if (root[Name + "BarbedArrowSpacing"].IsString()) {
-      wxString ss = root[Name + "BarbedArrowSpacing"].AsString();
+    if (root[Name + "BarbedArrowSpacing"].is_string()) {
+      wxString ss = root[Name + "BarbedArrowSpacing"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iBarbArrSpacing = val;
     }
 
-    if (root[Name + "DisplayIsobars"].IsBool())
-      Settings[i].m_bIsoBars = root[Name + "DisplayIsobars"].AsBool();
+    if (root[Name + "DisplayIsobars"].is_boolean())
+      Settings[i].m_bIsoBars = root[Name + "DisplayIsobars"].get<bool>();
 
-    if (root[Name + "IsoBarSpacing"].IsString()) {
-      wxString ss = root[Name + "IsoBarSpacing"].AsString();
+    if (root[Name + "IsoBarSpacing"].is_string()) {
+      wxString ss = root[Name + "IsoBarSpacing"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iIsoBarSpacing = val;
     }
 
-    if (root[Name + "AbbrIsobarsNumbers"].IsBool())
+    if (root[Name + "AbbrIsobarsNumbers"].is_boolean())
       Settings[i].m_bAbbrIsoBarsNumbers =
-          root[Name + "AbbrIsobarsNumbers"].AsBool();
+          root[Name + "AbbrIsobarsNumbers"].get<bool>();
 
-    if (root[Name + "IsoBarVisibility"].IsBool())
+    if (root[Name + "IsoBarVisibility"].is_boolean())
       Settings[i].m_iIsoBarVisibility =
-          root[Name + "IsoBarVisibility"].AsBool();
+          root[Name + "IsoBarVisibility"].get<bool>();
 
-    if (root[Name + "DirectionArrows"].IsBool())
-      Settings[i].m_bDirectionArrows = root[Name + "DirectionArrows"].AsBool();
+    if (root[Name + "DirectionArrows"].is_boolean())
+      Settings[i].m_bDirectionArrows =
+          root[Name + "DirectionArrows"].get<bool>();
 
-    if (root[Name + "DirectionArrowForm"].IsString()) {
-      wxString ss = root[Name + "DirectionArrowForm"].AsString();
+    if (root[Name + "DirectionArrowForm"].is_string()) {
+      wxString ss = root[Name + "DirectionArrowForm"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iDirectionArrowForm = val;
     }
 
-    if (root[Name + "DirectionArrowSize"].IsString()) {
-      wxString ss = root[Name + "DirectionArrowSize"].AsString();
+    if (root[Name + "DirectionArrowSize"].is_string()) {
+      wxString ss = root[Name + "DirectionArrowSize"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iDirectionArrowSize = val;
     }
 
-    if (root[Name + "DirectionArrowFixedSpacing"].IsBool())
+    if (root[Name + "DirectionArrowFixedSpacing"].is_boolean())
       Settings[i].m_bDirArrFixSpac =
-          root[Name + "DirectionArrowFixedSpacing"].AsBool();
+          root[Name + "DirectionArrowFixedSpacing"].get<bool>();
 
-    if (root[Name + "DirectionArrowSpacing"].IsString()) {
-      wxString ss = root[Name + "DirectionArrowSpacing"].AsString();
+    if (root[Name + "DirectionArrowSpacing"].is_string()) {
+      wxString ss = root[Name + "DirectionArrowSpacing"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iDirArrSpacing = val;
     }
 
-    if (root[Name + "OverlayMap"].IsBool())
-      Settings[i].m_bOverlayMap = root[Name + "OverlayMap"].AsBool();
+    if (root[Name + "OverlayMap"].is_boolean())
+      Settings[i].m_bOverlayMap = root[Name + "OverlayMap"].get<bool>();
 
-    if (root[Name + "OverlayMapColors"].IsString()) {
-      wxString ss = root[Name + "OverlayMapColors"].AsString();
+    if (root[Name + "OverlayMapColors"].is_string()) {
+      wxString ss = root[Name + "OverlayMapColors"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iOverlayMapColors = val;
     }
 
-    if (root[Name + "Numbers"].IsBool())
-      Settings[i].m_bNumbers = root[Name + "Numbers"].AsBool();
+    if (root[Name + "Numbers"].is_boolean())
+      Settings[i].m_bNumbers = root[Name + "Numbers"].get<bool>();
 
-    if (root[Name + "NumbersFixedSpacing"].IsBool())
-      Settings[i].m_bNumFixSpac = root[Name + "NumbersFixedSpacing"].AsBool();
+    if (root[Name + "NumbersFixedSpacing"].is_boolean())
+      Settings[i].m_bNumFixSpac =
+          root[Name + "NumbersFixedSpacing"].get<bool>();
 
-    if (root[Name + "NumbersSpacing"].IsString()) {
-      wxString ss = root[Name + "NumbersSpacing"].AsString();
+    if (root[Name + "NumbersSpacing"].is_string()) {
+      wxString ss = root[Name + "NumbersSpacing"].get<std::string>();
       long val = -1;
       ss.ToLong(&val);
       Settings[i].m_iNumbersSpacing = val;
     }
 
-    if (root[Name + "Particles"].IsBool())
-      Settings[i].m_bParticles = root[Name + "Particles"].AsBool();
+    if (root[Name + "Particles"].is_boolean())
+      Settings[i].m_bParticles = root[Name + "Particles"].get<bool>();
 
-    if (root[Name + "ParticleDensity"].IsString()) {
-      wxString ss = root[Name + "ParticleDensity"].AsString();
+    if (root[Name + "ParticleDensity"].is_string()) {
+      wxString ss = root[Name + "ParticleDensity"].get<std::string>();
       double val = -1;
       ss.ToDouble(&val);
       Settings[i].m_dParticleDensity = val;
