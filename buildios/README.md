@@ -5,8 +5,8 @@ statically, and OpenGL ES 2 through Qt. The build is selected in the top
 level CMakeLists.txt when `CMAKE_SYSTEM_NAME` is `iOS`; the rest is in
 `buildios/ios.cmake`.
 
-So far it compiles the OpenCPN libraries that build for iOS without
-changes. The rest is added as the iOS commits come in on the
+So far it compiles the OpenCPN libraries, the model and the GUI sources.
+The application is added as the iOS commits come in on the
 `feature-ios-port` branch.
 
 ## Requirements
