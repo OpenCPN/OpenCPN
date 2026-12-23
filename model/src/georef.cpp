@@ -1081,7 +1081,9 @@ void ll_gc_ll(double lat, double lon, double brg, double dist, double *dlat,
       s1 = HALFPI - th1;
     else {
       s1 = (fabs(M) >= 1.) ? 0. : acos(M);
-      s1 = sinth1 / sin(s1);
+      // Equatorial east/west courses can make both terms zero.
+      // Use the limiting ratio of zero before taking acos.
+      s1 = (s1 == 0.) ? 0. : sinth1 / sin(s1);
       s1 = (fabs(s1) >= 1.) ? 0. : acos(s1);
     }
   }
