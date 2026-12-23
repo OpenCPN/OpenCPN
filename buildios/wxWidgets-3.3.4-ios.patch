@@ -1,0 +1,1095 @@
+Changes to wxWidgets 3.3.4 to build and run the Qt toolkit (wxQt) on iOS.
+Applied by ci/ios-deps.sh with patch -p1.
+
+diff --git a/build/cmake/init.cmake b/build/cmake/init.cmake
+index a15cf06..1313af9 100644
+--- a/build/cmake/init.cmake
++++ b/build/cmake/init.cmake
+@@ -531,7 +531,7 @@ if(wxUSE_GUI)
+ 
+     # extra dependencies
+     if(wxUSE_OPENGL)
+-        if(WXOSX_IPHONE)
++        if(IPHONE)
+             set(OPENGL_FOUND TRUE)
+             set(OPENGL_INCLUDE_DIR "")
+             set(OPENGL_LIBRARIES "-framework OpenGLES" "-framework QuartzCore" "-framework GLKit")
+diff --git a/build/cmake/lib/base/CMakeLists.txt b/build/cmake/lib/base/CMakeLists.txt
+index 6eed902..c6e20cc 100644
+--- a/build/cmake/lib/base/CMakeLists.txt
++++ b/build/cmake/lib/base/CMakeLists.txt
+@@ -59,9 +59,10 @@ if(APPLE)
+         PUBLIC
+         "-framework CoreFoundation"
+     )
+-    if(WXOSX_IPHONE)
++    if(IPHONE)
+         wx_lib_link_libraries(wxbase
+             PUBLIC
++            "-framework Foundation"
+             "-framework UIKit"
+         )
+     else()
+diff --git a/build/cmake/toolkit.cmake b/build/cmake/toolkit.cmake
+index eb5a823..421834d 100644
+--- a/build/cmake/toolkit.cmake
++++ b/build/cmake/toolkit.cmake
+@@ -10,7 +10,8 @@
+ # Options required for toolkit selection/detection
+ wx_option(wxUSE_GUI "Use GUI" ON)
+ 
+-if(CMAKE_OSX_SYSROOT MATCHES iphoneos)
++if(CMAKE_OSX_SYSROOT MATCHES iphoneos OR CMAKE_OSX_SYSROOT MATCHES iphonesimulator
++   OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
+     set(IPHONE ON)
+ 
+     # workaround a bug where try_compile (and functions using it,
+@@ -24,7 +25,8 @@ if(WIN32)
+     set(wxPLATFORM WIN32)
+ elseif(APPLE AND IPHONE)
+     set(wxDEFAULT_TOOLKIT osx_iphone)
+-    set(wxTOOLKIT_OPTIONS osx_iphone)
++    # iOS: also allow wxQt on iOS
++    set(wxTOOLKIT_OPTIONS osx_iphone qt)
+     set(wxPLATFORM OSX)
+ elseif(APPLE)
+     set(wxDEFAULT_TOOLKIT osx_cocoa)
+diff --git a/include/wx/osx/core/private.h b/include/wx/osx/core/private.h
+index 0931ab3..254c403 100644
+--- a/include/wx/osx/core/private.h
++++ b/include/wx/osx/core/private.h
+@@ -39,7 +39,7 @@
+ #   endif
+ #endif
+ 
+-#if ( !wxUSE_GUI && !defined(__WXOSX_IPHONE__) ) || defined(__WXOSX_COCOA__)
++#if ( !wxUSE_GUI && !defined(__WXOSX_IPHONE__) && !defined(__WXDARWIN_IPHONE__) ) || defined(__WXOSX_COCOA__)
+ 
+ // Carbon functions are currently still used in wxOSX/Cocoa too (including
+ // wxBase part of it).
+diff --git a/include/wx/osx/iphone/chkconf.h b/include/wx/osx/iphone/chkconf.h
+index aea925c..d8ba70b 100644
+--- a/include/wx/osx/iphone/chkconf.h
++++ b/include/wx/osx/iphone/chkconf.h
+@@ -21,7 +21,8 @@
+     #define wxUSE_SECRETSTORE 0
+ #endif
+ 
+-#if wxUSE_GUI
++// iOS: with wxQt on iOS the GUI restrictions of wxOSX/iPhone do not apply
++#if wxUSE_GUI && !defined(__WXQT__)
+ 
+ /*
+  * text rendering system
+diff --git a/include/wx/osx/private.h b/include/wx/osx/private.h
+index 113e244..f7fb331 100644
+--- a/include/wx/osx/private.h
++++ b/include/wx/osx/private.h
+@@ -9,6 +9,14 @@
+     #include "wx/osx/cocoa/private.h"
+ #elif wxUSE_GUI && defined(__WXOSX__)
+     #error "Must include wx/defs.h first"
++#elif defined(__WXDARWIN_IPHONE__)
++    // iOS: non-wxOSX code (wxBase, wxQt) on iOS
++    #include <CoreFoundation/CoreFoundation.h>
++    #include <CoreGraphics/CoreGraphics.h>
++
++    #ifdef __OBJC__
++        #import <Foundation/Foundation.h>
++    #endif
+ #else
+     #include <ApplicationServices/ApplicationServices.h>
+ 
+diff --git a/include/wx/qt/dirdlg.h b/include/wx/qt/dirdlg.h
+index 93e1435..54773c7 100644
+--- a/include/wx/qt/dirdlg.h
++++ b/include/wx/qt/dirdlg.h
+@@ -34,6 +34,9 @@ public:
+ public:     // overrides from wxGenericDirDialog
+ 
+     wxString GetPath() const override;
++    // iOS: always declared (otherwise the vtable differs per includer); on iOS it shows
++    // the system document picker, unchanged elsewhere.
++    virtual int ShowModal() override;
+     void SetPath(const wxString& path) override;
+ 
+ private:
+diff --git a/include/wx/qt/filedlg.h b/include/wx/qt/filedlg.h
+index f5331e8..b1d3eeb 100644
+--- a/include/wx/qt/filedlg.h
++++ b/include/wx/qt/filedlg.h
+@@ -35,6 +35,8 @@ public:
+ 
+     virtual wxString GetPath() const override;
+     virtual void GetPaths(wxArrayString& paths) const override;
++    // iOS: wxFD_OPEN opens the system document picker.
++    virtual int ShowModal() override;
+     virtual wxString GetFilename() const override;
+     virtual void GetFilenames(wxArrayString& files) const override;
+     virtual int GetFilterIndex() const override;
+diff --git a/include/wx/qt/glcanvas.h b/include/wx/qt/glcanvas.h
+index 847316d..c7be5fd 100644
+--- a/include/wx/qt/glcanvas.h
++++ b/include/wx/qt/glcanvas.h
+@@ -8,7 +8,17 @@
+ #ifndef _WX_GLCANVAS_H_
+ #define _WX_GLCANVAS_H_
+ 
+-#include <GL/gl.h>
++#if defined(__APPLE__)
++    #include <TargetConditionals.h>
++#endif
++#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
++    // iOS: OpenGL ES on iOS (deprecated by Apple, still works)
++    #define GLES_SILENCE_DEPRECATION
++    #include <OpenGLES/ES2/gl.h>
++    #define wxHAS_OPENGL_ES
++#else
++    #include <GL/gl.h>
++#endif
+ 
+ class QOpenGLWidget;
+ class QOpenGLContext;
+diff --git a/include/wx/qt/private/converter.h b/include/wx/qt/private/converter.h
+index 9e8a499..b530895 100644
+--- a/include/wx/qt/private/converter.h
++++ b/include/wx/qt/private/converter.h
+@@ -68,6 +68,32 @@ inline QString wxQtConvertString( const wxString &str )
+     return QString( str.utf8_str() );
+ }
+ 
++// iOS: labels of buttons, checkboxes and radio buttons without mnemonic letter.
++// On iOS Qt underlined the letter after "&" ("_Help", "_OK"), which is pointless
++// without a keyboard. "&&" (a literal &) stays "&&" for Qt.
++inline QString wxQtConvertLabel( const wxString &label )
++{
++#ifdef Q_OS_IOS
++    wxString out;
++    for ( size_t i = 0; i < label.length(); i++ )
++    {
++        if ( label[i] == '&' )
++        {
++            if ( i + 1 < label.length() && label[i + 1] == '&' )
++            {
++                out += "&&";
++                i++;
++            }
++            continue;
++        }
++        out += label[i];
++    }
++    return wxQtConvertString( out );
++#else
++    return wxQtConvertString( label );
++#endif
++}
++
+ inline wxColour wxQtConvertColour(const QColor &colour)
+ {
+     return wxColour(colour.red(), colour.green(), colour.blue(), colour.alpha());
+diff --git a/include/wx/qt/private/utils.h b/include/wx/qt/private/utils.h
+index fecc700..ccf8631 100644
+--- a/include/wx/qt/private/utils.h
++++ b/include/wx/qt/private/utils.h
+@@ -24,4 +24,25 @@ void wxMissingImplementation( const char fileName[], unsigned lineNumber,
+ #define wxMISSING_FUNCTION() \
+     wxMISSING_IMPLEMENTATION( __func__ )
+ 
++#ifdef __WXDARWIN_IPHONE__
++class wxMenu;
++// iOS: keep a menu selection made during a popup menu until the menu has closed
++// (menuitem.cpp, window.cpp). One at a time; nested popups keep the outer one.
++class wxQtPopupMenuPending
++{
++public:
++    wxQtPopupMenuPending() : m_prev(ms_current) { ms_current = this; }
++    ~wxQtPopupMenuPending() { ms_current = m_prev; }
++    static wxQtPopupMenuPending* Current() { return ms_current; }
++    void Set(wxMenu* menu, int id, int checked)
++    { m_menu = menu; m_id = id; m_checked = checked; }
++    wxMenu* m_menu = nullptr;
++    int m_id = 0;
++    int m_checked = -1;
++private:
++    wxQtPopupMenuPending* m_prev;
++    static wxQtPopupMenuPending* ms_current;
++};
++#endif
++
+ #endif // _WX_QT_UTILS_H_
+diff --git a/include/wx/qt/statusbar.h b/include/wx/qt/statusbar.h
+index a8b1f42..f025e8d 100644
+--- a/include/wx/qt/statusbar.h
++++ b/include/wx/qt/statusbar.h
+@@ -40,6 +40,11 @@ private:
+ 
+     std::vector<QWidget*> m_qtPanes;
+ 
++    // iOS: true while panes are being added or removed. Each addWidget()/
++    // removeWidget() can cause a resize event via the layout; the wxEVT_SIZE handler must
++    // not touch m_qtPanes then (crash when rotating the device).
++    bool m_qtChangingPanes = false;
++
+     wxDECLARE_DYNAMIC_CLASS(wxStatusBar);
+ };
+ 
+diff --git a/src/common/dlgcmn.cpp b/src/common/dlgcmn.cpp
+index 43be10c..066c929 100644
+--- a/src/common/dlgcmn.cpp
++++ b/src/common/dlgcmn.cpp
+@@ -580,6 +580,13 @@ bool wxDialogBase::DoLayoutAdaptation()
+ /// Can we do the adaptation?
+ bool wxDialogBase::CanDoLayoutAdaptation()
+ {
++#if defined(__WXQT__) && defined(__WXDARWIN_IPHONE__)
++    // iOS: never. The adapter reparents the controls into a wxScrolledWindow,
++    // but under wxQt they stayed visible on the dialog and the scrollbar moved
++    // an empty area. The app itself gives windows that are too tall a scroll area
++    // (app/ios/window_fit.cpp).
++    return false;
++#endif
+     // Check if local setting overrides the global setting
+     bool layoutEnabled = (GetLayoutAdaptationMode() == wxDIALOG_ADAPTATION_MODE_ENABLED) || (IsLayoutAdaptationEnabled() && (GetLayoutAdaptationMode() != wxDIALOG_ADAPTATION_MODE_DISABLED));
+ 
+diff --git a/src/common/glcmn.cpp b/src/common/glcmn.cpp
+index 57ea0f1..8238bd5 100644
+--- a/src/common/glcmn.cpp
++++ b/src/common/glcmn.cpp
+@@ -410,6 +410,18 @@ wxGLAPI::~wxGLAPI()
+ {
+ }
+ 
++#if defined(wxHAS_OPENGL_ES) && !wxUSE_OPENGL_EMULATION
++// iOS: OpenGL ES 2 has no fixed-function API and the emulation above uses ES1.
++// These legacy calls are therefore no-ops on wxQt/iOS.
++void wxGLAPI::glFrustum(GLfloat, GLfloat, GLfloat, GLfloat, GLfloat, GLfloat) {}
++void wxGLAPI::glBegin(GLenum) {}
++void wxGLAPI::glTexCoord2f(GLfloat, GLfloat) {}
++void wxGLAPI::glVertex3f(GLfloat, GLfloat, GLfloat) {}
++void wxGLAPI::glNormal3f(GLfloat, GLfloat, GLfloat) {}
++void wxGLAPI::glColor4f(GLfloat, GLfloat, GLfloat, GLfloat) {}
++void wxGLAPI::glColor3f(GLfloat, GLfloat, GLfloat) {}
++void wxGLAPI::glEnd() {}
++#else
+ void wxGLAPI::glFrustum(GLfloat left, GLfloat right, GLfloat bottom,
+                             GLfloat top, GLfloat zNear, GLfloat zFar)
+ {
+@@ -576,6 +588,7 @@ void wxGLAPI::glEnd()
+     ::glEnd();
+ #endif
+ }
++#endif // wxHAS_OPENGL_ES && !wxUSE_OPENGL_EMULATION
+ 
+ #endif // wxUSE_GLCANVAS
+ 
+diff --git a/src/common/utilscmn.cpp b/src/common/utilscmn.cpp
+index 376b9c9..d87f1f4 100644
+--- a/src/common/utilscmn.cpp
++++ b/src/common/utilscmn.cpp
+@@ -1068,7 +1068,8 @@ bool wxSetDetectableAutoRepeat( bool WXUNUSED(flag) )
+ 
+ #if defined(__WINDOWS__) && !defined(__WXQT__) || \
+     defined(__WXX11__) || defined(__WXGTK__) || \
+-    defined(__WXOSX__)
++    defined(__WXOSX__) || \
++    (defined(__WXQT__) && defined(__WXDARWIN_IPHONE__)) // iOS: utils_base.mm
+ 
+ // implemented in a port-specific utils source file:
+ bool wxDoLaunchDefaultBrowser(const wxLaunchBrowserParams& params);
+diff --git a/src/generic/hyperlinkg.cpp b/src/generic/hyperlinkg.cpp
+index c772ad4..8958c9e 100644
+--- a/src/generic/hyperlinkg.cpp
++++ b/src/generic/hyperlinkg.cpp
+@@ -41,6 +41,9 @@
+ #include "wx/renderer.h"
+ 
+ #include "wx/private/hyperlink.h"
++#ifdef __WXQT__
++#include <QtCore/QtGlobal>  // Q_OS_IOS
++#endif
+ 
+ // ============================================================================
+ // implementation
+@@ -238,14 +241,24 @@ void wxGenericHyperlinkCtrl::OnChar(wxKeyEvent& event)
+ void wxGenericHyperlinkCtrl::OnLeftDown(wxMouseEvent& event)
+ {
+     // the left click must start from the hyperlink rect
++#ifdef Q_OS_IOS
++    // iOS: with a finger the whole area counts, not only the letters.
++    m_clicking = GetClientRect().Contains(event.GetPosition());
++#else
+     m_clicking = GetLabelRect().Contains(event.GetPosition());
++#endif
+ }
+ 
+ void wxGenericHyperlinkCtrl::OnLeftUp(wxMouseEvent& event)
+ {
+     // the click must be started and ended in the hyperlink rect
++#ifdef Q_OS_IOS
++    if (!m_clicking || !GetClientRect().Contains(event.GetPosition()))
++        return;
++#else
+     if (!m_clicking || !GetLabelRect().Contains(event.GetPosition()))
+         return;
++#endif
+ 
+     SetForegroundColour(m_visitedColour);
+     m_visited = true;
+diff --git a/src/generic/progdlgg.cpp b/src/generic/progdlgg.cpp
+index 3f2f7ea..59a279e 100644
+--- a/src/generic/progdlgg.cpp
++++ b/src/generic/progdlgg.cpp
+@@ -784,6 +784,25 @@ void wxGenericProgressDialog::UpdateMessage(const wxString &newmsg)
+ {
+     if ( !newmsg.empty() && newmsg != m_msg->GetLabel() )
+     {
++#ifdef __WXQT__
++#if defined(Q_OS_IOS) || defined(__APPLE__)
++        // iOS: on a phone, do not grow wider than the screen. OpenCPN shows
++        // long file paths here, which pushed the gauge off the right edge.
++        // Ellipsize in the middle to the screen width minus margins.
++        {
++            const int maxw = wxGetDisplaySize().x - 80;
++            if ( maxw > 100 && m_msg->GetTextExtent(newmsg).x > maxw )
++            {
++                wxString shown = wxControl::Ellipsize(newmsg, wxClientDC(m_msg),
++                                                      wxELLIPSIZE_MIDDLE, maxw);
++                m_msg->SetLabel(shown);
++                m_msg->InvalidateBestSize();
++                wxEventLoopBase::GetActive()->YieldFor(wxEVT_CATEGORY_UI);
++                return;
++            }
++        }
++#endif
++#endif
+         m_msg->SetLabel(newmsg);
+ 
+         // When using wxST_NO_AUTORESIZE, best size is not invalidated by
+diff --git a/src/osx/cocoa/utils_base.mm b/src/osx/cocoa/utils_base.mm
+index dfafab2..160e051 100644
+--- a/src/osx/cocoa/utils_base.mm
++++ b/src/osx/cocoa/utils_base.mm
+@@ -34,7 +34,8 @@
+ #endif // wxUSE_SOCKETS
+ 
+ #if (defined(__APPLE__) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 101000) \
+-    || (defined(__WXOSX_IPHONE__) && defined(__IPHONE_8_0))
++    || (defined(__WXOSX_IPHONE__) && defined(__IPHONE_8_0)) \
++    || defined(__WXDARWIN_IPHONE__)
+     #define wxHAS_NSPROCESSINFO 1
+ #endif
+ 
+@@ -389,3 +390,20 @@ bool wxMacInitCocoa()
+ }
+ 
+ #endif // __WXDARWIN_OSX__
++
++// iOS: wxQt on iOS has no browser launcher of its own; the generic version uses
++// wxExecute, which does not exist on iOS. Use UIApplication instead (UIKit is already
++// linked into wxbase on iOS). openURL: without options no longer works since iOS 18.
++#if defined(__WXQT__) && defined(__WXDARWIN_IPHONE__)
++#import <UIKit/UIKit.h>
++#include "wx/private/launchbrowser.h"
++
++bool wxDoLaunchDefaultBrowser(const wxLaunchBrowserParams& params)
++{
++    NSURL* url = [NSURL URLWithString:wxNSStringWithWxString(params.url)];
++    if ( !url )
++        return false;
++    [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
++    return true;
++}
++#endif
+diff --git a/src/qt/anybutton.cpp b/src/qt/anybutton.cpp
+index 94b0718..7561538 100644
+--- a/src/qt/anybutton.cpp
++++ b/src/qt/anybutton.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include "wx/bitmap.h"
+ #include "wx/qt/private/utils.h"
++#include "wx/qt/private/converter.h"
+ #include "wx/qt/private/winevent.h"
+ 
+ class wxQtPushButton : public wxQtEventSignalHandler< QPushButton, wxAnyButton >
+@@ -120,7 +121,7 @@ void wxAnyButton::SetLabel( const wxString &label )
+ 
+     wxAnyButtonBase::SetLabel( label );
+ 
+-    GetQPushButton()->setText( wxQtConvertString( label ));
++    GetQPushButton()->setText( wxQtConvertLabel( label ));
+ }
+ 
+ wxString wxAnyButton::GetLabel() const
+diff --git a/src/qt/checkbox.cpp b/src/qt/checkbox.cpp
+index 8a5bd7c..cf5e95a 100644
+--- a/src/qt/checkbox.cpp
++++ b/src/qt/checkbox.cpp
+@@ -60,7 +60,7 @@ bool wxCheckBox::Create(wxWindow *parent, wxWindowID id, const wxString& label,
+ {
+     m_qtWindow = new wxQtCheckBox( parent, this );
+ 
+-    GetQCheckBox()->setText( wxQtConvertString( label ) );
++    GetQCheckBox()->setText( wxQtConvertLabel( label ) );
+ 
+     WXValidateStyle(&style);
+ 
+@@ -134,7 +134,7 @@ void wxCheckBox::SetLabel(const wxString& label)
+ {
+     wxCheckBoxBase::SetLabel( label );
+ 
+-    GetQCheckBox()->setText( wxQtConvertString(label) );
++    GetQCheckBox()->setText( wxQtConvertLabel(label) );
+ }
+ 
+ #endif // wxUSE_CHECKBOX
+diff --git a/src/qt/dc.cpp b/src/qt/dc.cpp
+index f170215..f766dd5 100644
+--- a/src/qt/dc.cpp
++++ b/src/qt/dc.cpp
+@@ -322,7 +322,10 @@ void wxQtDCImpl::SetLogicalFunction(wxRasterOperationMode function)
+             m_qtPainter->setCompositionMode( QPainter::RasterOp_SourceAndNotDestination );
+             break;
+         case wxCOPY:        // src
+-            m_qtPainter->setCompositionMode( QPainter::CompositionMode_Source );
++            // iOS: CompositionMode_Source also copies alpha; on an opaque target
++            // bitmap transparent symbol pixels turned black (black squares behind
++            // lights and own ship in OpenCPN). SourceOver matches the other wx ports.
++            m_qtPainter->setCompositionMode( QPainter::CompositionMode_SourceOver );
+             break;
+         case wxAND:         // src AND dst
+             m_qtPainter->setCompositionMode( QPainter::RasterOp_SourceAndDestination );
+diff --git a/src/qt/dialog.cpp b/src/qt/dialog.cpp
+index 5a2f659..bee6a95 100644
+--- a/src/qt/dialog.cpp
++++ b/src/qt/dialog.cpp
+@@ -10,6 +10,10 @@
+ 
+ #include "wx/modalhook.h"
+ #include "wx/dialog.h"
++#include <climits>
++
++// iOS: return code while EndModal() has not been called (see ShowModal)
++static const int kNoEndModal = INT_MIN;
+ #include "wx/qt/private/utils.h"
+ #include "wx/qt/private/winevent.h"
+ 
+@@ -80,21 +84,29 @@ int wxDialog::ShowModal()
+     // capture making it impossible to do anything in the modal dialog itself
+     QtReleaseMouseAndNotify();
+ 
++    // iOS: return the code passed to EndModal() unchanged, including 0.
++    // Previously 0 was mapped to wxID_OK/wxID_CANCEL, so wxCurl
++    // (wxCDRF_SUCCESS == 0) did not recognise a successful download.
++    // Only when Qt closes the dialog itself (accept/reject) is OK or Cancel returned.
++    SetReturnCode(kNoEndModal);
++
+     Show(true);
+ 
+     // EndModal may have been called from InitDialog handler (called from
+     // inside Show()) and hidden the dialog back again
+ 
++    bool ret = false;
+     if ( IsShown() )
+     {
+         QDialog* qDialog = GetDialogHandle();
+         qDialog->setModal(true);
+ 
+-        bool ret = qDialog->exec();
+-        if ( GetReturnCode() == 0 )
+-            return ret ? wxID_OK : wxID_CANCEL;
++        ret = qDialog->exec();
+     }
+ 
++    if ( GetReturnCode() == kNoEndModal )
++        SetReturnCode(ret ? wxID_OK : wxID_CANCEL);
++
+     return GetReturnCode();
+ }
+ 
+@@ -135,7 +147,7 @@ bool wxDialog::Show(bool show)
+         InitDialog();
+ 
+         // Don't show the dialog if EndModal() has been called from InitDialog()
+-        show = GetReturnCode() == 0;
++        show = GetReturnCode() == 0 || GetReturnCode() == kNoEndModal;
+     }
+     else
+     {
+diff --git a/src/qt/filedlg.cpp b/src/qt/filedlg.cpp
+index 22d141b..dda8386 100644
+--- a/src/qt/filedlg.cpp
++++ b/src/qt/filedlg.cpp
+@@ -116,9 +116,47 @@ wxString wxFileDialog::GetPath() const
+     return paths[0];
+ }
+ 
++#ifdef Q_OS_IOS
++// iOS: QIOSFileDialog could not present itself above a sheet and then hung in its
++// own event loop (e.g. WeatherRouting > File > Open). The app provides its own
++// document picker (app/ios/file_picker.mm); without that function Qt is used.
++bool ocpnios_pick_open_file(const QString& title, const QString& dir, QString* out)
++    __attribute__((weak));
++
++static QStringList OcpniosPicked(const QFileDialog* dlg)
++{
++    const QString p = dlg->property("ocpnios_path").toString();
++    return p.isEmpty() ? QStringList() : QStringList(p);
++}
++#endif
++
++int wxFileDialog::ShowModal()
++{
++#ifdef Q_OS_IOS
++    GetQFileDialog()->setProperty("ocpnios_path", QString());
++    if ( !HasFlag(wxFD_SAVE) && ocpnios_pick_open_file )
++    {
++        QString out;
++        if ( !ocpnios_pick_open_file(wxQtConvertString(GetMessage()),
++                                     wxQtConvertString(GetDirectory()), &out) )
++            return wxID_CANCEL;
++        GetQFileDialog()->setProperty("ocpnios_path", out);
++        return wxID_OK;
++    }
++#endif
++    return wxFileDialogBase::ShowModal();
++}
++
+ void wxFileDialog::GetPaths(wxArrayString& paths) const
+ {
++    // iOS: clear first, as the other wx ports do. Otherwise GRIB (which reuses its
++    // previous list) appended the newly chosen file to the previous one and loaded both.
++    paths.Empty();
+     QStringList selectedfiles = GetQFileDialog()->selectedFiles();
++#ifdef Q_OS_IOS
++    if ( !OcpniosPicked(GetQFileDialog()).isEmpty() )
++        selectedfiles = OcpniosPicked(GetQFileDialog());
++#endif
+     foreach (QString file, selectedfiles)
+         paths.Add(wxQtConvertString(file));
+ }
+@@ -137,7 +175,12 @@ wxString wxFileDialog::GetFilename() const
+ 
+ void wxFileDialog::GetFilenames(wxArrayString& files) const
+ {
++    files.Empty();  // iOS: see GetPaths
+     QStringList selectedfiles = GetQFileDialog()->selectedFiles();
++#ifdef Q_OS_IOS
++    if ( !OcpniosPicked(GetQFileDialog()).isEmpty() )
++        selectedfiles = OcpniosPicked(GetQFileDialog());
++#endif
+     foreach (QString file, selectedfiles )
+     {
+         wxFileName fn = wxQtConvertString(file);
+@@ -242,8 +285,36 @@ bool wxDirDialog::Create(wxWindow *parent,
+     return wxTopLevelWindow::Create( parent, wxID_ANY, message, pos, size, style, name );
+ }
+ 
++#ifdef Q_OS_IOS
++// iOS: the folder picker also uses the iOS document picker (app/ios/file_picker.mm);
++// the Qt one did not appear.
++bool ocpnios_pick_folder(const QString& title, const QString& dir, QString* out)
++    __attribute__((weak));
++#endif
++
++int wxDirDialog::ShowModal()
++{
++#ifdef Q_OS_IOS
++    if ( ocpnios_pick_folder )
++    {
++        QString out;
++        if ( !ocpnios_pick_folder(wxQtConvertString(GetMessage()),
++                                  wxQtConvertString(GetPath()), &out) )
++            return wxID_CANCEL;
++        GetQFileDialog()->setProperty("ocpnios_path", out);
++        return wxID_OK;
++    }
++#endif
++    return wxDirDialogBase::ShowModal();
++}
++
+ wxString wxDirDialog::GetPath() const
+ {
++#ifdef Q_OS_IOS
++    const QString picked = GetQFileDialog()->property("ocpnios_path").toString();
++    if ( !picked.isEmpty() )
++        return wxQtConvertString(picked);
++#endif
+     QStringList selectedfiles = GetQFileDialog()->selectedFiles();
+     if (selectedfiles.size() > 0)
+         return wxQtConvertString(selectedfiles.first());
+diff --git a/src/qt/glcanvas.cpp b/src/qt/glcanvas.cpp
+index 67f76cc..e8062fe 100644
+--- a/src/qt/glcanvas.cpp
++++ b/src/qt/glcanvas.cpp
+@@ -29,6 +29,13 @@ public:
+     {
+         setFormat(format);
+         setFocusPolicy(Qt::StrongFocus);
++#ifdef Q_OS_IOS
++        // iOS: preserve the previous frame. By default QOpenGLWidget clears its
++        // framebuffer before each paintGL; if the application skips a paint
++        // (OpenCPN does so deliberately while loading chart tiles), a completely
++        // black frame appeared.
++        setUpdateBehavior(QOpenGLWidget::PartialUpdate);
++#endif
+     }
+ 
+ protected:
+diff --git a/src/qt/graphics.cpp b/src/qt/graphics.cpp
+index b3151e8..7f67bb1 100644
+--- a/src/qt/graphics.cpp
++++ b/src/qt/graphics.cpp
+@@ -712,7 +712,12 @@ class WXDLLIMPEXP_CORE wxQtGraphicsContext : public wxGraphicsContext
+ 
+         m_internalTransform = m_qtPainter->worldTransform();
+ 
+-        SetInitialClipping();
++        // iOS: this context shares the DC's QPainter. If the DC already has a
++        // clipping region, keep it: SetInitialClipping() replaced it with the whole
++        // area, so OpenCPN's base map (drawn via a graphics context with the DC
++        // clipping) was painted over the ENC.
++        if ( !m_qtPainter->hasClipping() )
++            SetInitialClipping();
+     }
+ 
+     // Set the initial clipping to the entire surface when the context is
+diff --git a/src/qt/listctrl.cpp b/src/qt/listctrl.cpp
+index c3971e4..7c76859 100644
+--- a/src/qt/listctrl.cpp
++++ b/src/qt/listctrl.cpp
+@@ -440,8 +440,8 @@ public:
+         const int row = static_cast<int>(info.GetId());
+         const int col = info.m_col;
+ 
+-        wxCHECK_MSG( row < rowCount(), false, "Invalid row");
+-        wxCHECK_MSG( col < columnCount(), false, "Invalid col");
++        wxCHECK_MSG( row >= 0 && row < rowCount(), false, "Invalid row");  // iOS: also check < 0
++        wxCHECK_MSG( col >= 0 && col < columnCount(), false, "Invalid col");
+ 
+         const QModelIndex modelIndex = index(row, col);
+ 
+@@ -474,7 +474,9 @@ public:
+ 
+         QVector<int> roles;
+ 
+-        if ( (info.m_mask & wxLIST_MASK_TEXT) && !info.GetText().empty() )
++        // iOS: also accept empty text; otherwise the old text remained
++        // (e.g. a stale WeatherRouting status after a failed computation).
++        if ( info.m_mask & wxLIST_MASK_TEXT )
+         {
+             columnItem.m_label =  wxQtConvertString(info.GetText());
+             roles.push_back(Qt::DisplayRole);
+@@ -1556,6 +1558,16 @@ int wxListCtrl::GetItemState(long item, long stateMask) const
+ 
+ bool wxListCtrl::SetItemState(long item, long state, long stateMask)
+ {
++    // iOS: item -1 means "all rows", as in wxMSW and wxGTK
++    // (chartdldr_pi calls this when nothing is selected).
++    if ( item == -1 )
++    {
++        bool ok = true;
++        for ( long i = 0; i < GetItemCount(); ++i )
++            ok = SetItemState(i, state, stateMask) && ok;
++        return ok;
++    }
++
+     wxListItem info;
+ 
+     info.m_mask = wxLIST_MASK_STATE;
+diff --git a/src/qt/menu.cpp b/src/qt/menu.cpp
+index 3c263e3..5c4006a 100644
+--- a/src/qt/menu.cpp
++++ b/src/qt/menu.cpp
+@@ -73,7 +73,7 @@ wxMenu::wxMenu(long style)
+ wxMenu::wxMenu(const wxString& title, long style)
+     : wxMenuBase( title, style )
+ {
+-    m_qtMenu = new QMenu( wxQtConvertString( title ));
++    m_qtMenu = new QMenu( wxQtConvertLabel( title ));
+ 
+     ApplyStyle( m_qtMenu, style );
+ }
+@@ -137,7 +137,7 @@ static void InsertMenuItemAction( const wxMenu *menu, const wxMenuItem *previous
+             wxWindowID id = item->GetId();
+             if ( wxIsStockID( id ) )
+             {
+-                itemAction->setText( wxQtConvertString( wxGetStockLabel( id ) ) );
++                itemAction->setText( wxQtConvertLabel( wxGetStockLabel( id ) ) );
+ #if wxUSE_ACCEL
+                 wxAcceleratorEntry accel = wxGetStockAccelerator( id );
+                 QString shortcut;
+@@ -261,7 +261,7 @@ static QMenu *SetTitle( wxMenu *menu, const wxString &title )
+     menu->SetTitle(title);
+ 
+     QMenu *qtMenu = menu->GetHandle();
+-    qtMenu->setTitle( wxQtConvertString( title ));
++    qtMenu->setTitle( wxQtConvertLabel( title ));
+ 
+     return qtMenu;
+ }
+@@ -334,7 +334,7 @@ void wxMenuBar::SetMenuLabel(size_t pos, const wxString& label)
+ {
+     QAction *qtAction = GetActionAt( GetQMenuBar(), pos );
+     QMenu *qtMenu = qtAction->menu();
+-    qtMenu->setTitle( wxQtConvertString( label ));
++    qtMenu->setTitle( wxQtConvertLabel( label ));
+ }
+ 
+ wxString wxMenuBar::GetMenuLabel(size_t pos) const
+diff --git a/src/qt/menuitem.cpp b/src/qt/menuitem.cpp
+index 5076ece..6b999c9 100644
+--- a/src/qt/menuitem.cpp
++++ b/src/qt/menuitem.cpp
+@@ -37,9 +37,14 @@ public:
+     // Example: [ Ctrl-Shift-- ] should be converted to [ Ctrl+Shift+- ]
+     static wxString Normalize(const wxString& text)
+     {
+-        QString normalized = wxQtConvertString( text );
++        // iOS: only the accelerator part after the tab. Applied to the whole text,
++        // a label like "route- and marks" became "route+ and marks".
++        const int tab = text.Find('\t');
++        if ( tab == wxNOT_FOUND )
++            return text;
++        QString normalized = wxQtConvertString( text.Mid(tab) );
+         normalized.replace(QRegularExpression("([^+-])[-](.)"), "\\1+\\2");
+-        return wxQtConvertString( normalized );
++        return text.Left(tab) + wxQtConvertString( normalized );
+     }
+ 
+ private:
+@@ -50,6 +55,16 @@ private:
+ 
+     void onActionTriggered( bool checked )
+     {
++#ifdef __WXDARWIN_IPHONE__
++        // iOS: inside QMenu::exec (popup menu) a modal dialog opened from the handler
++        // triggers a Qt assert in the iOS event loop. Store the choice instead;
++        // wxWindowQt::DoPopupMenu dispatches it after the menu has closed (see window.cpp).
++        if ( wxQtPopupMenuPending* p = wxQtPopupMenuPending::Current() )
++        {
++            p->Set(m_handler, m_mitemId, m_isCheckable ? checked : -1);
++            return;
++        }
++#endif
+         m_handler->SendEvent(m_mitemId, m_isCheckable ? checked : -1);
+     }
+ 
+@@ -59,6 +74,10 @@ private:
+ };
+ 
+ 
++#ifdef __WXDARWIN_IPHONE__
++wxQtPopupMenuPending* wxQtPopupMenuPending::ms_current = nullptr;
++#endif
++
+ wxMenuItem *wxMenuItemBase::New(wxMenu *parentMenu, int id, const wxString& name,
+     const wxString& help, wxItemKind kind, wxMenu *subMenu)
+ {
+@@ -105,7 +124,11 @@ void wxMenuItem::SetItemLabel( const wxString &label )
+         auto qtAction = static_cast<wxQtAction *>(m_qtAction);
+ 
+         qtAction->UpdateShortcutsFromLabel( qtlabel );
++#ifdef Q_OS_IOS
++        qtAction->setText( wxQtConvertLabel( qtlabel.BeforeFirst('\t') ));
++#else
+         qtAction->setText( wxQtConvertString( qtlabel ));
++#endif
+     }
+ }
+ 
+@@ -208,7 +231,14 @@ void wxMenuItem::ClearExtraAccels()
+ 
+ wxQtAction::wxQtAction( wxMenu *handler, int id, const wxString &text, const wxString &help,
+                         wxItemKind kind, wxMenu *subMenu, wxMenuItem *menuItem )
++#ifdef Q_OS_IOS
++    // iOS: no accelerators in menus on a phone/tablet ("Ctrl+R" next to a
++    // menu item means nothing there). Only the text before the tab, and no
++    // QAction shortcut (QMenu would show that too).
++    : QAction( wxQtConvertLabel( text.BeforeFirst('\t') ), handler->GetHandle() ),
++#else
+     : QAction( wxQtConvertString( text ), handler->GetHandle() ),
++#endif
+       m_handler(handler),
+       m_mitemId(menuItem->GetId()), m_isCheckable(menuItem->IsCheckable())
+ {
+@@ -246,6 +276,10 @@ wxQtAction::wxQtAction( wxMenu *handler, int id, const wxString &text, const wxS
+ 
+ void wxQtAction::UpdateShortcutsFromLabel(const wxString& text)
+ {
++#if wxUSE_ACCEL && defined(Q_OS_IOS)
++    wxUnusedVar(text);
++    return;
++#endif
+ #if wxUSE_ACCEL
+     const wxString accelStr = text.AfterFirst('\t');
+     if ( !accelStr.empty() )
+diff --git a/src/qt/printqt.cpp b/src/qt/printqt.cpp
+index 43af336..b44c2a6 100644
+--- a/src/qt/printqt.cpp
++++ b/src/qt/printqt.cpp
+@@ -16,6 +16,9 @@
+ #include "wx/qt/dcprint.h"
+ #include "wx/qt/printdlg.h"
+ #include "wx/private/print.h"
++#include "wx/datetime.h"
++#include "wx/filefn.h"
++#include "wx/stdpaths.h"
+ 
+ #include <QPrinter>
+ 
+@@ -46,6 +49,22 @@ bool wxQtPrinter::Print(wxWindow* parent, wxPrintout* printout, bool prompt)
+     if ( m_printDialogData.GetMaxPage() < 1 )
+         m_printDialogData.SetMaxPage(9999);
+ 
++#ifdef __WXDARWIN_IPHONE__
++    // iOS: for an invalid output path Qt's print dialog (QUnixPrintWidget) shows
++    // a QMessageBox inside the modal dialog; on iOS that triggers a Qt assert in
++    // the event loop and the app crashes. So no dialog on iOS: write a PDF
++    // straight to Documents, visible in the Files app (UIFileSharingEnabled).
++    prompt = false;
++    {
++        // In the "Afdrukken" (Print) subfolder, not loose in the top-level folder.
++        const wxString dir = wxStandardPaths::Get().GetDocumentsDir() + "/Afdrukken";
++        if ( !wxDirExists(dir) ) wxMkdir(dir);
++        const wxString name = wxDateTime::Now().Format("OpenCPN-%Y%m%d-%H%M%S.pdf");
++        wxPrintData& pd = m_printDialogData.GetPrintData();
++        pd.SetFilename(dir + wxFILE_SEP_PATH + name);
++        pd.SetPrintMode(wxPRINT_MODE_FILE);
++    }
++#endif
+     // Create a suitable device context
+     std::unique_ptr<wxPrinterDC> dc;
+ 
+diff --git a/src/qt/radiobut.cpp b/src/qt/radiobut.cpp
+index e142897..b3403bd 100644
+--- a/src/qt/radiobut.cpp
++++ b/src/qt/radiobut.cpp
+@@ -123,7 +123,7 @@ bool wxRadioButton::Create( wxWindow *parent,
+ {
+     m_qtWindow = new wxQtRadioButton( parent, this );
+ 
+-    GetQRadioButton()->setText( wxQtConvertString( label ));
++    GetQRadioButton()->setText( wxQtConvertLabel( label ));
+ 
+     if ( !wxRadioButtonBase::Create(parent, id, pos, size, style, validator, name) )
+         return false;
+@@ -172,7 +172,7 @@ void wxRadioButton::SetLabel(const wxString& label)
+ {
+     wxRadioButtonBase::SetLabel(label);
+ 
+-    GetQRadioButton()->setText( wxQtConvertString(label) );
++    GetQRadioButton()->setText( wxQtConvertLabel(label) );
+ }
+ 
+ #endif // wxUSE_RADIOBTN
+diff --git a/src/qt/region.cpp b/src/qt/region.cpp
+index ef50185..4626812 100644
+--- a/src/qt/region.cpp
++++ b/src/qt/region.cpp
+@@ -337,7 +337,12 @@ bool wxRegion::DoUnionWithRect(const wxRect& rect)
+ 
+ const QRegion &wxRegion::GetHandle() const
+ {
+-    wxCHECK_MSG( IsOk(), GetHandle(), "Invalid region" );
++    // iOS: the original did wxCHECK_MSG( IsOk(), GetHandle(), ... ), which for an
++    // empty (not created) region calls itself endlessly until the stack overflows
++    // (crash when zooming out in OpenCPN). An empty region is simply empty.
++    static const QRegion s_emptyRegion;
++    if ( !IsOk() )
++        return s_emptyRegion;
+ 
+     return M_REGIONDATA;
+ }
+diff --git a/src/qt/statusbar.cpp b/src/qt/statusbar.cpp
+index ac756b5..b5275d2 100644
+--- a/src/qt/statusbar.cpp
++++ b/src/qt/statusbar.cpp
+@@ -61,6 +61,11 @@ bool wxStatusBar::Create(wxWindow *parent, wxWindowID id,
+ 
+     Bind(wxEVT_SIZE, [this](wxSizeEvent& event)
+         {
++            if ( this->m_qtChangingPanes )
++            {
++                event.Skip();
++                return;
++            }
+             const int n = this->GetFieldsCount();
+             for ( int i = 0; i < n; ++i )
+             {
+@@ -84,10 +89,27 @@ void wxStatusBar::SetStatusWidths(int number, const int widths[])
+     if ( number != (int)m_panes.GetCount() )
+         return;
+ 
++    // iOS: do not touch the panes while CreateFieldsIfNeeded() is still adding
++    // them. Showing a pane can (when the device rotates) cause a resize that
++    // re-enters here; the half-added panes were then removed and addWidget()
++    // crashed.
++    if ( m_qtChangingPanes )
++    {
++        wxStatusBarBase::SetStatusWidths(number, widths);
++        return;
++    }
++
+     if ( !m_qtPanes.empty() )
+     {
++        // iOS: clear m_qtPanes first. Removing a pane can cause a resize event
++        // (via the layout); the wxEVT_SIZE handler then calls DoUpdateStatusText(),
++        // which would otherwise use a pane that was already removed.
++        std::vector<QWidget*> oldPanes;
++        oldPanes.swap(m_qtPanes);
++        m_qtChangingPanes = true;
++
+         int i = 0;
+-        for ( auto pane : m_qtPanes )
++        for ( auto pane : oldPanes )
+         {
+             GetQStatusBar()->removeWidget(pane);
+ 
+@@ -97,8 +119,7 @@ void wxStatusBar::SetStatusWidths(int number, const int widths[])
+                 delete pane;
+             }
+         }
+-
+-        m_qtPanes.clear();
++        m_qtChangingPanes = false;
+     }
+ 
+     wxStatusBarBase::SetStatusWidths(number, widths);
+@@ -132,8 +153,17 @@ int wxStatusBar::GetBorderY() const
+ 
+ void wxStatusBar::DoUpdateStatusText(int number)
+ {
++    if ( m_qtChangingPanes )
++        return;
++
+     CreateFieldsIfNeeded();
+ 
++    // iOS: CreateFieldsIfNeeded() adds panes one by one; each addWidget() can cause
++    // a resize event whose handler updates all fields here, including ones not yet
++    // created. Then number is out of range.
++    if ( number < 0 || static_cast<size_t>(number) >= m_qtPanes.size() )
++        return;
++
+     const auto pane = dynamic_cast<QLabel*>(m_qtPanes[number]);
+ 
+     if ( !pane )
+@@ -168,9 +198,11 @@ void wxStatusBar::DoUpdateStatusText(int number)
+ 
+ void wxStatusBar::CreateFieldsIfNeeded()
+ {
+-    if ( !m_qtPanes.empty() )
++    if ( !m_qtPanes.empty() || m_qtChangingPanes )
+         return;
+ 
++    m_qtChangingPanes = true;
++
+     for ( size_t i = 0; i < m_panes.GetCount(); ++i )
+     {
+         //Set sizes
+@@ -206,12 +238,16 @@ void wxStatusBar::CreateFieldsIfNeeded()
+             }
+ 
+             static_cast<QLabel*>(pane)->setFrameStyle(style);
++            // iOS: set the text directly; updates while the panes are being built are
++            // skipped (see m_qtChangingPanes).
++            static_cast<QLabel*>(pane)->setText(wxQtConvertString(m_panes[i].GetText()));
+         }
+ 
+         m_qtPanes.push_back(pane);
+ 
+         GetQStatusBar()->addWidget(pane, width < 0 ? -width : 0);
+     }
++    m_qtChangingPanes = false;
+ }
+ 
+ #endif
+diff --git a/src/qt/window.cpp b/src/qt/window.cpp
+index 29b7f83..b41e771 100644
+--- a/src/qt/window.cpp
++++ b/src/qt/window.cpp
+@@ -16,6 +16,7 @@
+ #include <QtWidgets/QGridLayout>
+ #include <QtWidgets/QApplication>
+ #include <QtWidgets/QWidget>
++#include <QtWidgets/QPushButton>
+ #include <QtWidgets/QScrollArea>
+ #include <QtWidgets/QMainWindow>
+ #include <QtWidgets/QMenu>
+@@ -1282,7 +1283,23 @@ bool wxWindowQt::DoPopupMenu(wxMenu *menu, int x, int y)
+         pt = GetHandle()->mapToGlobal(QPoint(x, y));
+     }
+ 
++#ifdef __WXDARWIN_IPHONE__
++    // iOS: run the handler only after the menu has closed (see menuitem.cpp). End the
++    // pending state first, so menus in a window opened by the handler work normally.
++    wxMenu* chosen = nullptr;
++    int chosenId = 0, chosenChecked = -1;
++    {
++        wxQtPopupMenuPending pending;
++        menu->GetHandle()->exec(pt);
++        chosen = pending.m_menu;
++        chosenId = pending.m_id;
++        chosenChecked = pending.m_checked;
++    }
++    if ( chosen )
++        chosen->SendEvent(chosenId, chosenChecked);
++#else
+     menu->GetHandle()->exec(pt);
++#endif
+ 
+     return true;
+ }
+@@ -1323,6 +1340,15 @@ void wxWindowQt::QtApplyFrameBorder()
+         {
+             qtFrame->setFrameStyle(QFrame::NoFrame);
+         }
++#ifdef Q_OS_IOS
++        // iOS: Qt draws Box|Plain and Panel in the text colour, i.e. as a hard black
++        // border (lists, Templates). On iOS use the light themed border.
++        else if ( HasFlag(wxBORDER_SIMPLE) || HasFlag(wxBORDER_RAISED) ||
++                  HasFlag(wxBORDER_SUNKEN) )
++        {
++            qtFrame->setFrameStyle(QFrame::StyledPanel | QFrame::Plain);
++        }
++#endif
+         else if ( HasFlag(wxBORDER_SIMPLE) )
+         {
+             qtFrame->setFrameStyle(QFrame::Box | QFrame::Plain);
+@@ -1425,6 +1451,23 @@ bool wxWindowQt::SetBackgroundColour(const wxColour& colour)
+     {
+         QWidget *widget = QtGetParentWidget();
+         wxQtChangeRoleColour(widget->backgroundRole(), widget, colour);
++#ifdef Q_OS_IOS
++        // iOS: the global button style (touch_ui.cpp) overrides the palette colour,
++        // so a button colour that indicates a mode was lost (Raymarine autopilot:
++        // Auto red, Standby green). Set it as the widget's own style sheet. Only for
++        // distinct colours (saturation): the greys OpenCPN sets on all buttons for
++        // the day/night schemes are left to the global style.
++        const QColor qc(colour.Red(), colour.Green(), colour.Blue());
++        if ( auto* pb = qobject_cast<QPushButton*>(GetHandle()) )
++        {
++            if ( qc.hsvSaturationF() > 0.25 )
++                pb->setStyleSheet(QString("QPushButton { background-color: %1; }")
++                                      .arg(qc.name()));
++            else if ( !pb->styleSheet().isEmpty() &&
++                      pb->styleSheet().startsWith("QPushButton { background-color:") )
++                pb->setStyleSheet(QString());
++        }
++#endif
+     }
+ 
+     return true;
+diff --git a/src/unix/utilsunx.cpp b/src/unix/utilsunx.cpp
+index efedca9..b691e8c 100644
+--- a/src/unix/utilsunx.cpp
++++ b/src/unix/utilsunx.cpp
+@@ -277,7 +277,7 @@ int wxKill(long pid, wxSignal sig, wxKillError *rc, int flags)
+ // Shutdown or reboot the PC
+ bool wxShutdown(int flags)
+ {
+-#if defined(__WXOSX__) && wxOSX_USE_IPHONE
++#if (defined(__WXOSX__) && wxOSX_USE_IPHONE) || defined(__WXDARWIN_IPHONE__)
+     wxUnusedVar(flags);
+     return false;
+ #else
