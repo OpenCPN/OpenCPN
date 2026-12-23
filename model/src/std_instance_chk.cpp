@@ -24,6 +24,8 @@
 #ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
+#elif defined(__OCPN__IOS__)  // iOS: no libproc
+#include <errno.h>
 #elif defined(__APPLE__)
 #include <errno.h>
 #include <libproc.h>
@@ -69,6 +71,9 @@ static bool DoesProcessExist(int pid) {
   DWORD ret = WaitForSingleObject(process, 0);
   CloseHandle(process);
   return ret == WAIT_TIMEOUT;
+#elif defined(__OCPN__IOS__)  // iOS: no libproc
+  int rv = kill(pid, 0);
+  return rv == 0 || errno != ESRCH;
 #elif defined(__APPLE__)
   char pathbuf[PROC_PIDPATHINFO_MAXSIZE];
   bool is_active;

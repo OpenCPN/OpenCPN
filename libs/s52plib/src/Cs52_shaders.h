@@ -31,7 +31,8 @@
 
 #include "s52plibGL.h"
 
-#ifdef __OCPN__ANDROID__
+// iOS: qDebug in the GLES2 path
+#if defined(__OCPN__ANDROID__) || defined(__OCPN__IOS__)
 #include "qdebug.h"
 #endif
 

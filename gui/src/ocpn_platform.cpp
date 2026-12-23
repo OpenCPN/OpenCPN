@@ -533,7 +533,7 @@ void OCPNPlatform::Initialize_3() {
 #endif
 
   bool bAndroid = false;
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__OCPN__IOS__)  // iOS: always GL
   bAndroid = true;
 #endif
 
@@ -556,6 +556,11 @@ void OCPNPlatform::Initialize_3() {
     g_GLOptions.m_bUseAcceleratedPanning = true;
     g_GLOptions.m_bTextureCompression = true;
     g_GLOptions.m_bTextureCompressionCaching = true;
+#ifdef __OCPN__IOS__
+    // iOS: S3TC/ETC1 texture compression under GLES2 is untested on iOS; off.
+    g_GLOptions.m_bTextureCompression = false;
+    g_GLOptions.m_bTextureCompressionCaching = false;
+#endif
 
     g_GLOptions.m_iTextureDimension = 512;
     g_GLOptions.m_iTextureMemorySize = 64;
@@ -834,7 +839,8 @@ bool OCPNPlatform::BuildGLCaps(void *pbuf) {
 bool OCPNPlatform::IsGLCapable() {
 #ifdef ocpnUSE_GL
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__OCPN__IOS__)
+  // iOS: no GL test helper program; OpenGL ES is always available.
   return true;
 #elif defined(CLI)
   return false;
@@ -913,6 +919,13 @@ void OCPNPlatform::SetLocaleSearchPrefixes() {
 
   wxString locale_location = GetSharedDataDir() + "locale";
   wxLocale::AddCatalogLookupPathPrefix(locale_location);
+
+#elif defined(__OCPN__IOS__)
+
+  // iOS: translations are in the app bundle, under SharedSupport/locale.
+  wxString locale_location = GetSharedDataDir() + "locale";
+  wxLocale::AddCatalogLookupPathPrefix(locale_location);
+  wxLogMessage("Adding catalog lookup path:  " + locale_location);
 
 #elif defined(__UNIX__) && !defined(__WINE__)
 
@@ -1172,6 +1185,10 @@ void OCPNPlatform::SetDefaultOptions() {
   g_n_ownship_min_mm = 8;
   g_bShowMuiZoomButtons = true;
   g_bresponsive = false;
+#ifdef __OCPN__IOS__
+  // iOS: scale toolbar and compass to the screen size, as on Android.
+  g_bresponsive = true;
+#endif
 
   // Initial S52/S57 options
   if (pConfig) {
@@ -1616,7 +1633,11 @@ MyConfig *OCPNPlatform::GetConfigObject() {
 //--------------------------------------------------------------------------
 
 bool OCPNPlatform::hasInternalGPS(wxString profile) {
-#ifdef __ANDROID__
+#ifdef __OCPN__IOS__
+  // iOS: Core Location is always present (iPad without cellular: Wi-Fi
+  // position).
+  return true;
+#elif defined(__ANDROID__)
   bool t = androidDeviceHasGPS();
   //    qDebug() << "androidDeviceHasGPS" << t;
   return t;
@@ -1652,7 +1673,8 @@ long OCPNPlatform::GetDefaultToolbarOrientation() {
 }
 
 int OCPNPlatform::GetStatusBarFieldCount() {
-#ifdef __ANDROID__
+  // iOS: as on Android, 1 or 2 fields on a narrow screen.
+#if defined(__ANDROID__) || defined(__OCPN__IOS__)
   int count = 1;
 
   //  Make a horizontal measurement...

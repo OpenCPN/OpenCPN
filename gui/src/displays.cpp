@@ -38,6 +38,9 @@
 #include <ShellScalingApi.h>
 #include <locale>
 #include <codecvt>
+#elif defined(__OCPN__IOS__)  // iOS: no CGDisplay
+#include <QGuiApplication>
+#include <QScreen>
 #elif __APPLE__
 #include <CoreGraphics/CoreGraphics.h>
 #endif
@@ -218,6 +221,24 @@ void EnumerateMonitors() {
             }
           }
         }
+      }
+    }
+  }
+#elif defined(__OCPN__IOS__)
+  // iOS: screen size from Qt. Without it the "Dummy monitor" fallback below
+  // makes text and symbols too small.
+  if (QGuiApplication::instance()) {
+    if (QScreen* scr = QGuiApplication::primaryScreen()) {
+      const QSizeF mm = scr->physicalSize();
+      const QSize pt = scr->size();
+      const double dpr = scr->devicePixelRatio();
+      if (mm.width() > 0 && pt.width() > 0) {
+        g_monitor_info.push_back(
+            {"iOS", static_cast<size_t>(mm.width() + 0.5),
+             static_cast<size_t>(mm.height() + 0.5),
+             static_cast<size_t>(pt.width()), static_cast<size_t>(pt.height()),
+             static_cast<size_t>(pt.width() * dpr + 0.5),
+             static_cast<size_t>(pt.height() * dpr + 0.5), 100});
       }
     }
   }

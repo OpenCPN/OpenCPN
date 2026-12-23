@@ -642,6 +642,10 @@ ChartCanvas::ChartCanvas(wxFrame *frame, int canvasIndex, wxWindow *nmea_log)
 #if defined(__WXOSX__) || defined(__WXGTK3__)
   // Support scaled HDPI displays.
   m_displayScale = GetContentScaleFactor();
+#elif defined(__OCPN__IOS__)
+  // iOS: HDPI scaling in the GL path only, the same as glChartCanvas. The
+  // raster path draws into wx bitmaps in logical units.
+  if (g_bopengl) m_displayScale = GetContentScaleFactor();
 #endif
   VPoint.SetPixelScale(m_displayScale);
 
