@@ -321,12 +321,12 @@ void CommDriverSignalKNet::HandleSkSentence(const InputEvt& event) {
 
   // Decode just enough of string to extract some identifiers
   // such as the sK version, "self" context, and target context
-  if (root.HasMember("version")) {
+  if (root.HasMember("version") && root["version"].IsString()) {
     wxString vers = "Connected to Signal K server version: ";
     vers << (root["version"].GetString());
     wxLogMessage(vers);
   }
-  if (root.HasMember("self")) {
+  if (root.HasMember("self") && root["self"].IsString()) {
     if (strncmp(root["self"].GetString(), "vessels.", 8) == 0)
       m_self = (root["self"].GetString());  // for java server, and OpenPlotter
                                             // node.js server 1.20
