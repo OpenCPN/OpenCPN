@@ -147,6 +147,23 @@ WX_DECLARE_OBJARRAY(wxBitmap, ArrayOfBitmaps);
  * provide a combobox with custom-drawn items, specifically for selecting
  * waypoint icons.
  */
+#ifdef __OCPN__IOS__
+// iOS: wxOwnerDrawnComboBox does not work under wxQt on iOS. Use a wxChoice
+// (QComboBox) with an icon per item instead. The members are implemented in
+// the iOS app layer.
+class OCPNIconCombo : public wxChoice {
+public:
+  OCPNIconCombo(wxWindow* parent, wxWindowID id, const wxString& value = "",
+                const wxPoint& pos = wxDefaultPosition,
+                const wxSize& size = wxDefaultSize, int n = 0,
+                const wxString choices[] = NULL, long style = 0,
+                const wxValidator& validator = wxDefaultValidator,
+                const wxString& name = "OCPNIconCombo");
+  int Append(const wxString& item, wxBitmap bmp);
+  void Clear(void);
+  void SetPopupMaxHeight(int) {}
+};
+#else
 class OCPNIconCombo : public wxOwnerDrawnComboBox {
 public:
   OCPNIconCombo(wxWindow* parent, wxWindowID id, const wxString& value = "",
@@ -169,6 +186,7 @@ private:
   int itemHeight;
   ArrayOfBitmaps bmpArray;
 };
+#endif  // __OCPN__IOS__
 
 //    LatLonTextCtrl Specification
 //    We need a derived wxText control for lat/lon input in the MarkProp dialog

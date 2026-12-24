@@ -76,6 +76,7 @@ WX_DEFINE_OBJARRAY(ArrayOfBitmaps);
 
 MarkInfoDlg* g_pMarkInfoDialog;
 
+#ifndef __OCPN__IOS__  // iOS: in the iOS app layer
 OCPNIconCombo::OCPNIconCombo(wxWindow* parent, wxWindowID id,
                              const wxString& value, const wxPoint& pos,
                              const wxSize& size, int n,
@@ -138,6 +139,7 @@ void OCPNIconCombo::Clear() {
   wxOwnerDrawnComboBox::Clear();
   bmpArray.Clear();
 }
+#endif  // __OCPN__IOS__
 
 //-------------------------------------------------------------------------------
 //
@@ -340,7 +342,9 @@ void MarkInfoDlg::Create() {
   m_bcomboBoxIcon->SetMinSize(wxSize(-1, icon_size));
 
   wxStaticText* icon_label = new wxStaticText(props_panel, wxID_ANY, _("Icon"));
+#ifndef __OCPN__IOS__  // iOS: no fixed label width
   icon_label->SetMinSize(wxSize(label_size, -1));
+#endif
   props_sizer->Add(icon_label, 0, wxALIGN_CENTER_VERTICAL);
   props_sizer->Add(m_bcomboBoxIcon, 0, wxEXPAND);
 
@@ -814,6 +818,10 @@ void MarkInfoDlg::RecalculateSize() {
 
   m_defaultClientSize = GetClientSize();
   Center();
+#elif defined(__OCPN__IOS__)
+  // iOS: full screen; the iOS app layer keeps it below the status bar.
+  Layout();
+  SetSize(GetParent()->GetClientSize());
 #else
   wxSize dsize = GetParent()->GetClientSize();
   SetSize(-1, wxMax(GetSize().y, dsize.y / 1.5));
