@@ -5311,6 +5311,10 @@ void AndroidRemoveSystemFile(wxString file) {
 }
 
 void DoCloseAndroid() {
+  // Called from gFrame::OnCloseWindow()
+  // This is an infrequently encountered lifecycle shutdown path
+
+  g_pOptions == NULL;  // Avoid options access, could be gone.
   doAndroidPersistShutdownState();
   exit(0);
 }
