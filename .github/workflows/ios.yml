@@ -1,0 +1,54 @@
+---
+name: iOS
+
+'on':
+  push:
+    branches:
+      - feature-ios-port
+  pull_request:
+    branches:
+      - feature-ios-port
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    name: iOS simulator arm64
+    timeout-minutes: 90
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Qt for iOS, wxWidgets (wxQt), OpenSSL and libcurl. Saved right after
+      # they are built, so a failing OpenCPN build keeps them.
+      - name: Restore dependencies
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: cache/ios
+          key: ${{ runner.os }}-${{ runner.arch }}-ios-deps-${{ hashFiles('ci/ios-deps.sh', 'buildios/*.patch') }}
+
+      - name: Dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ci/ios-deps.sh cache/ios
+
+      - name: Save dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: cache/ios
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Configure and build
+        run: ci/github-build-ios.sh

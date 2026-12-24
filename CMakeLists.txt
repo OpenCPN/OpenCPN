@@ -304,6 +304,11 @@ macro (USE_BUNDLED_LIB _result library)
   endif ()
 endmacro ()
 
+if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  include(buildios/ios.cmake)
+  return()
+endif ()
+
 #
 # Language, compiler and static checkers setup
 #
