@@ -32,6 +32,11 @@
 #include "gui_lib.h"
 #include "std_filesystem.h"
 
+#ifdef __OCPN__IOS__
+#include "manual/manual.h"
+#include "ocpn_plugin.h"
+#endif
+
 #ifdef __WXMSW__
 #define EXTEND_WIDTH 70
 #define EXTEND_HEIGHT 70
@@ -98,10 +103,18 @@ AboutFrameImpl::AboutFrameImpl(wxWindow* parent, wxWindowID id,
                EXTEND_HEIGHT;
 
   SetMinSize(wxSize(width, height));
+#ifdef __OCPN__IOS__
+  IosLayout();
+#endif
   RecalculateSize();
 }
 
 void AboutFrameImpl::OnLinkHelp(wxHyperlinkEvent& event) {
+#ifdef __OCPN__IOS__
+  // The local help page only links to opencpn.org: open the online manual.
+  Manual(this, GetPluginDataDir("manual_pi").ToStdString()).Launch("Toc");
+  return;
+#endif
 #ifdef __WXGTK__
   wxString testFile = wxString::Format(
       "/%s/doc/help_web.html", g_BasePlatform->GetSharedDataDir().c_str());

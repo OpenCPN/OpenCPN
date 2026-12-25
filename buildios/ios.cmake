@@ -229,6 +229,7 @@ list(FILTER GUI_SRC EXCLUDE REGEX
 # gui/ios_gui_hooks.h.
 set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/a11y_workaround.cpp
+    ${CMAKE_SOURCE_DIR}/ios/about_dialog.cpp
     ${CMAKE_SOURCE_DIR}/ios/app_active.cpp
     ${CMAKE_SOURCE_DIR}/ios/aui_panes.cpp
     ${CMAKE_SOURCE_DIR}/ios/icon_combo.cpp
