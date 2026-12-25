@@ -184,7 +184,11 @@ bool GribPi::DeInit() {
   SendTimelineMessage(wxInvalidDateTime);
 
   if (m_pGribCtrlBar) {
+    // Close runs OnGribCtrlBarClose synchronously. Leave destruction to
+    // DeInit so wxPendingDelete cannot outlive the plugin library.
+    m_deinitializing = true;
     m_pGribCtrlBar->Close();
+    m_deinitializing = false;
     delete m_pGribCtrlBar;
     m_pGribCtrlBar = nullptr;
   }
@@ -551,7 +555,7 @@ void GribPi::OnGribCtrlBarClose() {
   m_DialogStyleChanged = true;  //  Force a delete of the control bar dialog
 #endif
 
-  if (m_DialogStyleChanged) {
+  if (m_DialogStyleChanged && !m_deinitializing) {
     m_pGribCtrlBar->Destroy();
     m_pGribCtrlBar = nullptr;
     m_DialogStyleChanged = false;
