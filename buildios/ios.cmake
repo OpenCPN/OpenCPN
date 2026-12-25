@@ -231,6 +231,7 @@ set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/a11y_workaround.cpp
     ${CMAKE_SOURCE_DIR}/ios/app_active.cpp
     ${CMAKE_SOURCE_DIR}/ios/aui_panes.cpp
+    ${CMAKE_SOURCE_DIR}/ios/file_picker.mm
     ${CMAKE_SOURCE_DIR}/ios/icon_combo.cpp
     ${CMAKE_SOURCE_DIR}/ios/internal_gps.mm
     ${CMAKE_SOURCE_DIR}/ios/ios_sound.mm
@@ -282,19 +283,6 @@ target_link_libraries(
           bz2
           iconv
 )
-# buildios/wxWidgets-3.3.4-ios.patch declares two optional document picker
-# functions of the app as weak symbols:
-#   bool ocpnios_pick_open_file(const QString&, const QString&, QString*)
-#   bool ocpnios_pick_folder(const QString&, const QString&, QString*)
-# The app does not provide them, so wxFileDialog and wxDirDialog use the Qt
-# dialogs. The linker needs to be told that these (mangled) names may stay
-# undefined; keep them in step with the declarations in the patch.
-target_link_options(
-  opencpn PRIVATE
-  "LINKER:-U,__Z22ocpnios_pick_open_fileRK7QStringS1_PS_"
-  "LINKER:-U,__Z19ocpnios_pick_folderRK7QStringS1_PS_"
-)
-
 set(OCPN_IOS_BUNDLE_ID
     "org.opencpn.opencpn"
     CACHE STRING "iOS bundle identifier"
