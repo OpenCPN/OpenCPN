@@ -935,7 +935,8 @@ void ChartCanvas::OnKillFocus(wxFocusEvent &WXUNUSED(event)) {
 
   // On Android, we get a KillFocus on just about every keystroke.
   //  Why?
-#ifdef __ANDROID__
+  // On iOS the focus moves when a menu closes; a route is not finished.
+#if defined(__ANDROID__) || defined(__OCPN__IOS__)
   return;
 #endif
 
