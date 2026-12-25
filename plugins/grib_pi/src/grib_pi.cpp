@@ -336,6 +336,8 @@ void GribPi::UpdatePrefs(GribPreferencesDialog *Pref) {
       case 0:
         break;
       case 3:
+        // No valid file: there is nothing to rebuild.
+        if (!m_pGribCtrlBar->m_bGRIBActiveFile) break;
         // rebuild current activefile with new parameters and rebuil data list
         // with current index
         m_pGribCtrlBar->CreateActiveFileFromNames(
