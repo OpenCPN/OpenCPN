@@ -1,19 +1,42 @@
-# Chart-aware routing support for xWeatherRouting 1.41.0
+# OpenCPN Chart Safety API 1.23
 
-## Scope of the combined proposal
+## Scope
 
-This branch implements the shared chart-checking foundation discussed in
-[issue #5401](https://github.com/OpenCPN/OpenCPN/issues/5401) and overlaps the
-profile/segment/route-validation part of
-[PR #4464](https://github.com/OpenCPN/OpenCPN/pull/4464).
+OpenCPN provides shared chart checks for routing plugins. The work covers
+profiles, segment checks and route validation discussed in issue #5401 and
+PR #4464.
 
-The earlier proposal is a design reference. Its distance queries, route checker
+https://github.com/OpenCPN/OpenCPN/issues/5401
+
+https://github.com/OpenCPN/OpenCPN/pull/4464
+
+https://github.com/OpenCPN/OpenCPN/discussions/5619
+
+PR #4464 is a design reference. Its distance queries, route checker
 and route planner are declarations, not implementations ready to reuse. This
 branch uses the existing, separately tested chart service and adds its own
 profile-to-query conversion and whole-route validation. No code from the
 navigation_apis proposal is imported.
 
-Implemented:
+## Who does the work?
+
+Weather Routing chooses the legs to try using the boat, wind, currents and
+departure time. It supplies the required depth and margin. OpenCPN checks each
+leg against the available charts. The routing plugin then decides whether to
+try a different leg, wait for data or report that the route is incomplete.
+
+Core reads native charts. For a participating vector chart plugin, core asks
+the provider which features intersect a grid of positions. The provider
+interprets its own chart data. Core combines that evidence, applies the
+requested limits and makes the result available to callers. A chart can be
+displayed without supporting this provider interface.
+
+For example, a worker checking a new leg may find that one of the required
+charts is still loading. It can return control to the application while the
+GUI thread prepares the missing data. The caller retries the same leg when
+the data are ready. The final route check visits every leg with fine checks.
+
+## Implemented checks
 
 - Chart-backed segment checks for land, drying areas, charted hazards and depth.
 - Native S-57 and CM93 semantic extraction and an explicit chart-plugin provider
@@ -30,9 +53,9 @@ Implemented:
   the chart database is rebuilding return NoData without storing false coverage
   results in the tile cache.
 
-The chart-safety support includes adaptive aligned fine-tile lookahead, reuse of decoded
-CM93 rules while the loaded cell is unchanged, and mixed provider/CM93 boundary
-recovery. Only complete fine coverage can promote a coarse search certificate;
+Untimed service supports aligned fine-tile lookahead. Core can reuse decoded
+CM93 rules while the loaded cell is unchanged and handles mixed provider/CM93
+boundaries. Only complete fine coverage can promote a coarse search certificate;
 depth and final validation retain fine checks.
 
 Native S-57/CM93 extraction is independent of chart display styles. Prepared
@@ -128,11 +151,29 @@ if (!safety->CheckNavigationRoute(profile, points, &result) ||
 }
 ```
 
-Pending worker checks require bounded GUI-thread service followed by a retry.
-Do not run a long synchronous route validation on the GUI thread. Prepare a
-corridor, service deferred tiles, validate on a worker, then present the result.
-The final validation requests the fine chart service rather than accepting a
-coarse search certificate.
+## Interpreting a result
+
+- In the default fine grid, a leg can report the first blocking sample along
+  the direction of travel. A shallow band before an island can produce
+  TooShallow even when the leg also crosses land.
+- Grid nodes are 0.00125 degrees apart. Native sampling considers features
+  within 0.75 grid intervals on each side of a node. For a positive margin,
+  the grid rounds up to whole cells using the smaller local cell dimension
+  and checks a square neighbourhood. A nearby hazard can therefore block a
+  leg beyond the nominal margin. The status is not a distance measurement.
+- A pending native ENC conversion returns PendingData. Service pending worker
+  requests on the GUI thread and retry the original query. An unavailable
+  chart can return NoData. Neither result establishes safe passage.
+- A positive service time budget is a target. Core skips speculative neighbour
+  masks and can yield between cold grids and native rows. A synchronous chart
+  open or provider callback can exceed the target. A turn can make progress
+  with zero requests completed. Check pending work before stopping service.
+- If GSHHS fallback is explicitly permitted and used, a shoreline hit remains
+  blocking. A clear shoreline with depth required returns UnknownDepth and
+  leaves the route incomplete. Inspect the per-leg source and used_fallback.
+
+Prepare a corridor, service deferred tiles, validate on a worker and present
+the result. Long direct GUI queries run outside the pending-work budget.
 
 Depth values refer to chart datum. Tide, squat, waves and other allowances are
 not inferred. Unknown or absent depths remain unknown. Permitting GSHHS is an
