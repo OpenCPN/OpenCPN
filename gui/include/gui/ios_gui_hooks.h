@@ -28,8 +28,15 @@
 #ifdef __OCPN__IOS__
 
 class wxAuiManager;
+class wxString;
 
 void ocpnios_FloatPluginPanes(wxAuiManager* mgr);
+
+/**
+ * Shows the welcome message as an iOS alert with Agree and Cancel.
+ * @return true when the user agrees.
+ */
+bool ocpnios_ShowNavWarning(const wxString& title, const wxString& message);
 
 #endif  // __OCPN__IOS__
 

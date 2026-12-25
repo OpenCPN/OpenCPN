@@ -34,6 +34,10 @@
 #include "androidUTIL.h"
 #endif
 
+#ifdef __OCPN__IOS__
+#include "ios_gui_hooks.h"
+#endif
+
 static const char *const kMessage = _(R"(
 OpenCPN is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied
@@ -63,6 +67,12 @@ bool ShowNavWarning(wxWindow *parent) {
   wxString vs = wxString::Format(" .. Version %s", VERSION_FULL);
   androidShowDisclaimer(_("OpenCPN for Android") + vs, kMessage);
   return true;
+}
+#elif defined(__OCPN__IOS__)
+// The desktop message box does not fit a phone screen.
+bool ShowNavWarning(wxWindow *parent) {
+  return ocpnios_ShowNavWarning(_("Welcome to OpenCPN"),
+                                wxGetTranslation(kMessage));
 }
 #else
 bool ShowNavWarning(wxWindow *parent) {
