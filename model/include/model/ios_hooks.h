@@ -18,8 +18,8 @@
 /**
  * \file
  *
- * Functions of the iOS app layer that the core calls. They are implemented
- * in the iOS app layer, which is not in this repository.
+ * Functions of the iOS app layer that the core calls. The iOS app layer is
+ * in ios/.
  */
 
 #ifndef IOS_HOOKS_H_

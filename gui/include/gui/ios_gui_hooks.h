@@ -18,8 +18,8 @@
 /**
  * \file
  *
- * Functions of the iOS app layer that the GUI calls with GUI types. See
- * model/ios_hooks.h for the others.
+ * Functions of the iOS app layer (ios/) that the GUI calls with GUI types.
+ * See model/ios_hooks.h for the others.
  */
 
 #ifndef IOS_GUI_HOOKS_H_
