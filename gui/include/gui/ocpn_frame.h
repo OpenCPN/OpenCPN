@@ -523,6 +523,19 @@ private:
   void CalculateCOGAverage();
 
   void ODoSetSize(void);
+#ifdef __OCPN__IOS__
+  /**
+   * True while ODoSetSize() runs: a nested call returns at once, and
+   * IosOnSize() ignores the size events it causes.
+   */
+  bool m_ios_in_set_size = false;
+  /**
+   * iOS size handler, called by OnSize() instead of ODoSetSize(). Implemented
+   * in the iOS app layer: it resizes the canvases at once and runs
+   * ODoSetSize() once afterwards for the new size.
+   */
+  void IosOnSize();
+#endif
   void DoCOGSet(void);
 
   void UpdateAllToolbars(ColorScheme cs);

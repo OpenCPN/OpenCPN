@@ -19,7 +19,7 @@
  * \file
  *
  * iOS parts of the main frame: colours of the interface around the chart,
- * and the end of the startup sequence.
+ * the end of the startup sequence and resizing.
  */
 
 #include "gl_headers.h"  // Must come before anything using GL stuff
@@ -107,4 +107,30 @@ void IosOnStartupDone() {
                      wxLogMessage("iOS: settings saved (background)");
                      wxLog::FlushActive();
                    });
+}
+
+// Called by MyFrame::OnSize() instead of ODoSetSize().
+void MyFrame::IosOnSize() {
+  // After a rotation several size events arrive, and each full layout takes a
+  // while: the charts are resized once per new size, the rest once at the end.
+  static wxSize s_last(-1, -1);
+  // ODoSetSize() resizes the frame itself while it builds the status bar.
+  if (m_ios_in_set_size) return;
+  // First resize only the charts, which is fast, then lay out the status bar,
+  // toolbar and panes once. OpenCPN also sends a size event with the same size
+  // to ask for a new layout (SendSizeEvent()).
+  const wxSize now = GetClientSize();
+  if (now != s_last) {
+    s_last = now;
+    SetCanvasSizes(now);
+    for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++)
+      if (g_canvasArray.Item(i)) g_canvasArray.Item(i)->Refresh(false);
+  }
+  static bool s_pending = false;
+  if (s_pending) return;
+  s_pending = true;
+  CallAfter([this]() {
+    s_pending = false;
+    ODoSetSize();
+  });
 }

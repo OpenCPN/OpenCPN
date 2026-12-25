@@ -37,6 +37,7 @@ class wxGrid;
 class wxGridCellRenderer;
 class wxString;
 class wxWindow;
+class wxFrame;
 enum class ConnState;
 
 void ocpnios_FloatPluginPanes(wxAuiManager* mgr);
@@ -64,6 +65,12 @@ bool ocpnios_MapContainerChartDir(wxConfigBase& config, const ArrayOfCDI& dirs,
  * @return true when the user agrees.
  */
 bool ocpnios_ShowNavWarning(const wxString& title, const wxString& message);
+
+/** Applies the colours of the current scheme to the frame and its children. */
+void IosApplySchemeColors(wxFrame* frame);
+
+/** Called once at the end of the startup sequence (OnInitTimer, last step). */
+void IosOnStartupDone();
 
 /**
  * Call on_tap(row, col) for a tap on a cell of the grid: finger down and up
