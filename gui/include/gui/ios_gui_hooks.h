@@ -33,6 +33,7 @@ class ArrayOfCDI;
 class wxAuiManager;
 class wxButton;
 class wxConfigBase;
+class wxDC;
 class wxGrid;
 class wxGridCellRenderer;
 class wxString;
@@ -113,6 +114,14 @@ void ocpnios_CardLook(wxWindow* list, wxWindow* last_row);
 
 /** The state of a connection as a short word, empty when there is none. */
 wxString ocpnios_ConnStateWord(ConnState state);
+
+/**
+ * Draws the message ws of a data monitor entry on the two text lines below
+ * its source line at y, shortened to the width of win. line_height is the
+ * height of one entry: three text lines.
+ */
+void IosDrawTtyMessage(wxWindow* win, wxDC& dc, const wxString& ws, int y,
+                       int line_height);
 
 #endif  // __OCPN__IOS__
 
