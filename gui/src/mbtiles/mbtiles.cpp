@@ -540,10 +540,15 @@ bool ChartMbTiles::GetTileBasicProps(const wxString& name) {
 
   // Loop to execute the query step by step, to get rows of result
   while (sqlite3_step(stmt) == SQLITE_ROW) {
-    std::string col_name =
+    // sqlite3_column_text() returns nullptr for a NULL column; skip such
+    // rows, so the defaults stay.
+    const char* key_text =
         reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-    std::string col_value =
+    const char* value_text =
         reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
+    if (!key_text || !value_text) continue;
+    std::string col_name = key_text;
+    std::string col_value = value_text;
 
     // Get the geometric extent of the data
     if (!strncmp(col_name.c_str(), "bounds", 6)) {
