@@ -494,6 +494,12 @@ void WayPointmanGui::ReloadAllIcons(double displayDPmm) {
       dim_image = m_waypoint_man.CreateDimImage(pmi->iconImage, .20);
       pmi->iconImage = dim_image;
     }
+    // Extended icons already have a bitmap made from the undimmed image;
+    // replace it.
+    if (dim_image.IsOk() && pmi->piconBitmap) {
+      delete pmi->piconBitmap;
+      pmi->piconBitmap = new wxBitmap(dim_image);
+    }
   }
   ReloadRoutepointIcons();
 }
