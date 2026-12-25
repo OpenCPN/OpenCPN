@@ -849,8 +849,8 @@ index 43af336..b44c2a6 100644
 +    // straight to Documents, visible in the Files app (UIFileSharingEnabled).
 +    prompt = false;
 +    {
-+        // In the "Afdrukken" (Print) subfolder, not loose in the top-level folder.
-+        const wxString dir = wxStandardPaths::Get().GetDocumentsDir() + "/Afdrukken";
++        // In the "Printouts" subfolder, not loose in the top-level folder.
++        const wxString dir = wxStandardPaths::Get().GetDocumentsDir() + "/Printouts";
 +        if ( !wxDirExists(dir) ) wxMkdir(dir);
 +        const wxString name = wxDateTime::Now().Format("OpenCPN-%Y%m%d-%H%M%S.pdf");
 +        wxPrintData& pd = m_printDialogData.GetPrintData();

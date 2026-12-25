@@ -80,6 +80,10 @@ set(HAVE_DIRENT_H ON)
 set(HAVE_LIBGEN_H ON)
 set(HAVE_READLINK ON)
 set(PKG_TARGET "ios")
+# The app's Info.plist and the asset and storyboard compilers need it.
+if (NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  message(FATAL_ERROR "Set CMAKE_OSX_DEPLOYMENT_TARGET, for example 18.0")
+endif ()
 set(PKG_TARGET_VERSION "${CMAKE_OSX_DEPLOYMENT_TARGET}")
 
 # The top level CMakeLists.txt adds this before it includes this file; there
@@ -111,7 +115,18 @@ include_directories(BEFORE ${CMAKE_BINARY_DIR}/include)
 #
 set(CURL_INCLUDE_DIR ${OCPN_IOS_DEPS}/include)
 set(CURL_LIBRARY ${OCPN_IOS_DEPS}/lib/libcurl.a)
+# CMake's own find module, so that the two variables above decide.
+set(CURL_NO_CURL_CMAKE ON)
 find_package(CURL REQUIRED)
+# Drop what pkg-config adds: a libcurl.pc of the host (macOS) adds a plain
+# "curl", a library that does not exist for iOS. The libraries that
+# libcurl.a needs are linked below.
+set_target_properties(
+  CURL::libcurl
+  PROPERTIES INTERFACE_LINK_LIBRARIES ""
+             INTERFACE_LINK_OPTIONS ""
+             INTERFACE_COMPILE_OPTIONS ""
+)
 set(OPENSSL_INCLUDE_DIR ${OCPN_IOS_DEPS}/include)
 set(OPENSSL_SSL_LIBRARY ${OCPN_IOS_DEPS}/lib/libssl.a)
 set(OPENSSL_CRYPTO_LIBRARY ${OCPN_IOS_DEPS}/lib/libcrypto.a)
@@ -195,7 +210,7 @@ target_sources(
 )
 
 #
-# GUI, as a static library until the application is added
+# The application
 #
 file(GLOB GUI_SRC CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/gui/src/*.cpp)
 list(
@@ -209,20 +224,32 @@ list(
 list(FILTER GUI_SRC EXCLUDE REGEX
      "/(adapter_info|crashprint|ocpn_fontdlg|s57_ocpn_utils)\\.cpp$"
 )
-# Writes std::string to std::wostringstream, which does not compile with
-# wxWidgets 3.3.
-list(REMOVE_ITEM GUI_SRC ${CMAKE_SOURCE_DIR}/gui/src/route_printout.cpp)
-add_library(_ios_gui STATIC ${GUI_SRC})
+
+# The iOS platform code: the functions declared in model/ios_hooks.h and
+# gui/ios_gui_hooks.h.
+set(IOS_SRC
+    ${CMAKE_SOURCE_DIR}/ios/a11y_workaround.cpp
+    ${CMAKE_SOURCE_DIR}/ios/app_active.cpp
+    ${CMAKE_SOURCE_DIR}/ios/aui_panes.cpp
+    ${CMAKE_SOURCE_DIR}/ios/icon_combo.cpp
+    ${CMAKE_SOURCE_DIR}/ios/internal_gps.mm
+    ${CMAKE_SOURCE_DIR}/ios/ios_sound.mm
+    ${CMAKE_SOURCE_DIR}/ios/startup_busy.mm
+    ${CMAKE_SOURCE_DIR}/ios/welcome.mm
+)
+
+qt_add_executable(opencpn MACOSX_BUNDLE ${GUI_SRC} ${IOS_SRC})
 target_include_directories(
-  _ios_gui
+  opencpn
   PRIVATE ${CMAKE_SOURCE_DIR}/gui/include/gui
           ${CMAKE_SOURCE_DIR}/gui/include
           ${CMAKE_SOURCE_DIR}/include
           ${CMAKE_SOURCE_DIR}/resources
           ${CMAKE_SOURCE_DIR}/gui/src/mbtiles
+          ${CMAKE_SOURCE_DIR}/ios
 )
 target_link_libraries(
-  _ios_gui
+  opencpn
   PRIVATE ocpn::model-src
           ocpn::model
           ocpn::s57-charts
@@ -239,4 +266,63 @@ target_link_libraries(
           ssl::sha1
           GLU_static
           CURL::libcurl
+          OpenSSL::SSL
+          OpenSSL::Crypto
+          Qt6::Widgets
+          Qt6::OpenGLWidgets
+          Qt6::PrintSupport
+          "-framework AVFoundation"
+          "-framework CoreFoundation"
+          "-framework CoreLocation"
+          "-framework OpenGLES"
+          "-framework QuartzCore"
+          "-framework Security"
+          "-framework UIKit"
+          z
+          bz2
+          iconv
+)
+# buildios/wxWidgets-3.3.4-ios.patch declares two optional document picker
+# functions of the app as weak symbols:
+#   bool ocpnios_pick_open_file(const QString&, const QString&, QString*)
+#   bool ocpnios_pick_folder(const QString&, const QString&, QString*)
+# The app does not provide them, so wxFileDialog and wxDirDialog use the Qt
+# dialogs. The linker needs to be told that these (mangled) names may stay
+# undefined; keep them in step with the declarations in the patch.
+target_link_options(
+  opencpn PRIVATE
+  "LINKER:-U,__Z22ocpnios_pick_open_fileRK7QStringS1_PS_"
+  "LINKER:-U,__Z19ocpnios_pick_folderRK7QStringS1_PS_"
+)
+
+set(OCPN_IOS_BUNDLE_ID
+    "org.opencpn.opencpn"
+    CACHE STRING "iOS bundle identifier"
+)
+set_target_properties(
+  opencpn
+  PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_LIST_DIR}/Info.plist.in
+             MACOSX_BUNDLE_GUI_IDENTIFIER "${OCPN_IOS_BUNDLE_ID}"
+             MACOSX_BUNDLE_BUNDLE_VERSION "${PACKAGE_VERSION}"
+             MACOSX_BUNDLE_SHORT_VERSION_STRING "${PACKAGE_VERSION}"
+)
+
+include(${CMAKE_CURRENT_LIST_DIR}/ios-bundle.cmake)
+ios_bundle_data(opencpn)
+ios_bundle_translations(opencpn)
+
+if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+  set(_ios_platform iphonesimulator)
+else ()
+  set(_ios_platform iphoneos)
+endif ()
+add_custom_command(
+  TARGET opencpn
+  POST_BUILD
+  COMMAND
+    ${CMAKE_CURRENT_LIST_DIR}/finish-bundle.sh
+    ${CMAKE_SOURCE_DIR}/buildosx/opencpn.icns
+    ${Qt6_DIR}/ios/LaunchScreen.storyboard ${CMAKE_BINARY_DIR}/ios-icon
+    $<TARGET_BUNDLE_DIR:opencpn> ${_ios_platform} ${CMAKE_OSX_DEPLOYMENT_TARGET}
+  VERBATIM
 )
