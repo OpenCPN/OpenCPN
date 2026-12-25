@@ -104,7 +104,7 @@ struct RestIoEvtData {
   static RestIoEvtData CreateChkWriteData(const std::string& key,
                                           const std::string& src,
                                           const std::string& guid) {
-    return {Cmd::CheckWrite, key, src, "", guid};
+    return {Cmd::CheckWrite, key, src, guid, ""};
   }
 
   /** Create a Cmd::ListRoutes instance. */
