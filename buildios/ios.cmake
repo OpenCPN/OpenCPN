@@ -115,7 +115,18 @@ include_directories(BEFORE ${CMAKE_BINARY_DIR}/include)
 #
 set(CURL_INCLUDE_DIR ${OCPN_IOS_DEPS}/include)
 set(CURL_LIBRARY ${OCPN_IOS_DEPS}/lib/libcurl.a)
+# CMake's own find module, so that the two variables above decide.
+set(CURL_NO_CURL_CMAKE ON)
 find_package(CURL REQUIRED)
+# Drop what pkg-config adds: a libcurl.pc of the host (macOS) adds a plain
+# "curl", a library that does not exist for iOS. The libraries that
+# libcurl.a needs are linked below.
+set_target_properties(
+  CURL::libcurl
+  PROPERTIES INTERFACE_LINK_LIBRARIES ""
+             INTERFACE_LINK_OPTIONS ""
+             INTERFACE_COMPILE_OPTIONS ""
+)
 set(OPENSSL_INCLUDE_DIR ${OCPN_IOS_DEPS}/include)
 set(OPENSSL_SSL_LIBRARY ${OCPN_IOS_DEPS}/lib/libssl.a)
 set(OPENSSL_CRYPTO_LIBRARY ${OCPN_IOS_DEPS}/lib/libcrypto.a)
