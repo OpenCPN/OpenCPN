@@ -218,13 +218,85 @@ ostream& operator<<(ostream& out, Table& table) {
 
 PrintTable::PrintTable() : Table() { rows_heights.clear(); }
 
+std::vector<int> PrintTable::GetColumnWidths(wxDC* dc, int width) {
+  double sum = 0;
+  for (size_t j = 0; j < widths.size(); j++) sum += widths[j];
+
+  // Smallest width of each column. The header needs its longest word in the
+  // bold header font, plus the 2 pixels the track printout draws the header
+  // text from the left edge of the cell. The data needs its widest value on
+  // one line, as PrintCell::Adjust() wraps it, but never more than the share
+  // by relative width, so a column does not get narrower than that share
+  // when its values fit in it.
+  wxFont orig_font = dc->GetFont();
+  wxFont bold_font = orig_font;
+  bold_font.SetWeight(wxFONTWEIGHT_BOLD);
+  std::vector<int> min_widths(widths.size(), 0);
+  int min_sum = 0;
+  for (size_t j = 0; j < widths.size(); j++) {
+    int share = sum > 0 ? (int)((double)width * widths[j] / sum) : 0;
+    int data_width = 0;
+    for (size_t i = 0; i < data.size(); i++) {
+      if (j >= data[i].size()) continue;
+      wxCoord w = 0;
+      wxCoord h = 0;
+      dc->GetMultiLineTextExtent(data[i][j], &w, &h);
+      // AdjustCells() gives each cell a padding of 10.
+      data_width = std::max(data_width, w + 2 * 10 + 1);
+    }
+    min_widths[j] = std::min(share, data_width);
+    if (j < header.size()) {
+      dc->SetFont(bold_font);
+      wxStringTokenizer tokenizer(header[j], " ");
+      while (tokenizer.HasMoreTokens()) {
+        wxCoord w = 0;
+        wxCoord h = 0;
+        dc->GetMultiLineTextExtent(tokenizer.GetNextToken(), &w, &h);
+        min_widths[j] = std::max(min_widths[j], w + 2);
+      }
+      dc->SetFont(orig_font);
+    }
+    min_sum += min_widths[j];
+  }
+  // If these widths do not fit side by side, keep the shares by relative
+  // width only.
+  if (min_sum > width) min_widths.assign(widths.size(), 0);
+
+  // Share the width out by the relative widths. A column that would be
+  // narrower than its smallest width gets that width, and the rest is
+  // shared out again over the other columns.
+  std::vector<bool> fixed(widths.size(), false);
+  std::vector<int> cell_widths(widths.size(), 0);
+  bool changed = true;
+  while (changed) {
+    changed = false;
+    int free_width = width;
+    double free_sum = 0;
+    for (size_t j = 0; j < widths.size(); j++) {
+      if (fixed[j])
+        free_width -= min_widths[j];
+      else
+        free_sum += widths[j];
+    }
+    for (size_t j = 0; j < widths.size(); j++) {
+      if (fixed[j]) {
+        cell_widths[j] = min_widths[j];
+        continue;
+      }
+      cell_widths[j] =
+          free_sum > 0 ? (int)((double)free_width * widths[j] / free_sum) : 0;
+      if (cell_widths[j] < min_widths[j]) {
+        fixed[j] = true;
+        changed = true;
+      }
+    }
+  }
+  return cell_widths;
+}
+
 void PrintTable::AdjustCells(wxDC* dc, int marginX, int marginY) {
   number_of_pages = -1;
   contents.clear();
-  int sum = 0;
-  for (size_t j = 0; j < widths.size(); j++) {
-    sum += widths[j];
-  }
 
   int w, h;
   dc->GetSize(&w, &h);
@@ -235,11 +307,11 @@ void PrintTable::AdjustCells(wxDC* dc, int marginX, int marginY) {
   h /= scale_y;
 
   int width = w - 4 * marginX;
+  std::vector<int> cell_widths = GetColumnWidths(dc, width);
   header_height = -1;
   for (size_t j = 0; j < header.size(); j++) {
-    int cell_width = (int)((double)width * widths[j] / sum);
     PrintCell cell_content;
-    cell_content.Init(header[j], dc, cell_width, 10, true);
+    cell_content.Init(header[j], dc, cell_widths[j], 10, true);
     header_content.push_back(cell_content);
     header_height = std::max(header_height, cell_content.GetHeight());
   }
@@ -249,9 +321,8 @@ void PrintTable::AdjustCells(wxDC* dc, int marginX, int marginY) {
     vector<PrintCell> contents_row;
     int max_height = -1;
     for (size_t j = 0; j < row.size(); j++) {
-      int cell_width = (int)((double)width * widths[j] / sum);
       PrintCell cell_content;
-      cell_content.Init(row[j], dc, cell_width, 10);
+      cell_content.Init(row[j], dc, cell_widths[j], 10);
       contents_row.push_back(cell_content);
       max_height = std::max(max_height, cell_content.GetHeight());
     }
