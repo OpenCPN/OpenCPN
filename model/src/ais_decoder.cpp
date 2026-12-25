@@ -2554,17 +2554,15 @@ void AisDecoder::updateItem(const std::shared_ptr<AisTargetData> &pTargetData,
                            mmsi);
         }
       }
-    } else {
-      wxLogMessage(wxString::Format(
-          "** AisDecoder::updateItem: unhandled path %s", update_path));
-#if 1
+    } else if (wxLOG_Debug <= wxLog::GetLogLevel()) {
+      // SignalK servers send many paths not used here, often several per
+      // second. Logging each at message level grows the log by about
+      // 1 GB/day, so only log them at debug level.
+      wxLogDebug("** AisDecoder::updateItem: unhandled path %s", update_path);
       rapidjson::StringBuffer buffer;
       rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
       item.Accept(writer);
-      wxString msg("update: ");
-      msg.append(buffer.GetString());
-      wxLogMessage(msg);
-#endif
+      wxLogDebug("update: %s", buffer.GetString());
     }
   }
 }
