@@ -7157,8 +7157,11 @@ void ChartCanvas::OnSize(wxSizeEvent &event) {
   //          structures for new canvas size
   SetVPScale(GetVPScale());
 
+  // Use the longer side, so that a tall, narrow (portrait) canvas cannot
+  // zoom out past the 85 degree latitude limit of SetViewPoint() and show an
+  // empty band. For a landscape canvas this is the width.
   m_absolute_min_scale_ppm =
-      m_canvas_width /
+      wxMax(m_canvas_width, m_canvas_height) /
       (1.2 * WGS84_semimajor_axis_meters * PI);  // something like 180 degrees
 
   //  Inform the parent Frame that I am being resized...
