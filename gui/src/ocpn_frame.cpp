@@ -4477,11 +4477,10 @@ void MyFrame::InvalidateAllQuilts() {
 bool MyFrame::UpdateChartDatabaseInplace(ArrayOfCDI &DirArray, bool b_force,
                                          bool b_prog,
                                          const wxString &ChartListFileName) {
-  bool b_run = FrameTimer1.IsRunning();
-  FrameTimer1.Stop();  // stop other asynchronous activity
+  // Stop other asynchronous activity; FinalizeChartDBUpdate() normally
+  // restarts it.
+  FrameTimer1.Stop();
   FrameTenHzTimer.Stop();
-
-  bool b_runCOGTimer = FrameCOGTimer.IsRunning();
   FrameCOGTimer.Stop();
 
   // ..For each canvas...
@@ -4552,7 +4551,17 @@ void MyFrame::FinalizeChartDBUpdate() {
   }
   pConfig->UpdateSettings();
 
-  if (g_bDeferredInitDone) ScheduleReloadCharts();
+  if (g_bDeferredInitDone) {
+    // Restart the timers UpdateChartDatabaseInplace() stopped. Don't check
+    // quitflag: FrameTimer1 must run to process it.
+    if (!b_inCloseWindow) {
+      if (!FrameTimer1.IsRunning())
+        FrameTimer1.Start(TIMER_GFRAME_1, wxTIMER_CONTINUOUS);
+      if (!FrameTenHzTimer.IsRunning())
+        FrameTenHzTimer.Start(100, wxTIMER_CONTINUOUS);
+    }
+    ScheduleReloadCharts();
+  }
 }
 
 void MyFrame::ToggleQuiltMode(ChartCanvas *cc) {
