@@ -115,6 +115,10 @@
 #include "androidUTIL.h"
 #endif
 
+#ifdef __OCPN__IOS__
+#include "ios_gui_hooks.h"
+#endif
+
 MyConfig *pConfig;  ///< Global instance
 static bool g_bLayersLoaded;
 
@@ -1092,6 +1096,10 @@ int MyConfig::LoadMyConfigRaw(bool bAsTemplate) {
     while (bCont) {
       Read(str, &val);  // Get a file name and add it to the list just in case
                         // it is not repeated
+#ifdef __OCPN__IOS__
+      // iOS: a path into an earlier app bundle, onto the current one.
+      ocpnios_MapBundleDataPath(val);
+#endif
       // We have seen duplication of dataset entries in
       // https://github.com/OpenCPN/OpenCPN/issues/3042, this effectively gets
       // rid of them.
@@ -1477,6 +1485,12 @@ bool MyConfig::LoadChartDirArray(ArrayOfCDI &ChartDirArray) {
           new_dir.Prepend(g_Platform->GetSharedDataDir());
           dirname = new_dir;
         }
+
+#ifdef __OCPN__IOS__
+        // iOS: a chart directory in an earlier data container of the app,
+        // onto the current one.
+        ocpnios_MapContainerChartDir(dirname, nAdjustChartDirs);
+#endif
 
         ChartDirInfo cdi;
         cdi.fullpath = dirname.BeforeFirst('^');

@@ -33,6 +33,19 @@ class wxString;
 void ocpnios_FloatPluginPanes(wxAuiManager* mgr);
 
 /**
+ * Maps a path into the shared data of an earlier app bundle onto the shared
+ * data of the current bundle, if that file exists.
+ */
+void ocpnios_MapBundleDataPath(wxString& val);
+
+/**
+ * Maps a chart directory (with its "^" suffix) that no longer exists, in an
+ * earlier data container of the app, onto the current container, if the
+ * directory exists there, and counts it in nAdjustChartDirs.
+ */
+void ocpnios_MapContainerChartDir(wxString& dirname, int& nAdjustChartDirs);
+
+/**
  * Shows the welcome message as an iOS alert with Agree and Cancel.
  * @return true when the user agrees.
  */
