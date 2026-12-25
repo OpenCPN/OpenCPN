@@ -217,6 +217,7 @@ list(FILTER GUI_SRC EXCLUDE REGEX
 # The iOS platform code: the functions declared in model/ios_hooks.h and
 # gui/ios_gui_hooks.h.
 set(IOS_SRC
+    ${CMAKE_SOURCE_DIR}/ios/a11y_workaround.cpp
     ${CMAKE_SOURCE_DIR}/ios/app_active.cpp
     ${CMAKE_SOURCE_DIR}/ios/aui_panes.cpp
     ${CMAKE_SOURCE_DIR}/ios/icon_combo.cpp
