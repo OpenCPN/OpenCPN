@@ -20,9 +20,18 @@
 #include "form_grid.h"
 #include "ui_utils.h"
 
+#ifdef __OCPN__IOS__
+// iOS: one column, each label above its field.
+FormGrid::FormGrid(wxWindow* parent)
+    : wxFlexGridSizer(1, libgui::GetSpacing(parent, 1),
+                      libgui::GetSpacing(parent, 2)) {
+  AddGrowableCol(0, 0);
+}
+#else
 FormGrid::FormGrid(wxWindow* parent)
     : wxFlexGridSizer(2, libgui::GetSpacing(parent, 1),
                       libgui::GetSpacing(parent, 2)) {
   AddGrowableCol(0, 0);
   AddGrowableCol(1, 0);
 }
+#endif
