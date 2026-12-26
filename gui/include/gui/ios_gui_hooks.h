@@ -30,11 +30,13 @@
 #include <functional>
 
 class ArrayOfCDI;
+class options;
 class wxAuiManager;
 class wxButton;
 class wxConfigBase;
 class wxGrid;
 class wxGridCellRenderer;
+class wxSizer;
 class wxString;
 class wxWindow;
 enum class ConnState;
@@ -102,6 +104,16 @@ void ocpnios_RowButtonLook(wxButton* button);
  * at the left.
  */
 void ocpnios_NavRowLook(wxButton* button);
+
+/**
+ * Adds the header row of the Options dialog to @p sizer: a back button and
+ * the name of the category. With it the dialog shows either its list of
+ * categories or the page of one category.
+ */
+void IosOptionsCreateHeader(options* dialog, wxSizer* sizer, int border);
+
+/** Shows the list of categories of the Options dialog. */
+void IosOptionsShowList(options* dialog);
 
 /**
  * Show a list and the row under it as one card: no frame around the list,
