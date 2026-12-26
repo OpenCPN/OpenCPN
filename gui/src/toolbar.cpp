@@ -1283,7 +1283,7 @@ bool ocpnToolBarSimple::OnMouseEvent(wxMouseEvent &event, wxPoint &position) {
         TooltipManager::Get().HideTooltip();
       }
 
-#ifndef __ANDROID__
+#if !defined(__ANDROID__) && !defined(__OCPN__IOS__)
       if (!TooltipManager::Get().IsShown()) {
         if (!m_tooltip_timer.IsRunning()) {
           m_tooltip_timer.Start(m_one_shot, wxTIMER_ONE_SHOT);
