@@ -4085,11 +4085,13 @@ void ChartCanvas::OnRolloverPopupTimerEvent(wxTimerEvent &event) {
           else
             s.Append(pr->m_RouteNameString);
 
+          wxString name_a = segShow_point_a->GetName();
+          wxString name_b = segShow_point_b->GetName();
+          wxString length = FormatDistanceAdaptive(pr->m_route_length);
+
           s << "\n"
-            << _("Total Length: ") << FormatDistanceAdaptive(pr->m_route_length)
-            << "\n"
-            << _("Leg: from ") << segShow_point_a->GetName() << _(" to ")
-            << segShow_point_b->GetName() << "\n";
+            << _("Total Length: ") << length << "\n"
+            << _("Leg: from ") << name_a << _(" to ") << name_b << "\n";
 
           if (g_bShowTrue)
             s << wxString::Format(wxString("%03d%c(T) ", wxConvUTF8),
