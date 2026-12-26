@@ -36,6 +36,7 @@ class wxConfigBase;
 class wxGrid;
 class wxGridCellRenderer;
 class wxString;
+class wxWindow;
 enum class ConnState;
 
 void ocpnios_FloatPluginPanes(wxAuiManager* mgr);
@@ -95,6 +96,14 @@ wxGridCellRenderer* ocpnios_NewConnectionTextRenderer();
  * with a plus sign before it and without three dots after it.
  */
 void ocpnios_RowButtonLook(wxButton* button);
+
+/**
+ * Show a list and the row under it as one card: no frame around the list,
+ * round corners at the top of the list and at the bottom of the row, and
+ * at the top of the row while the list is hidden. The corners get the
+ * colour of the parent of the two windows.
+ */
+void ocpnios_CardLook(wxWindow* list, wxWindow* last_row);
 
 /** The state of a connection as a short word, empty when there is none. */
 wxString ocpnios_ConnStateWord(ConnState state);

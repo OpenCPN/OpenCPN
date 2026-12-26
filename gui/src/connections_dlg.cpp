@@ -1032,6 +1032,7 @@ public:
 #ifdef __OCPN__IOS__
     // iOS: a row under the list, not a button.
     ocpnios_RowButtonLook(add_button);
+    ocpnios_CardLook(conn_grid, add_button);
     vbox->Add(add_button,
               wxSizerFlags().Border(wxLEFT | wxRIGHT | wxBOTTOM).Expand());
 #else
