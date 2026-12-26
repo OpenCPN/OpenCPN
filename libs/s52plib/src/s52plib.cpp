@@ -148,6 +148,12 @@ WX_DEFINE_LIST(TextObjList);
 //    Implement all arrays
 #include <wx/arrimpl.cpp>
 #include "s52_plib_utils.h"
+
+// Rows in the scan-conversion edge tables (ledge/redge) of the DC renderer.
+// The tables used to hold 2000 entries, filled for rows below 1500 only but
+// read for every row of the canvas: no area fill below row 1500 and a read
+// past the tables on a canvas taller than 2000 rows without OpenGL.
+static const int kEdgeRows = 16384;
 WX_DEFINE_OBJARRAY(ArrayOfNoshow);
 
 //  S52_TextC Implementation
@@ -346,8 +352,8 @@ s52plib::s52plib(const wxString &PLib, bool b_forceLegacy) {
 
   UpdateMarinerParams();
 
-  ledge = new int[2000];
-  redge = new int[2000];
+  ledge = new int[kEdgeRows + 1];
+  redge = new int[kEdgeRows + 1];
 
   //    Defaults
   m_VersionMajor = 3;
@@ -8475,7 +8481,7 @@ int s52plib::dda_tri(wxPoint *ptp, S52color *c, render_canvas_parms *pb_spec,
       x = xmin << 8;
 
       for (count = ymin; count <= ymax; count++) {
-        if ((count >= 0) && (count < 1500)) ledge[count] = x >> 8;
+        if ((count >= 0) && (count < kEdgeRows)) ledge[count] = x >> 8;
         x += m;
       }
     }
@@ -8488,7 +8494,7 @@ int s52plib::dda_tri(wxPoint *ptp, S52color *c, render_canvas_parms *pb_spec,
       x = xmin << 8;
 
       for (count = ymin; count <= ymid; count++) {
-        if ((count >= 0) && (count < 1500)) redge[count] = x >> 8;
+        if ((count >= 0) && (count < kEdgeRows)) redge[count] = x >> 8;
         x += m;
       }
     }
@@ -8501,7 +8507,7 @@ int s52plib::dda_tri(wxPoint *ptp, S52color *c, render_canvas_parms *pb_spec,
       x = xmid << 8;
 
       for (count = ymid; count <= ymax; count++) {
-        if ((count >= 0) && (count < 1500)) redge[count] = x >> 8;
+        if ((count >= 0) && (count < kEdgeRows)) redge[count] = x >> 8;
         x += m;
       }
     }
@@ -8522,7 +8528,7 @@ int s52plib::dda_tri(wxPoint *ptp, S52color *c, render_canvas_parms *pb_spec,
       x = xmin << 16;
 
       for (count = ymin; count <= ymax; count++) {
-        if ((count >= 0) && (count < 1500)) ledge[count] = x >> 16;
+        if ((count >= 0) && (count < kEdgeRows)) ledge[count] = x >> 16;
         x += m;
       }
     }
@@ -8535,7 +8541,7 @@ int s52plib::dda_tri(wxPoint *ptp, S52color *c, render_canvas_parms *pb_spec,
       x = xmin << 16;
 
       for (count = ymin; count <= ymid; count++) {
-        if ((count >= 0) && (count < 1500)) redge[count] = x >> 16;
+        if ((count >= 0) && (count < kEdgeRows)) redge[count] = x >> 16;
         x += m;
       }
     }
@@ -8548,7 +8554,7 @@ int s52plib::dda_tri(wxPoint *ptp, S52color *c, render_canvas_parms *pb_spec,
       x = xmid << 16;
 
       for (count = ymid; count <= ymax; count++) {
-        if ((count >= 0) && (count < 1500)) redge[count] = x >> 16;
+        if ((count >= 0) && (count < kEdgeRows)) redge[count] = x >> 16;
         x += m;
       }
     }
@@ -8570,6 +8576,7 @@ int s52plib::dda_tri(wxPoint *ptp, S52color *c, render_canvas_parms *pb_spec,
 
   int ybt = pb_spec->y;
   int yt = pb_spec->y + pb_spec->height;
+  if (yt > kEdgeRows) yt = kEdgeRows;  // edge tables end here
 
   if (y1 > yt) y1 = yt;
   if (y1 < ybt) y1 = ybt;
@@ -8897,7 +8904,7 @@ inline int s52plib::dda_trap(wxPoint *segs, int lseg, int rseg, int ytop,
   }
 
   int y_dda_limit = wxMin(ybot, ymax);
-  y_dda_limit = wxMin(y_dda_limit, 1499);  // don't overrun edge array
+  y_dda_limit = wxMin(y_dda_limit, kEdgeRows - 1);  // don't overrun edge array
 
   //    Some peephole optimization:
   //    if xmax and xmin are both < 0, arrange to simply fill the ledge array
@@ -8978,7 +8985,7 @@ inline int s52plib::dda_trap(wxPoint *segs, int lseg, int rseg, int ytop,
   }
 
   y_dda_limit = wxMin(ybot, ymax);
-  y_dda_limit = wxMin(y_dda_limit, 1499);  // don't overrun edge array
+  y_dda_limit = wxMin(y_dda_limit, kEdgeRows - 1);  // don't overrun edge array
 
   dy = (ymax - ymin);
   if (dy) {
@@ -9014,6 +9021,7 @@ inline int s52plib::dda_trap(wxPoint *segs, int lseg, int rseg, int ytop,
 
   int ybt = pb_spec->y;
   int yt = pb_spec->y + pb_spec->height;
+  if (yt > kEdgeRows) yt = kEdgeRows;  // edge tables end here
 
   if (y1 > yt) y1 = yt;
   if (y1 < ybt) y1 = ybt;
