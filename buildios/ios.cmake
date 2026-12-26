@@ -232,6 +232,7 @@ set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/about_dialog.cpp
     ${CMAKE_SOURCE_DIR}/ios/app_active.cpp
     ${CMAKE_SOURCE_DIR}/ios/aui_panes.cpp
+    ${CMAKE_SOURCE_DIR}/ios/connection_row.cpp
     ${CMAKE_SOURCE_DIR}/ios/connection_switch.cpp
     ${CMAKE_SOURCE_DIR}/ios/file_picker.mm
     ${CMAKE_SOURCE_DIR}/ios/grid_tap.cpp

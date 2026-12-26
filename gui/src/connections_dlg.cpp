@@ -314,6 +314,8 @@ public:
       HideCol(3);
       // No edit column: a tap on the row edits it, see OnClickCell().
       HideCol(5);
+      // The state is a word below the name too, see OnConnectionChange().
+      HideCol(4);
       // No grid cursor: a frame around the cell that was tapped last.
       SetCellHighlightPenWidth(0);
       SetCellHighlightROPenWidth(0);
@@ -557,6 +559,9 @@ private:
     auto protocol_attr = new wxGridCellAttr();
     protocol_attr->SetAlignment(wxALIGN_LEFT, wxALIGN_CENTRE);
     protocol_attr->SetReadOnly(true);
+#ifdef __OCPN__IOS__
+    protocol_attr->SetRenderer(ocpnios_NewConnectionTextRenderer());
+#endif
     if (IsWindows())
       protocol_attr->SetBackgroundColour(GetGlobalColor("DILG1"));
     SetColAttr(1, protocol_attr);
@@ -660,6 +665,10 @@ private:
           refresh_needed = true;
           break;
       }
+#ifdef __OCPN__IOS__
+      // iOS: a word instead of a symbol; column 1 shows it.
+      SetCellValue(row, 4, ocpnios_ConnStateWord(state));
+#endif
     }
     if (refresh_needed) ForceRefresh();
   }
