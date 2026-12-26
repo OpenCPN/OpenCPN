@@ -314,6 +314,9 @@ public:
       HideCol(3);
       // No edit column: a tap on the row edits it, see OnClickCell().
       HideCol(5);
+      // No grid cursor: a frame around the cell that was tapped last.
+      SetCellHighlightPenWidth(0);
+      SetCellHighlightROPenWidth(0);
       // A minimum width, so that the list also follows a page that gets
       // narrower: its best width is the width it has.
       SetMinSize(wxSize(
