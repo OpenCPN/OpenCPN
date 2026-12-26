@@ -316,6 +316,8 @@ public:
       HideCol(5);
       // The state is a word below the name too, see OnConnectionChange().
       HideCol(4);
+      // The switch at the right end of the row.
+      SetColPos(0, GetNumberCols() - 1);
       // No grid cursor: a frame around the cell that was tapped last.
       SetCellHighlightPenWidth(0);
       SetCellHighlightROPenWidth(0);
