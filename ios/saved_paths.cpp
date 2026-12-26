@@ -25,10 +25,12 @@
  * file then points into a bundle or container that is gone.
  */
 
+#include <wx/confbase.h>
 #include <wx/filefn.h>
 #include <wx/string.h>
 #include <wx/utils.h>
 
+#include "chartdbs.h"
 #include "ios_gui_hooks.h"
 #include "model/base_platform.h"
 
@@ -42,17 +44,49 @@ void ocpnios_MapBundleDataPath(wxString& val) {
   if (wxFileExists(new_path)) val = new_path;
 }
 
-void ocpnios_MapContainerChartDir(wxString& dirname, int& nAdjustChartDirs) {
-  const wxString path = dirname.BeforeFirst('^');
-  if (wxDirExists(path)) return;
-  // .../Containers/Data/Application/<UUID>/<rest> onto this container, which
-  // is the home directory of the app.
+bool ocpnios_MapContainerChartDir(wxConfigBase& config, const ArrayOfCDI& dirs,
+                                  wxString& dirname, int& nAdjustChartDirs) {
+  // .../Containers/Data/Application/<UUID>/<rest>; the current container is
+  // the home directory of the app.
   const wxString marker("/Containers/Data/Application/");
+  const wxString home = wxGetHomeDir();
+  // The container of the previous run, read once; then save the current one.
+  static bool s_read = false;
+  static wxString s_saved;
+  if (!s_read) {
+    s_read = true;
+    const wxString key("/Settings/iOS/DataContainer");
+    config.Read(key, &s_saved);
+    const int at = home.Find(marker);
+    if (at != wxNOT_FOUND) {
+      const wxString now =
+          home.Mid(at + marker.length()).BeforeFirst('/').Upper();
+      if (now != s_saved) config.Write(key, now);
+    }
+  }
+
+  wxString path = dirname.BeforeFirst('^');
   const int at = path.Find(marker);
-  if (at == wxNOT_FOUND) return;
-  const wxString rest = path.Mid(at + marker.length()).AfterFirst('/');
-  const wxString new_path = wxGetHomeDir() + "/" + rest;
-  if (rest.empty() || !wxDirExists(new_path)) return;
-  dirname = new_path + dirname.Mid(path.length());
-  nAdjustChartDirs++;
+  if (!wxDirExists(path) && at != wxNOT_FOUND) {
+    const wxString tail = path.Mid(at + marker.length());
+    const wxString rest = tail.AfterFirst('/');
+    const wxString new_path = home + "/" + rest;
+    // Only the app's own earlier container: a directory in the container of
+    // another app stays as it is.
+    const bool own =
+        s_saved.empty() || tail.BeforeFirst('/').Upper() == s_saved;
+    if (own && !rest.empty() && wxDirExists(new_path)) {
+      dirname = new_path + dirname.Mid(path.length());
+      path = new_path;
+      nAdjustChartDirs++;
+    }
+  }
+  // Two saved directories can be the same one after this.
+  for (size_t i = 0; i < dirs.GetCount(); i++) {
+    if (dirs[i].fullpath == path) {
+      nAdjustChartDirs++;
+      return false;
+    }
+  }
+  return true;
 }

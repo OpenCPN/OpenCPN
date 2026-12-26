@@ -1488,8 +1488,12 @@ bool MyConfig::LoadChartDirArray(ArrayOfCDI &ChartDirArray) {
 
 #ifdef __OCPN__IOS__
         // iOS: a chart directory in an earlier data container of the app,
-        // onto the current one.
-        ocpnios_MapContainerChartDir(dirname, nAdjustChartDirs);
+        // onto the current one; not a directory that is in the list already.
+        if (!ocpnios_MapContainerChartDir(*pConfig, ChartDirArray, dirname,
+                                          nAdjustChartDirs)) {
+          bCont = pConfig->GetNextEntry(str, dummy);
+          continue;
+        }
 #endif
 
         ChartDirInfo cdi;
