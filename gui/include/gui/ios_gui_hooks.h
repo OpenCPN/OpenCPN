@@ -33,6 +33,7 @@ class ArrayOfCDI;
 class wxAuiManager;
 class wxConfigBase;
 class wxGrid;
+class wxGridCellRenderer;
 class wxString;
 
 void ocpnios_FloatPluginPanes(wxAuiManager* mgr);
@@ -67,6 +68,13 @@ bool ocpnios_ShowNavWarning(const wxString& title, const wxString& message);
  * grid sends no cell click of its own and a drag selects nothing.
  */
 void ocpnios_BindCellTap(wxGrid* grid, std::function<void(int, int)> on_tap);
+
+/**
+ * A grid cell renderer that draws the cell values "1" and "" as a switch
+ * that is on or off. The caller gets one reference, for
+ * wxGridCellAttr::SetRenderer().
+ */
+wxGridCellRenderer* ocpnios_NewSwitchCellRenderer();
 
 #endif  // __OCPN__IOS__
 

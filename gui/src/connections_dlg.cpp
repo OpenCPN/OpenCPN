@@ -535,11 +535,20 @@ private:
     auto enable_attr = new wxGridCellAttr();
     enable_attr->SetAlignment(wxALIGN_CENTRE, wxALIGN_CENTRE);
 
+#ifdef __OCPN__IOS__
+    // iOS: a switch; OnClickCell() toggles it, the cell is read-only so its
+    // editor does not open. The columns are not auto-sized, so make room for
+    // it.
+    enable_attr->SetRenderer(ocpnios_NewSwitchCellRenderer());
+    enable_attr->SetReadOnly(true);
+    SetColSize(0, wxMax(GetColSize(0), 8 * wxWindow::GetCharWidth()));
+#else
     if (IsAndroid())
       enable_attr->SetRenderer(
           new BitmapEnableCellRenderer(wxWindow::GetCharWidth() * 3 / 2, m_cs));
     else
       enable_attr->SetRenderer(new wxGridCellBoolRenderer());
+#endif
 
     enable_attr->SetEditor(new wxGridCellBoolEditor());
     if (IsWindows()) enable_attr->SetBackgroundColour(GetGlobalColor("DILG1"));
