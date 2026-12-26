@@ -60,6 +60,10 @@
 #include "priority_gui.h"
 #include "std_filesystem.h"
 
+#ifdef __OCPN__IOS__
+#include "ios_gui_hooks.h"
+#endif
+
 static constexpr auto TopScrollWindowName = "TopScroll";
 
 static const std::string kInfoHeader = _("OpenCPN help");
@@ -335,8 +339,13 @@ public:
     // wxGridEvent.GetCol() and GetRow() are not const until wxWidgets 3.2
     Bind(wxEVT_GRID_LABEL_LEFT_CLICK,
          [&](wxGridEvent& ev) { HandleSort(ev.GetCol()); });
+#ifdef __OCPN__IOS__
+    // iOS: on a tap, not when the finger goes down.
+    ocpnios_BindCellTap(this, [&](int row, int col) { OnClickCell(row, col); });
+#else
     Bind(wxEVT_GRID_CELL_LEFT_CLICK,
          [&](wxGridEvent& ev) { OnClickCell(ev.GetRow(), ev.GetCol()); });
+#endif
     Bind(wxEVT_PAINT, [&](wxPaintEvent& ev) {
       SetColAttributes(dynamic_cast<const wxWindow*>(ev.GetEventObject()));
       ev.Skip();
