@@ -522,13 +522,18 @@ void DeleteOrphanedRoutepoint(sqlite3* db) {
   } else {
   }
 }
-
 void errorLogCallback(void* pArg, int iErrCode, const char* zMsg) {
   wxString msg =
       wxString::Format(_("navobj database error.") + " %d: %s", iErrCode, zMsg);
   wxLogMessage(msg);
-  auto& noteman = NotificationManager::GetInstance();
-  noteman.AddNotification(NotificationSeverity::kWarning, msg.ToStdString());
+
+#ifdef __ANDROID__
+  if (iErrCode != 283)  // WAL recovery, common on Android.
+#endif
+  {
+    auto& noteman = NotificationManager::GetInstance();
+    noteman.AddNotification(NotificationSeverity::kWarning, msg.ToStdString());
+  }
 }
 
 static void ReportError(const std::string zmsg) {
