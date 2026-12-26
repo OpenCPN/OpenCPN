@@ -31,6 +31,7 @@
 
 class ArrayOfCDI;
 class wxAuiManager;
+class wxButton;
 class wxConfigBase;
 class wxGrid;
 class wxGridCellRenderer;
@@ -88,6 +89,12 @@ wxGridCellRenderer* ocpnios_NewSwitchCellRenderer();
  * wxGridCellAttr::SetRenderer().
  */
 wxGridCellRenderer* ocpnios_NewConnectionTextRenderer();
+
+/**
+ * Show a button as a row under a list: flat, white, the label at the left
+ * with a plus sign before it and without three dots after it.
+ */
+void ocpnios_RowButtonLook(wxButton* button);
 
 /** The state of a connection as a short word, empty when there is none. */
 wxString ocpnios_ConnStateWord(ConnState state);

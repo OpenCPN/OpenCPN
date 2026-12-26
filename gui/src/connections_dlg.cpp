@@ -1020,10 +1020,23 @@ public:
                                      on_edit_conn);
     vbox->AddSpacer(wxWindow::GetCharHeight());
     auto conn_flags = wxSizerFlags().Border();
-    if (IsAndroid() || IsIos()) conn_flags = wxSizerFlags().Border().Expand();
+    if (IsAndroid()) {
+      conn_flags = wxSizerFlags().Border().Expand();
+    } else if (IsIos()) {
+      // The full width, and no space above the row to add a connection.
+      conn_flags = wxSizerFlags().Border(wxLEFT | wxRIGHT | wxTOP).Expand();
+    }
     vbox->Add(conn_grid, conn_flags);
-    vbox->Add(new AddConnectionButton(this, m_evt_add_connection, on_edit_conn),
-              wxSizerFlags().Border());
+    auto add_button =
+        new AddConnectionButton(this, m_evt_add_connection, on_edit_conn);
+#ifdef __OCPN__IOS__
+    // iOS: a row under the list, not a button.
+    ocpnios_RowButtonLook(add_button);
+    vbox->Add(add_button,
+              wxSizerFlags().Border(wxLEFT | wxRIGHT | wxBOTTOM).Expand());
+#else
+    vbox->Add(add_button, wxSizerFlags().Border());
+#endif
     vbox->Add(0, wxWindow::GetCharHeight());  // Expanding spacer
     auto panel_flags =
         wxSizerFlags().Border(wxLEFT | wxDOWN | wxRIGHT).Expand();
