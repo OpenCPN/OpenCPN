@@ -34,7 +34,7 @@ void ocpnios_RowButtonLook(wxButton* button) {
   if (auto* qt = qobject_cast<QPushButton*>(button->GetHandle()))
     qt->setStyleSheet(
         "QPushButton { background: white; color: black;"
-        " border: none; border-top: 1px solid #c8c8c8; text-align: left;"
+        " border: none; text-align: left;"
         " padding: 10px 4px; }"
         "QPushButton:pressed { background: #e5e5ea; }");
 }

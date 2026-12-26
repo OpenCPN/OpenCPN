@@ -319,6 +319,8 @@ public:
       // No delete column: a swipe to the left over the row shows a delete
       // button.
       HideCol(6);
+      // No grid lines: the cell renderers draw the line under a row.
+      EnableGridLines(false);
       // The switch at the right end of the row.
       SetColPos(0, GetNumberCols() - 1);
       // No grid cursor: a frame around the cell that was tapped last.

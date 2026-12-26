@@ -47,6 +47,10 @@ public:
     dc.SetPen(*wxTRANSPARENT_PEN);
     dc.SetBrush(wxBrush(attr.GetBackgroundColour()));
     dc.DrawRectangle(rect);
+    // The line under the row: the grid draws none.
+    dc.SetPen(wxPen(grid.GetGridLineColour()));
+    dc.DrawLine(rect.GetLeft(), rect.GetBottom(), rect.GetRight() + 1,
+                rect.GetBottom());
 
     const wxString text = grid.GetCellValue(row, col);
     wxString first = text.BeforeFirst('\n');
