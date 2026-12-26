@@ -256,7 +256,10 @@ RoutePropDlg::RoutePropDlg(wxWindow* parent, wxWindowID id,
       new wxChoice(m_pnlBasic, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                    m_choiceTimezoneNChoices, m_choiceTimezoneChoices, 0);
   m_choiceTimezone->SetSelection(3 /*Honor Global Settings*/);
+#ifndef __OCPN__IOS__
+  // Not on iOS: 12 characters cut "Honor Global Settings" there.
   m_choiceTimezone->SetMaxSize(wxSize(GetCharWidth() * 12, -1));
+#endif
 
   bSizerTime->Add(m_choiceTimezone, 0, wxALL, 5);
 
