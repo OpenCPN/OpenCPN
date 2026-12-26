@@ -5130,6 +5130,10 @@ void options::CreatePanel_Sounds(size_t parent, int border_size,
 #endif
 
   if (!deviceCount) StatBoxSoundConfig->Hide();
+#ifdef __OCPN__IOS__
+  // iOS: no sound device choice.
+  wrapperSizer->Hide(StatBoxSoundConfigSizer);
+#endif
 
 #ifdef __ANDROID__
   stSoundDeviceIndex->Hide();
@@ -8774,11 +8778,15 @@ void options::DoOnPageChange(size_t page) {
                                     wxEXPAND | wxGROW | wxALL, 4);
       if (g_pi_manager) g_pi_manager->SetListPanelPtr(m_pPlugInCtrl);
 
+#ifndef __OCPN__IOS__
+      // iOS: no plugin catalog panel; the plugin list stays empty after an
+      // update of the catalog.
       m_PluginCatalogMgrPanel = new CatalogMgrPanel(itemPanelPlugins);
       m_PluginCatalogMgrPanel->SetListPanelPtr(m_pPlugInCtrl);
 
       itemBoxSizerPanelPlugins->Add(m_PluginCatalogMgrPanel, 0,
                                     wxEXPAND | wxALL, 4);
+#endif
       itemBoxSizerPanelPlugins->Layout();
 
       //  Update the PlugIn page to reflect the state of individual selections
