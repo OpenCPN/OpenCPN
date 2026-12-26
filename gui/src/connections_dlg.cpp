@@ -316,6 +316,9 @@ public:
       HideCol(5);
       // The state is a word below the name too, see OnConnectionChange().
       HideCol(4);
+      // No delete column: a swipe to the left over the row shows a delete
+      // button.
+      HideCol(6);
       // The switch at the right end of the row.
       SetColPos(0, GetNumberCols() - 1);
       // No grid cursor: a frame around the cell that was tapped last.
@@ -350,7 +353,9 @@ public:
          [&](wxGridEvent& ev) { HandleSort(ev.GetCol()); });
 #ifdef __OCPN__IOS__
     // iOS: on a tap, not when the finger goes down.
-    ocpnios_BindCellTap(this, [&](int row, int col) { OnClickCell(row, col); });
+    ocpnios_BindCellTap(
+        this, [&](int row, int col) { OnClickCell(row, col); },
+        [&](int row) { HandleDelete(row); });
 #else
     Bind(wxEVT_GRID_CELL_LEFT_CLICK,
          [&](wxGridEvent& ev) { OnClickCell(ev.GetRow(), ev.GetCol()); });

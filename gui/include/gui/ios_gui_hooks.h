@@ -66,9 +66,13 @@ bool ocpnios_ShowNavWarning(const wxString& title, const wxString& message);
 /**
  * Call on_tap(row, col) for a tap on a cell of the grid: finger down and up
  * at the same place. Takes the left mouse events of the grid window, so the
- * grid sends no cell click of its own and a drag selects nothing.
+ * grid sends no cell click of its own and a drag selects nothing. With
+ * on_delete, a swipe to the left that starts on a row shows a red delete
+ * button at the end of that row; a tap on the button calls on_delete(row),
+ * a touch elsewhere on the grid takes the button away.
  */
-void ocpnios_BindCellTap(wxGrid* grid, std::function<void(int, int)> on_tap);
+void ocpnios_BindCellTap(wxGrid* grid, std::function<void(int, int)> on_tap,
+                         std::function<void(int)> on_delete = nullptr);
 
 /**
  * A grid cell renderer that draws the cell values "1" and "" as a switch
