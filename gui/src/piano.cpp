@@ -949,7 +949,7 @@ void Piano::ResetRollover() {
 
 int Piano::GetHeight() {
   int height = 22;
-#ifdef __WXOSX__
+#if defined(__WXOSX__) || defined(__OCPN__IOS__)
   if (g_bopengl) height *= m_parentCanvas->GetContentScaleFactor();
 #endif
   if (g_btouch) {
