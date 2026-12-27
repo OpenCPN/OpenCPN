@@ -935,7 +935,9 @@ void ChartCanvas::OnKillFocus(wxFocusEvent &WXUNUSED(event)) {
 
   // On Android, we get a KillFocus on just about every keystroke.
   //  Why?
-#ifdef __ANDROID__
+  // On iOS the first tap on the chart after a menu or window closes moves
+  // the focus to the OpenGL canvas; do not finish the route.
+#if defined(__ANDROID__) || defined(__OCPN__IOS__)
   return;
 #endif
 
