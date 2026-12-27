@@ -98,6 +98,12 @@ wxGridCellRenderer* ocpnios_NewConnectionTextRenderer();
 void ocpnios_RowButtonLook(wxButton* button);
 
 /**
+ * Show a button as a row of its own: flat, white, round corners, the label
+ * at the left.
+ */
+void ocpnios_NavRowLook(wxButton* button);
+
+/**
  * Show a list and the row under it as one card: no frame around the list,
  * round corners at the top of the list and at the bottom of the row, and
  * at the top of the row while the list is hidden. The corners get the

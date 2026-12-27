@@ -61,6 +61,7 @@
 #include "std_filesystem.h"
 
 #ifdef __OCPN__IOS__
+#include "model/gui.h"
 #include "ios_gui_hooks.h"
 #endif
 
@@ -1036,6 +1037,20 @@ public:
     ocpnios_RowButtonLook(add_button);
     ocpnios_CardLook(conn_grid, add_button);
     vbox->Add(add_button,
+              wxSizerFlags().Border(wxLEFT | wxRIGHT | wxBOTTOM).Expand());
+    // iOS: there is no menu bar, so the Data Monitor opens from a row of its
+    // own under the list.
+    auto monitor_button = new wxButton(this, wxID_ANY, _("Data Monitor"));
+    monitor_button->Bind(wxEVT_BUTTON, [](wxCommandEvent&) {
+      wxWindow* monitor = wxWindow::FindWindowByName(kDataMonitorWindowName);
+      if (monitor) {
+        monitor->Show();
+        monitor->Raise();
+      }
+    });
+    ocpnios_NavRowLook(monitor_button);
+    vbox->AddSpacer(wxWindow::GetCharHeight());
+    vbox->Add(monitor_button,
               wxSizerFlags().Border(wxLEFT | wxRIGHT | wxBOTTOM).Expand());
 #else
     vbox->Add(add_button, wxSizerFlags().Border());

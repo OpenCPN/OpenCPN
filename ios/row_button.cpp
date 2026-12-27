@@ -18,7 +18,7 @@
 /**
  * \file
  *
- * iOS: a button shown as a row of a list.
+ * iOS: a button shown as a row of a list, or as a row of its own.
  */
 
 #include <wx/button.h>
@@ -35,6 +35,15 @@ void ocpnios_RowButtonLook(wxButton* button) {
     qt->setStyleSheet(
         "QPushButton { background: white; color: black;"
         " border: none; text-align: left;"
+        " padding: 10px 4px; }"
+        "QPushButton:pressed { background: #e5e5ea; }");
+}
+
+void ocpnios_NavRowLook(wxButton* button) {
+  if (auto* qt = qobject_cast<QPushButton*>(button->GetHandle()))
+    qt->setStyleSheet(
+        "QPushButton { background: white; color: black;"
+        " border: none; border-radius: 10px; text-align: left;"
         " padding: 10px 4px; }"
         "QPushButton:pressed { background: #e5e5ea; }");
 }
