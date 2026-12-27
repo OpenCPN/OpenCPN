@@ -425,7 +425,7 @@ extern options *g_pOptions;
 extern "C" JNIEXPORT void JNICALL
 Java_org_opencpn_OCPNNativeLib_BestEffortPluginClose(JNIEnv *env, jobject thiz,
                                                      jstring payload) {
-  qDebug() << "BestEffort Plugin DeInit() BEGIN";
+  qDebug() << "BestEffort Plugin Preshutdown BEGIN";
 
   g_pOptions = 0;  //  This will disable DeleteOptionsPage() call from plugins
   auto array = PluginLoader::GetInstance()->GetPlugInArray();
@@ -439,10 +439,10 @@ Java_org_opencpn_OCPNNativeLib_BestEffortPluginClose(JNIEnv *env, jobject thiz,
           case 121:
           case 122: {
             auto *ppi = dynamic_cast<opencpn_plugin_119 *>(pic->m_pplugin);
-            qDebug() << "preShutdownHook BEGIN: "
+            qDebug() << "  preShutdownHook BEGIN: "
                      << pic->m_common_name.ToStdString().c_str();
             if (ppi) ppi->PreShutdownHook();
-            qDebug() << "preShutdownHook END "
+            qDebug() << "  preShutdownHook END "
                      << pic->m_common_name.ToStdString().c_str();
             continue;
             break;
@@ -451,15 +451,9 @@ Java_org_opencpn_OCPNNativeLib_BestEffortPluginClose(JNIEnv *env, jobject thiz,
             break;
         }
       }
-
-      qDebug() << "Deactivate plugin BEGIN: "
-               << pic->m_common_name.ToStdString().c_str();
-      pic->m_pplugin->DeInit();
-      qDebug() << "Deactivate plugin FINISH: "
-               << pic->m_common_name.ToStdString().c_str();
     }
   }
-  qDebug() << "BestEffort Plugin DeInit() EXIT";
+  qDebug() << "BestEffort Plugin Preshutdown EXIT";
 }
 
 androidUtilHandler::androidUtilHandler(DriverListener &listener)
