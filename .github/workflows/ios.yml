@@ -50,5 +50,20 @@ jobs:
           path: cache/ios
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
+      # msgfmt makes the translations in the app bundle.
+      - name: Gettext
+        run: command -v msgfmt || brew install gettext
+
       - name: Configure and build
         run: ci/github-build-ios.sh
+
+      # The app for the iOS simulator on a Mac with Apple silicon.
+      - name: Pack the app
+        run: ditto -c -k --keepParent build-ios/opencpn.app opencpn-ios-simulator.zip
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencpn-ios-simulator
+          path: opencpn-ios-simulator.zip
+          retention-days: 30
