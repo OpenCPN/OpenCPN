@@ -67,6 +67,10 @@ protected:
   }
 
   void RecalculateSize(void);
+#ifdef __OCPN__IOS__
+  /** iOS: hides the logo and the file rows, in ios/about_dialog.cpp. */
+  void IosLayout();
+#endif
 
 public:
   ~AboutFrameImpl() {};
