@@ -3821,7 +3821,9 @@ void glChartCanvas::Render() {
 
   OCPNStopWatch sw;
 
+#ifndef __OCPN__IOS__
   if (m_binPinch) return;
+#endif
 
   // qDebug() << "Render" << m_pParentCanvas->m_canvasIndex << GetPosition().x
   // << GetSize().x << m_pParentCanvas->GetPosition().x << m_pcontext;
