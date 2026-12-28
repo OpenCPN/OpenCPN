@@ -297,6 +297,16 @@ static wxString _menuText(wxString name, wxString shortcut) {
   return menutext;
 }
 
+// Helper to create a toolbar label with its keyboard shortcut
+static wxString _toolText(wxString name, wxString shortcut) {
+  wxString tooltext;
+  tooltext << name;
+#ifndef __OCPN__IOS__
+  tooltext << shortcut;
+#endif
+  return tooltext;
+}
+
 static void DoHelpDialog() {
 #ifndef __ANDROID__
   if (!g_pAboutDlg) {
@@ -6881,7 +6891,7 @@ ocpnToolBarSimple *MyFrame::CreateMasterToolbar() {
   tic = new ToolbarItemContainer(
       ID_MENU_ROUTE_NEW, style->GetToolIcon("MUI_route", TOOLICON_NORMAL),
       style->GetToolIcon("MUI_route", TOOLICON_TOGGLED), wxITEM_CHECK,
-      wxString(_("Create Route")) << " (Ctrl-R)", "MUI_route");
+      _toolText(_("Create Route"), " (Ctrl-R)"), "MUI_route");
 
   g_MainToolbar->AddToolItem(tic);
 
@@ -6925,7 +6935,7 @@ ocpnToolBarSimple *MyFrame::CreateMasterToolbar() {
   //  And finally add the MOB tool
   tic = new ToolbarItemContainer(
       ID_MOB, style->GetToolIcon("mob_btn", TOOLICON_NORMAL), wxITEM_NORMAL,
-      wxString(_("Drop MOB Marker")) << _(" (Ctrl-Space)"), "mob_btn");
+      _toolText(_("Drop MOB Marker"), _(" (Ctrl-Space)")), "mob_btn");
   g_MainToolbar->AddToolItem(tic);
 
   // Build the toolbar
