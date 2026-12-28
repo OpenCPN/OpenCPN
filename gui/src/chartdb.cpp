@@ -242,9 +242,33 @@ ChartDB::~ChartDB() {
 bool ChartDB::LoadBinary(const wxString &filename,
                          ArrayOfCDI &dir_array_check) {
   m_dir_array = dir_array_check;
-  return ChartDatabase::Read(filename);
+  if (!ChartDatabase::Read(filename)) return false;
 
-  // Check chartDirs against dir_array_check
+#ifdef __OCPN__IOS__
+  // Check chartDirs against dir_array_check.
+  // iOS: the app's data container gets a new path on reinstall. A directory in
+  // the database that no longer exists and is not configured makes the
+  // database invalid; a configured directory that is offline is kept.
+  for (const wxString &dir : GetChartDirArrayString()) {
+    if (wxDirExists(dir)) continue;
+    bool configured = false;
+    for (unsigned int j = 0; j < dir_array_check.GetCount(); j++) {
+      if (dir.IsSameAs(dir_array_check[j].fullpath)) {
+        configured = true;
+        break;
+      }
+    }
+    if (!configured) {
+      wxLogMessage(
+          "Chartdb: chart directory no longer exists, rebuilding database");
+      active_chartTable.clear();
+      active_chartTable_pathindex.clear();
+      SetValid(false);
+      return false;
+    }
+  }
+#endif
+  return true;
 }
 
 void ChartDB::DeleteCacheEntry(CacheEntry *pce, bool bDelTexture,
