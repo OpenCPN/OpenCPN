@@ -92,6 +92,12 @@ static bool IsAndroid() { return true; }
 static bool IsAndroid() { return false; }
 #endif
 
+#ifdef __OCPN__IOS__
+static bool IsIos() { return true; }
+#else
+static bool IsIos() { return false; }
+#endif
+
 static bool IsWindows() {
   return wxPlatformInfo::Get().GetOperatingSystemId() & wxOS_WINDOWS;
 }
@@ -174,7 +180,10 @@ public:
 #endif
     auto on_clicked = [&](wxCommandEvent& e) { OnClick(e); };
     m_serial_btn->Bind(wxEVT_RADIOBUTTON, on_clicked);
-    wbox->Add(m_serial_btn, wxSizerFlags().Border());
+    if (IsIos())
+      m_serial_btn->Hide();  // The serial port list is always empty on iOS
+    else
+      wbox->Add(m_serial_btn, wxSizerFlags().Border());
 
     m_net_btn->Bind(wxEVT_RADIOBUTTON, on_clicked);
     wbox->Add(m_net_btn, wxSizerFlags().Border());
