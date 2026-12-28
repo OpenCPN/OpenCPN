@@ -29,14 +29,21 @@ static bool IsWindows() {
   return wxPlatformInfo::Get().GetOperatingSystemId() & wxOS_WINDOWS;
 }
 
+#ifdef __OCPN__IOS__
+static bool IsIos() { return true; }
+#else
+static bool IsIos() { return false; }
+#endif
+
 /**
  * Return size of multiline string. GetTextExtent() is supposed to do this,
- * but as of wxWidgets 3.3 it's broken on windows.
+ * but as of wxWidgets 3.3 it's broken on windows. On iOS it takes the text
+ * as one line.
  *
  * Add some margin heuristics.
  */
 static wxSize GetTextSize(wxWindow* window, const std::string text) {
-  if (!IsWindows()) {
+  if (!IsWindows() && !IsIos()) {
     wxSize size =  window->GetTextExtent(text);
     return {size.x * 10 / 9, size.y *  5 / 4};
   }
