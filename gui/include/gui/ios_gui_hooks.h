@@ -27,10 +27,30 @@
 
 #ifdef __OCPN__IOS__
 
+class ArrayOfCDI;
 class wxAuiManager;
+class wxConfigBase;
 class wxString;
 
 void ocpnios_FloatPluginPanes(wxAuiManager* mgr);
+
+/**
+ * Maps a path into the shared data of an earlier app bundle onto the shared
+ * data of the current bundle, if that file exists.
+ */
+void ocpnios_MapBundleDataPath(wxString& val);
+
+/**
+ * Maps a chart directory (with its "^" suffix) that no longer exists, in an
+ * earlier data container of the app, onto the current container, if the
+ * directory exists there, and counts it in nAdjustChartDirs. The earlier
+ * container is the one saved in config by the previous run; without a saved
+ * one, any container. Saves the current container in config.
+ * @return false if the directory is in dirs already and must be dropped; it
+ * is counted in nAdjustChartDirs then.
+ */
+bool ocpnios_MapContainerChartDir(wxConfigBase& config, const ArrayOfCDI& dirs,
+                                  wxString& dirname, int& nAdjustChartDirs);
 
 /**
  * Shows the welcome message as an iOS alert with Agree and Cancel.
