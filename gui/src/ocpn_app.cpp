@@ -1778,7 +1778,12 @@ void MyApp::LoadChartDatabase() {
   ChartData = new ChartDB();
   if (g_NeedDBUpdate == 0 && ChartDirArray.GetCount() &&
       !ChartData->LoadBinary(ChartListFileName, ChartDirArray)) {
+#ifdef __OCPN__IOS__
+    // iOS: start the update right away, without a message to confirm.
+    g_NeedDBUpdate = 2;
+#else
     g_NeedDBUpdate = 1;
+#endif
     g_restore_dbindex = 0;
   }
 
