@@ -527,7 +527,7 @@ index 22d141b..dda8386 100644
 +#ifdef Q_OS_IOS
 +// iOS: QIOSFileDialog could not present itself above a sheet and then hung in its
 +// own event loop (e.g. WeatherRouting > File > Open). The app provides its own
-+// document picker (app/ios/file_picker.mm); without that function Qt is used.
++// document picker (ios/file_picker.mm); without that function Qt is used.
 +bool ocpnios_pick_open_file(const QString& title, const QString& dir, QString* out)
 +    __attribute__((weak));
 +
@@ -586,7 +586,7 @@ index 22d141b..dda8386 100644
  }
  
 +#ifdef Q_OS_IOS
-+// iOS: the folder picker also uses the iOS document picker (app/ios/file_picker.mm);
++// iOS: the folder picker also uses the iOS document picker (ios/file_picker.mm);
 +// the Qt one did not appear.
 +bool ocpnios_pick_folder(const QString& title, const QString& dir, QString* out)
 +    __attribute__((weak));
