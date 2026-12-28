@@ -1188,6 +1188,9 @@ void OCPNPlatform::SetDefaultOptions() {
 #ifdef __OCPN__IOS__
   // iOS: scale toolbar and compass to the screen size, as on Android.
   g_bresponsive = true;
+  // iOS: larger chart text and soundings, for a small screen.
+  g_ENCSoundingScaleFactor = 5;
+  g_ENCTextScaleFactor = 5;
 #endif
 
   // Initial S52/S57 options
@@ -1217,6 +1220,10 @@ void OCPNPlatform::SetDefaultOptions() {
     pConfig->Write("ZoomDetailFactorVector", 3);
 
     pConfig->Write("nColorScheme", 1);  // higher contrast on NOAA RNCs
+#ifdef __OCPN__IOS__
+    pConfig->Write("ENCSoundingScaleFactor", g_ENCSoundingScaleFactor);
+    pConfig->Write("ENCTextScaleFactor", g_ENCTextScaleFactor);
+#endif
 
 // A few more often requested defaults, not applicable to Android
 #ifndef __ANDROID__
