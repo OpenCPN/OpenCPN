@@ -4893,6 +4893,15 @@ OCPNSoundPanel::OCPNSoundPanel(wxWindow* parent, wxWindowID id,
   SetSoundFileLabel(m_sound_file);
 
   //  Select/Test sound
+#ifdef __OCPN__IOS__
+  // iOS: the Select and Test buttons stacked at full width.
+  wxBoxSizer* soundSizer1 = new wxBoxSizer(wxVERTICAL);
+  StaticBoxSizer1->Add(soundSizer1, 0, wxALL | wxEXPAND, border_size);
+  SelSound = new wxButton(this, ID_SELECTSOUND, selectLegend);
+  soundSizer1->Add(SelSound, 0, wxBOTTOM | wxEXPAND, group_item_spacing * 2);
+  TestSound = new wxButton(this, ID_TESTSOUND, _("Test"));
+  soundSizer1->Add(TestSound, 0, wxEXPAND);
+#else
   wxFlexGridSizer* soundSizer1 = new wxFlexGridSizer(3);
   soundSizer1->SetHGap(border_size * 2);
   StaticBoxSizer1->Add(soundSizer1, 1, wxALL | wxLEFT, border_size);
@@ -4904,6 +4913,7 @@ OCPNSoundPanel::OCPNSoundPanel(wxWindow* parent, wxWindowID id,
   TestSound = new wxButton(this, ID_TESTSOUND, _("Test"), wxDefaultPosition,
                            m_small_button_size, 0);
   soundSizer1->Add(TestSound, 0, wxALL | wxALIGN_RIGHT, group_item_spacing);
+#endif
   auto sound_action = [this](ObservedEvt ev) { m_soundPlaying = false; };
   m_sound_sp_done_listener.Init(m_on_sp_sound_done, sound_action);
 }
