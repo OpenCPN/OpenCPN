@@ -2194,7 +2194,8 @@ GribPreferencesDialogBase::GribPreferencesDialogBase(
 
   wxStaticBoxSizer* sbSizerFolder;
   sbSizerFolder = new wxStaticBoxSizer(
-      new wxStaticBox(this, wxID_ANY, _("Grib File Directory")), wxHORIZONTAL);
+      new wxStaticBox(scrollWin, wxID_ANY, _("Grib File Directory")),
+      wxHORIZONTAL);
 
   m_textDirectory =
       new wxTextCtrl(scrollWin, wxID_ANY, wxEmptyString, wxDefaultPosition,
