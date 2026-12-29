@@ -66,6 +66,10 @@ set(SRC
 if ("${OCPN_WX_VERSION}" GREATER_EQUAL 32)
 endif ()
 
+if (MSVC OR LINUX)
+  list(APPEND SRC plugin_install_tests.cpp)
+endif ()
+
 if (LINUX)
   list(APPEND SRC n2k_tests.cpp)
 endif ()

@@ -584,8 +584,6 @@ static void run_update_dialog(PluginListPanel* parent, const PlugInData* pic,
   }
 
 #endif
-  //  Check the library compatibility of the subject plugin
-  //  Find the plugin library file, looking for "_pi.{dll/so/dylib file}
 #ifdef __WXMSW__
   wxString pispec = "_pi.dll";
 #elif defined(__WXOSX__)
