@@ -83,7 +83,7 @@ private:
 
     /** Create object which invokes action when kp is notified. */
     ObsListener(const obs::KeyProvider& kp, std::function<void()> action)
-        : ObsListener(kp, [&](ObservedEvt&) { action(); }) {}
+        : ObsListener(kp, [action](ObservedEvt&) { action(); }) {}
 
     /** Initiate an object yet not listening. */
     void Init(const obs::KeyProvider& kp,
