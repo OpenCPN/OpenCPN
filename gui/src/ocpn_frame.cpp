@@ -131,6 +131,9 @@
 #include "navutil.h"
 #include "ocpn_aui_manager.h"
 #include "ocpn_frame.h"
+#ifdef __OCPN__IOS__
+#include "ios_gui_hooks.h"
+#endif
 #include "ocpn_platform.h"
 #include "ocpn_plugin.h"
 #include "o_senc.h"
@@ -1006,6 +1009,9 @@ void MyFrame::SetAndApplyColorScheme(ColorScheme cs) {
       user_colors::GetMapByScheme(SchemeName.ToStdString());
 
   SetSystemColors(cs);
+#ifdef __OCPN__IOS__
+  IosApplySchemeColors(this);
+#endif
 
   // ..For each canvas...
   for (unsigned int i = 0; i < g_canvasArray.GetCount(); i++) {
@@ -2046,9 +2052,19 @@ void MyFrame::OnIconize(wxIconizeEvent &event) {
 #endif
 }
 
+#ifdef __OCPN__IOS__
+void MyFrame::OnSize(wxSizeEvent &event) { IosOnSize(); }
+#else
 void MyFrame::OnSize(wxSizeEvent &event) { ODoSetSize(); }
+#endif
 
 void MyFrame::ODoSetSize() {
+#ifdef __OCPN__IOS__
+  // iOS: building the status bar below resizes the frame again; IosOnSize()
+  // ignores the size events while this runs.
+  if (m_ios_in_set_size) return;
+  m_ios_in_set_size = true;
+#endif
   int x, y;
   GetClientSize(&x, &y);
   //      Resize the children
@@ -2152,6 +2168,10 @@ void MyFrame::ODoSetSize() {
     m_pStatusBar->SetMinHeight(min_height);
 //        qDebug() <<"StatusBar min height:" << min_height << "StatusBar font
 //        points:" << pstat_font->GetPointSize();
+#elif defined(__OCPN__IOS__)
+    // iOS: the colours of the current scheme, so the text stays readable at
+    // the bottom of the screen.
+    IosApplySchemeColors(this);
 #endif
     //        wxString msg;
     //        msg.Printf(_T("StatusBar min height: %d    StatusBar font points:
@@ -2220,6 +2240,9 @@ void MyFrame::ODoSetSize() {
   }
 
   if (g_pauimgr) g_pauimgr->Update();
+#ifdef __OCPN__IOS__
+  m_ios_in_set_size = false;
+#endif
 }
 
 void MyFrame::PositionConsole() {
@@ -3585,6 +3608,10 @@ void MyFrame::BuildMenuBar() {
       g_bTempShowMenuBar)  // allows pressing alt to temporarily show
     showMenuBar = true;
 #endif
+#ifdef __OCPN__IOS__
+  // iOS: no menu bar, as on Android.
+  showMenuBar = false;
+#endif
 
   if (showMenuBar) {
     //  Menu bar has some dependencies on S52 PLIB, so be sure it is loaded.
@@ -4906,6 +4933,9 @@ void MyFrame::OnInitTimer(wxTimerEvent &event) {
       gFrame->FrameCOGTimer.Start(2000, wxTIMER_CONTINUOUS);
       //      Start up the Ten Hz timer....
       gFrame->FrameTenHzTimer.Start(100, wxTIMER_CONTINUOUS);
+#ifdef __OCPN__IOS__
+      IosOnStartupDone();
+#endif
 
       break;
     }
@@ -7312,6 +7342,9 @@ void ApplyLocale() {
   }
 
   if (!bno_load) g_pauimgr->LoadPerspective(perspective, false);
+#ifdef __OCPN__IOS__
+  ocpnios_FloatPluginPanes(g_pauimgr);
+#endif
 
   g_pauimgr->Update();
 
