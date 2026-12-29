@@ -241,6 +241,8 @@ set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/icon_combo.cpp
     ${CMAKE_SOURCE_DIR}/ios/internal_gps.mm
     ${CMAKE_SOURCE_DIR}/ios/ios_sound.mm
+    ${CMAKE_SOURCE_DIR}/ios/open_in.cpp
+    ${CMAKE_SOURCE_DIR}/ios/open_in.mm
     ${CMAKE_SOURCE_DIR}/ios/row_button.cpp
     ${CMAKE_SOURCE_DIR}/ios/options_nav.cpp
     ${CMAKE_SOURCE_DIR}/ios/saved_paths.cpp
