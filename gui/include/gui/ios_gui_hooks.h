@@ -27,10 +27,17 @@
 
 #ifdef __OCPN__IOS__
 
+#include <functional>
+
 class ArrayOfCDI;
 class wxAuiManager;
+class wxButton;
 class wxConfigBase;
+class wxGrid;
+class wxGridCellRenderer;
 class wxString;
+class wxWindow;
+enum class ConnState;
 
 void ocpnios_FloatPluginPanes(wxAuiManager* mgr);
 
@@ -57,6 +64,55 @@ bool ocpnios_MapContainerChartDir(wxConfigBase& config, const ArrayOfCDI& dirs,
  * @return true when the user agrees.
  */
 bool ocpnios_ShowNavWarning(const wxString& title, const wxString& message);
+
+/**
+ * Call on_tap(row, col) for a tap on a cell of the grid: finger down and up
+ * at the same place. Takes the left mouse events of the grid window, so the
+ * grid sends no cell click of its own and a drag selects nothing. With
+ * on_delete, a swipe to the left that starts on a row shows a red delete
+ * button at the end of that row; a tap on the button calls on_delete(row),
+ * a touch elsewhere on the grid takes the button away.
+ */
+void ocpnios_BindCellTap(wxGrid* grid, std::function<void(int, int)> on_tap,
+                         std::function<void(int)> on_delete = nullptr);
+
+/**
+ * A grid cell renderer that draws the cell values "1" and "" as a switch
+ * that is on or off. The caller gets one reference, for
+ * wxGridCellAttr::SetRenderer().
+ */
+wxGridCellRenderer* ocpnios_NewSwitchCellRenderer();
+
+/**
+ * A grid cell renderer for column 1 of the connection list: the first line
+ * of the cell value, and in grey below it the rest and the value of the
+ * state column. The caller gets one reference, for
+ * wxGridCellAttr::SetRenderer().
+ */
+wxGridCellRenderer* ocpnios_NewConnectionTextRenderer();
+
+/**
+ * Show a button as a row under a list: flat, white, the label at the left
+ * with a plus sign before it and without three dots after it.
+ */
+void ocpnios_RowButtonLook(wxButton* button);
+
+/**
+ * Show a button as a row of its own: flat, white, round corners, the label
+ * at the left.
+ */
+void ocpnios_NavRowLook(wxButton* button);
+
+/**
+ * Show a list and the row under it as one card: no frame around the list,
+ * round corners at the top of the list and at the bottom of the row, and
+ * at the top of the row while the list is hidden. The corners get the
+ * colour of the parent of the two windows.
+ */
+void ocpnios_CardLook(wxWindow* list, wxWindow* last_row);
+
+/** The state of a connection as a short word, empty when there is none. */
+wxString ocpnios_ConnStateWord(ConnState state);
 
 #endif  // __OCPN__IOS__
 

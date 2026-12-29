@@ -60,6 +60,11 @@
 #include "priority_gui.h"
 #include "std_filesystem.h"
 
+#ifdef __OCPN__IOS__
+#include "model/gui.h"
+#include "ios_gui_hooks.h"
+#endif
+
 static constexpr auto TopScrollWindowName = "TopScroll";
 
 static const std::string kInfoHeader = _("OpenCPN help");
@@ -308,6 +313,20 @@ public:
       // width that is left.
       HideCol(2);
       HideCol(3);
+      // No edit column: a tap on the row edits it, see OnClickCell().
+      HideCol(5);
+      // The state is a word below the name too, see OnConnectionChange().
+      HideCol(4);
+      // No delete column: a swipe to the left over the row shows a delete
+      // button.
+      HideCol(6);
+      // No grid lines: the cell renderers draw the line under a row.
+      EnableGridLines(false);
+      // The switch at the right end of the row.
+      SetColPos(0, GetNumberCols() - 1);
+      // No grid cursor: a frame around the cell that was tapped last.
+      SetCellHighlightPenWidth(0);
+      SetCellHighlightROPenWidth(0);
       // A minimum width, so that the list also follows a page that gets
       // narrower: its best width is the width it has.
       SetMinSize(wxSize(
@@ -335,8 +354,15 @@ public:
     // wxGridEvent.GetCol() and GetRow() are not const until wxWidgets 3.2
     Bind(wxEVT_GRID_LABEL_LEFT_CLICK,
          [&](wxGridEvent& ev) { HandleSort(ev.GetCol()); });
+#ifdef __OCPN__IOS__
+    // iOS: on a tap, not when the finger goes down.
+    ocpnios_BindCellTap(
+        this, [&](int row, int col) { OnClickCell(row, col); },
+        [&](int row) { HandleDelete(row); });
+#else
     Bind(wxEVT_GRID_CELL_LEFT_CLICK,
          [&](wxGridEvent& ev) { OnClickCell(ev.GetRow(), ev.GetCol()); });
+#endif
     Bind(wxEVT_PAINT, [&](wxPaintEvent& ev) {
       SetColAttributes(dynamic_cast<const wxWindow*>(ev.GetEventObject()));
       ev.Skip();
@@ -521,11 +547,20 @@ private:
     auto enable_attr = new wxGridCellAttr();
     enable_attr->SetAlignment(wxALIGN_CENTRE, wxALIGN_CENTRE);
 
+#ifdef __OCPN__IOS__
+    // iOS: a switch; OnClickCell() toggles it, the cell is read-only so its
+    // editor does not open. The columns are not auto-sized, so make room for
+    // it.
+    enable_attr->SetRenderer(ocpnios_NewSwitchCellRenderer());
+    enable_attr->SetReadOnly(true);
+    SetColSize(0, wxMax(GetColSize(0), 8 * wxWindow::GetCharWidth()));
+#else
     if (IsAndroid())
       enable_attr->SetRenderer(
           new BitmapEnableCellRenderer(wxWindow::GetCharWidth() * 3 / 2, m_cs));
     else
       enable_attr->SetRenderer(new wxGridCellBoolRenderer());
+#endif
 
     enable_attr->SetEditor(new wxGridCellBoolEditor());
     if (IsWindows()) enable_attr->SetBackgroundColour(GetGlobalColor("DILG1"));
@@ -534,6 +569,9 @@ private:
     auto protocol_attr = new wxGridCellAttr();
     protocol_attr->SetAlignment(wxALIGN_LEFT, wxALIGN_CENTRE);
     protocol_attr->SetReadOnly(true);
+#ifdef __OCPN__IOS__
+    protocol_attr->SetRenderer(ocpnios_NewConnectionTextRenderer());
+#endif
     if (IsWindows())
       protocol_attr->SetBackgroundColour(GetGlobalColor("DILG1"));
     SetColAttr(1, protocol_attr);
@@ -579,6 +617,10 @@ private:
       HandleEnable(row);
     else if (col == 5) {
       HandleEdit(row);
+#ifdef __OCPN__IOS__
+    } else if (col == 1) {
+      HandleEdit(row);
+#endif
     } else if (col == 6) {
       HandleDelete(row);
     }
@@ -633,6 +675,10 @@ private:
           refresh_needed = true;
           break;
       }
+#ifdef __OCPN__IOS__
+      // iOS: a word instead of a symbol; column 1 shows it.
+      SetCellValue(row, 4, ocpnios_ConnStateWord(state));
+#endif
     }
     if (refresh_needed) ForceRefresh();
   }
@@ -977,10 +1023,38 @@ public:
                                      on_edit_conn);
     vbox->AddSpacer(wxWindow::GetCharHeight());
     auto conn_flags = wxSizerFlags().Border();
-    if (IsAndroid() || IsIos()) conn_flags = wxSizerFlags().Border().Expand();
+    if (IsAndroid()) {
+      conn_flags = wxSizerFlags().Border().Expand();
+    } else if (IsIos()) {
+      // The full width, and no space above the row to add a connection.
+      conn_flags = wxSizerFlags().Border(wxLEFT | wxRIGHT | wxTOP).Expand();
+    }
     vbox->Add(conn_grid, conn_flags);
-    vbox->Add(new AddConnectionButton(this, m_evt_add_connection, on_edit_conn),
-              wxSizerFlags().Border());
+    auto add_button =
+        new AddConnectionButton(this, m_evt_add_connection, on_edit_conn);
+#ifdef __OCPN__IOS__
+    // iOS: a row under the list, not a button.
+    ocpnios_RowButtonLook(add_button);
+    ocpnios_CardLook(conn_grid, add_button);
+    vbox->Add(add_button,
+              wxSizerFlags().Border(wxLEFT | wxRIGHT | wxBOTTOM).Expand());
+    // iOS: there is no menu bar, so the Data Monitor opens from a row of its
+    // own under the list.
+    auto monitor_button = new wxButton(this, wxID_ANY, _("Data Monitor"));
+    monitor_button->Bind(wxEVT_BUTTON, [](wxCommandEvent&) {
+      wxWindow* monitor = wxWindow::FindWindowByName(kDataMonitorWindowName);
+      if (monitor) {
+        monitor->Show();
+        monitor->Raise();
+      }
+    });
+    ocpnios_NavRowLook(monitor_button);
+    vbox->AddSpacer(wxWindow::GetCharHeight());
+    vbox->Add(monitor_button,
+              wxSizerFlags().Border(wxLEFT | wxRIGHT | wxBOTTOM).Expand());
+#else
+    vbox->Add(add_button, wxSizerFlags().Border());
+#endif
     vbox->Add(0, wxWindow::GetCharHeight());  // Expanding spacer
     auto panel_flags =
         wxSizerFlags().Border(wxLEFT | wxDOWN | wxRIGHT).Expand();

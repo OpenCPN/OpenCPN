@@ -232,10 +232,15 @@ set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/about_dialog.cpp
     ${CMAKE_SOURCE_DIR}/ios/app_active.cpp
     ${CMAKE_SOURCE_DIR}/ios/aui_panes.cpp
+    ${CMAKE_SOURCE_DIR}/ios/card_corners.cpp
+    ${CMAKE_SOURCE_DIR}/ios/connection_row.cpp
+    ${CMAKE_SOURCE_DIR}/ios/connection_switch.cpp
     ${CMAKE_SOURCE_DIR}/ios/file_picker.mm
+    ${CMAKE_SOURCE_DIR}/ios/grid_tap.cpp
     ${CMAKE_SOURCE_DIR}/ios/icon_combo.cpp
     ${CMAKE_SOURCE_DIR}/ios/internal_gps.mm
     ${CMAKE_SOURCE_DIR}/ios/ios_sound.mm
+    ${CMAKE_SOURCE_DIR}/ios/row_button.cpp
     ${CMAKE_SOURCE_DIR}/ios/saved_paths.cpp
     ${CMAKE_SOURCE_DIR}/ios/startup_busy.mm
     ${CMAKE_SOURCE_DIR}/ios/touch_gestures.cpp

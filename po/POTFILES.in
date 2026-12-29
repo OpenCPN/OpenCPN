@@ -509,3 +509,8 @@ gui/src/mbtiles/tile_descr.h
 gui/src/mbtiles/tile_queue.h
 gui/src/mbtiles/tile_thread.cpp
 gui/src/mbtiles/tile_thread.h
+
+ios/connection_row.cpp
+ios/internal_gps.mm
+ios/startup_busy.mm
+ios/welcome.mm
