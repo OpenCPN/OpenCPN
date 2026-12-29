@@ -75,6 +75,14 @@ bool wxEmail::Send(wxMailMessage& message, int sendMethod,
     return session.Send(message);
 #endif
 }
+#elif defined(__OCPN__IOS__)
+// wxSystem() is not declared in the iOS build.
+bool wxEmail::Send(wxMailMessage& message, int sendMethod,
+                   const wxString& profileName, const wxString& sendMail2,
+                   const wxString& sendMail1, const wxString& sendMail0) {
+  wxLogMessage("Send eMail not available on iOS");
+  return false;
+}
 #elif defined(__UNIX__)
 bool wxEmail::Send(wxMailMessage& message, int sendMethod,
                    const wxString& profileName, const wxString& sendMail2,

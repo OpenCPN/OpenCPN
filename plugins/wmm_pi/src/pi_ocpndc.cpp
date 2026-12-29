@@ -31,6 +31,7 @@
 #include "qdebug.h"
 #endif
 
+#include <list>
 #include <vector>
 
 #include <wx/wxprec.h>
