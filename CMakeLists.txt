@@ -460,9 +460,12 @@ if (QT_ANDROID)
     "-Wno-potentially-evaluated-expression" "-Wno-overloaded-virtual"
     "-Wno-unused-command-line-argument" "-Wno-unknown-pragmas"
   )
-  if (CMAKE_BUILD_TYPE MATCHES "Debug")
+
+  # Force "-O0" for Android as debug helper, remove for full Prod.
+  #if (CMAKE_BUILD_TYPE MATCHES "Debug")
     add_compile_options("-O0")
-  endif ()
+    string(APPEND CMAKE_CXX_FLAGS_DEBUG " -O0")
+  #endif ()
   set(CMAKE_SHARED_LINKER_FLAGS "-Wl,-soname,libgorp.so -Wl,--build-id")
 
   include(FetchContent)
