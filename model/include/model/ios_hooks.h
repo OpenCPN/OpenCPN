@@ -32,6 +32,9 @@ void ocpnios_ShowBusyHud();
 void ocpnios_ShowStartupBusy();
 void ocpnios_WaitUntilActive();
 
+/** Offers the file at path (UTF-8) in the iOS share sheet. */
+void IosShareFile(const char* path);
+
 #endif  // __OCPN__IOS__
 
 #endif  // IOS_HOOKS_H_

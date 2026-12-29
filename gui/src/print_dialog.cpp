@@ -23,6 +23,9 @@
 
 #include "gui_lib.h"
 #include "print_dialog.h"
+#ifdef __OCPN__IOS__
+#include "model/ios_hooks.h"
+#endif
 
 PrintDialog::PrintDialog() {
   wxPrintData data;
@@ -62,5 +65,9 @@ void PrintDialog::Print(wxWindow* parent, wxPrintout* output) {
   } else {
     wxPrintData data = printer.GetPrintDialogData().GetPrintData();
     m_print_data.SetPrintData(data);
+#ifdef __OCPN__IOS__
+    // iOS: the printout is a PDF file; offer it in the iOS share sheet.
+    IosShareFile(data.GetFilename().utf8_str());
+#endif
   }
 }
