@@ -69,6 +69,7 @@
 #include "observable/configvar.h"
 
 #include "model/base_platform.h"
+#include "model/builtin_plugins.h"
 #include "model/catalog_handler.h"
 #include "model/catalog_parser.h"
 #include "model/config_vars.h"
@@ -488,6 +489,13 @@ bool PluginLoader::LoadAllPlugIns(bool load_enabled, bool keep_orphans) {
     wxLogMessage("Loading plugins from dir: %s", wxdir.mb_str().data());
     if (LoadPlugInDirectory(wxdir, load_enabled)) any_dir_loaded = true;
   }
+  // Plugins linked into the executable, offered as files in the last dir.
+  // The result is ignored, as in LoadPlugInDirectory().
+  if (!dirs.empty()) {
+    wxString base = wxString(dirs.back()) + sep;
+    for (const auto& p : GetBuiltinPlugins())
+      LoadPluginCandidate(base + p.file_name, load_enabled);
+  }
 
   // Read the default ocpn-plugins.xml, and update/merge the plugin array
   // This only needs to happen when the entire universe (enabled and disabled)
@@ -516,7 +524,10 @@ bool PluginLoader::LoadPluginCandidate(const wxString& file_name,
     }
     CreateLoadStamp(plugin_loadstamp.ToStdString());
   }
-  wxDateTime plugin_modification = wxFileName(file_name).GetModificationTime();
+  wxDateTime plugin_modification =
+      FindBuiltinPlugin(file_name.ToStdString())
+          ? wxDateTime(static_cast<time_t>(0))
+          : wxFileName(file_name).GetModificationTime();
   wxLog::FlushActive();
 
 #ifdef __ANDROID__
@@ -1260,6 +1271,7 @@ FailureEpilogue:
 #endif  // USE_LIBELF
 
 bool PluginLoader::CheckPluginCompatibility(const wxString& plugin_file) {
+  if (FindBuiltinPlugin(plugin_file.ToStdString())) return true;
   bool b_compat = false;
 #ifdef __WXOSX__
   // TODO: Actually do some tests (In previous versions b_compat was initialized
@@ -1511,42 +1523,8 @@ PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file) {
   }
 }
 
-PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file,
+create_t* PluginLoader::LoadPluginLibrary(const wxString& plugin_file,
                                           PlugInContainer* pic) {
-  wxLogMessage(wxString("PluginLoader: Loading PlugIn: ") + plugin_file);
-
-  if (plugin_file.empty()) {
-    wxLogMessage("Ignoring loading of empty path");
-    return nullptr;
-  }
-
-  if (!wxIsReadable(plugin_file)) {
-    wxLogMessage("Ignoring unreadable plugin %s",
-                 plugin_file.ToStdString().c_str());
-    LoadError le(LoadError::Type::Unreadable, plugin_file.ToStdString());
-    load_errors.push_back(le);
-    return nullptr;
-  }
-
-  // Check if blacklisted, exit if so.
-  auto sts =
-      m_blacklist->get_status(pic->m_common_name.ToStdString(),
-                              pic->m_version_major, pic->m_version_minor);
-  if (sts != plug_status::unblocked) {
-    wxLogDebug("Refusing to load blacklisted plugin: %s",
-               pic->m_common_name.ToStdString().c_str());
-    return nullptr;
-  }
-  auto data = m_blacklist->get_library_data(plugin_file.ToStdString());
-  if (!data.name.empty()) {
-    wxLogDebug("Refusing to load blacklisted library: %s",
-               plugin_file.ToStdString().c_str());
-    return nullptr;
-  }
-  pic->m_plugin_file = plugin_file;
-  pic->m_status =
-      PluginStatus::Unmanaged;  // Status is updated later, if necessary
-
   // load the library
   if (pic->m_library.IsLoaded()) pic->m_library.Unload();
   pic->m_library.Load(plugin_file);
@@ -1599,6 +1577,50 @@ PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file,
     }
     return nullptr;
   }
+  return create_plugin;
+}
+
+PlugInContainer* PluginLoader::LoadPlugIn(const wxString& plugin_file,
+                                          PlugInContainer* pic) {
+  wxLogMessage(wxString("PluginLoader: Loading PlugIn: ") + plugin_file);
+
+  if (plugin_file.empty()) {
+    wxLogMessage("Ignoring loading of empty path");
+    return nullptr;
+  }
+
+  const BuiltinPlugin* builtin = FindBuiltinPlugin(plugin_file.ToStdString());
+  if (!builtin && !wxIsReadable(plugin_file)) {
+    wxLogMessage("Ignoring unreadable plugin %s",
+                 plugin_file.ToStdString().c_str());
+    LoadError le(LoadError::Type::Unreadable, plugin_file.ToStdString());
+    load_errors.push_back(le);
+    return nullptr;
+  }
+
+  // Check if blacklisted, exit if so.
+  auto sts =
+      m_blacklist->get_status(pic->m_common_name.ToStdString(),
+                              pic->m_version_major, pic->m_version_minor);
+  if (sts != plug_status::unblocked) {
+    wxLogDebug("Refusing to load blacklisted plugin: %s",
+               pic->m_common_name.ToStdString().c_str());
+    return nullptr;
+  }
+  auto data = m_blacklist->get_library_data(plugin_file.ToStdString());
+  if (!data.name.empty()) {
+    wxLogDebug("Refusing to load blacklisted library: %s",
+               plugin_file.ToStdString().c_str());
+    return nullptr;
+  }
+  pic->m_plugin_file = plugin_file;
+  pic->m_status =
+      PluginStatus::Unmanaged;  // Status is updated later, if necessary
+
+  create_t* create_plugin =
+      builtin ? builtin->create : LoadPluginLibrary(plugin_file, pic);
+  if (!create_plugin) return nullptr;
+  if (builtin) pic->m_destroy_fn = builtin->destroy;
 
   // create an instance of the plugin class
   opencpn_plugin* plug_in = create_plugin(this);
