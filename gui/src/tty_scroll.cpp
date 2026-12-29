@@ -32,6 +32,11 @@
 
 #include "tty_scroll.h"
 #include "model/config_vars.h"
+#ifdef __OCPN__IOS__
+#include <wx/control.h>
+
+#include "ios_gui_hooks.h"
+#endif
 
 // Recursive include of winsock2.h -> redefined DrawText.
 // See: https://forums.wxwidgets.org/viewtopic.php?f=19&t=51849
@@ -156,12 +161,23 @@ void TtyScroll::DrawLine(wxDC& dc, const Logline& ll, int data_pos, int y) {
     iface = std::string("...") + iface.substr(iface.size() - 27);
   ws << iface << " ";
 
+#ifdef __OCPN__IOS__
+  // iOS: the source line is shortened to the window width too.
+  if (dc.GetTextExtent(ws).GetWidth() > GetClientSize().x)
+    ws = wxControl::Ellipsize(ws, dc, wxELLIPSIZE_END, GetClientSize().x);
+#endif
   dc.DrawText(ws, 0, y);
   ws = "";
   ws << ll.message << error_msg.str();
+#ifdef __OCPN__IOS__
+  // iOS: the message on its own lines below the source; iOS app layer. The
+  // lines fit the window, so m_text_width stays 0: no horizontal scrolling.
+  IosDrawTtyMessage(this, dc, ws, y, m_line_height);
+#else
   dc.DrawText(ws, data_pos, y);
   m_text_width =
       std::max(m_text_width, GetTextExtent(ws).GetWidth() + data_pos);
+#endif
 }
 
 TtyScroll::TtyScroll(wxWindow* parent, int n_lines)
@@ -169,6 +185,10 @@ TtyScroll::TtyScroll(wxWindow* parent, int n_lines)
   SetName("TtyScroll");
   wxClientDC dc(this);
   dc.GetTextExtent("Line Height", NULL, &m_line_height);
+#ifdef __OCPN__IOS__
+  // iOS: the source, and the message over two lines below it (DrawLine).
+  m_line_height *= 3;
+#endif
   SetScrollRate(m_line_height, m_line_height);
   for (unsigned i = 0; i < m_n_lines; i++) m_lines.push_back(Logline());
   SetColors(std::make_unique<UserColorsByState>());
@@ -176,7 +196,12 @@ TtyScroll::TtyScroll(wxWindow* parent, int n_lines)
 }
 
 void TtyScroll::OnSize(wxSizeEvent& ev) {
+#ifdef __OCPN__IOS__
+  // iOS: the number of entries that fit, three text lines each.
+  m_n_lines = std::max(1, ev.GetSize().y / std::max(1, m_line_height));
+#else
   m_n_lines = ev.GetSize().y / GetCharHeight();
+#endif
   while (m_lines.size() < m_n_lines) m_lines.push_back(Logline());
   ev.Skip();
 }
