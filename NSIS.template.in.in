@@ -181,7 +181,7 @@ CMake variables
 	!include FileFunc.nsh
 	!include WinVer.nsh
 
-	!include UAC.nsh
+	!include OcpnUac.nsh
 
 	!define MUI_UI "@CPACK_NSIS_DIR@/UI/opencpn_ui.exe"
 
@@ -984,7 +984,7 @@ Function .onInit
 
 	;# UAC check if user has Admin privileges and prompt for elevation if not
 	uac_tryagain:
-	!insertmacro UAC_RunElevated
+	!insertmacro OCPN_RunElevated
 	StrCpy $Inst_Or_Uninst "$(Installer)"
 	${Switch} $0
 	${Case} 0
@@ -3498,7 +3498,7 @@ Function un.onInit
 
 	;# UAC check if user has Admin privileges and prompt for elevation if not
 	uac_tryagain:
-	!insertmacro UAC_RunElevated
+	!insertmacro OCPN_RunElevated
 	StrCpy $Inst_Or_Uninst "$(Uninstaller)"
 	${Switch} $0
 	${Case} 0
