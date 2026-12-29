@@ -73,6 +73,22 @@ jobs:
           ls -l build/cli/$CONFIGURATION/opencpn-cmd.exe || exit 1
           ls -l build/test/$CONFIGURATION/tests.exe || exit 1
 
+      - name: Check Windows chart-safety exports used by Weather Routing
+        shell: pwsh
+        run: |
+          $symbols = dumpbin /nologo /exports "build/$env:CONFIGURATION/opencpn.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($name in @(
+            'RegisterSegmentSafetyTileCache', 'GetSegmentSafetyChartIdentity',
+            'CheckSegmentSafety', 'PrewarmSegmentSafetyRawTiles',
+            'PrewarmSegmentSafetyHazardSnapshot', 'ServicePendingSegmentSafetyRequests',
+            'ReleaseSegmentSafetyRouteMaskPins'
+          )) {
+            if (!($symbols -match "\sPlugIn_$name(\s|$)")) {
+              throw "Missing chart-safety export PlugIn_$name"
+            }
+          }
+
       - name: "Install tests"
         shell: bash
         run: |

@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cstring>
 #include <type_traits>
+// ocpn_plugin.h selects DECL_EXP before including any wx headers.
+// Define __WXMSW__ first so the optional C entry points are exported by MSVC.
+#include <wx/defs.h>
 #include "ocpn_plugin.h"
 #include "chart_safety_api.h"
 #include "chart_safety_internal.h"
