@@ -24,10 +24,26 @@
 #ifndef IOS_UI_LOOK_H_
 #define IOS_UI_LOOK_H_
 
+#include <QColor>
+
 class QWidget;
 
 /** Looks of the interface; the chart keeps OpenCPN's colour scheme. */
 enum OcpnIosUiLook { kUiLight = 0, kUiDark = 1, kUiDusk = 2, kUiNight = 3 };
+
+/** Colours of the interface for one look. */
+struct IosUiColors {
+  QColor background;  ///< Main window, status bar and sheet headers.
+  QColor text;        ///< Text on the background.
+  QColor line;        ///< Thin line below a sheet header.
+  QColor tint;        ///< Text of the buttons in a sheet header.
+};
+
+/** The colours of @p look. */
+IosUiColors IosUiLookColors(OcpnIosUiLook look);
+
+/** The look last set by IosApplyUiLook(); light before the first call. */
+OcpnIosUiLook IosCurrentUiLook();
 
 /** True when the system is in dark mode. */
 bool IosSystemDark();

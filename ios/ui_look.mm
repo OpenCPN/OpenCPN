@@ -74,18 +74,33 @@ static void HideStatusBarInDark() {
     method_setImplementation(m, mine);
 }
 
+IosUiColors IosUiLookColors(OcpnIosUiLook look) {
+  switch (look) {
+    case kUiDark:
+      return {QColor(28, 28, 30), QColor(255, 255, 255), QColor(56, 56, 58),
+              QColor(10, 132, 255)};
+    case kUiDusk:
+      // Buttons a step lighter than the text, so they read as active.
+      return {QColor(20, 20, 22), QColor(141, 141, 147), QColor(44, 44, 46),
+              QColor(196, 196, 202)};
+    case kUiNight:
+      return {QColor(0, 0, 0), QColor(90, 90, 90), QColor(26, 26, 26),
+              QColor(135, 135, 135)};
+    default:
+      return {QColor(235, 235, 235), QColor(0, 0, 0), QColor(200, 200, 204),
+              QColor(0, 122, 255)};
+  }
+}
+
+OcpnIosUiLook IosCurrentUiLook() { return static_cast<OcpnIosUiLook>(s_look); }
+
 void IosApplyUiLook(QWidget* main_window, OcpnIosUiLook look) {
   if (!main_window) return;
   s_look = look;
   const bool dark = look != kUiLight;
-  const QColor bg = look == kUiLight  ? QColor(235, 235, 235)
-                    : look == kUiDark ? QColor(28, 28, 30)
-                    : look == kUiDusk ? QColor(20, 20, 22)
-                                      : QColor(0, 0, 0);
-  const QColor fg = look == kUiLight  ? QColor(0, 0, 0)
-                    : look == kUiDark ? QColor(255, 255, 255)
-                    : look == kUiDusk ? QColor(141, 141, 147)
-                                      : QColor(90, 90, 90);
+  const IosUiColors colors = IosUiLookColors(look);
+  const QColor& bg = colors.background;
+  const QColor& fg = colors.text;
 
   // On the main window; Qt passes the rules on to the status bar. Setting a
   // style sheet lays out all windows again, so only when it changes.
