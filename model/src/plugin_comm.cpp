@@ -57,6 +57,12 @@ static void catch_signals_PIM(int signo) {
 
 #endif
 
+static bool IsLogVisble() {
+  auto w = wxWindow::FindWindowByName(kDataMonitorWindowName);
+  auto log = dynamic_cast<NmeaLog*>(w);
+  return (log && log->IsVisible());
+}
+
 static std::string PosItem(const std::string what, double item) {
   std::stringstream ss;
   ss << " " << what << " " << std::setprecision(3) << item;
@@ -102,7 +108,7 @@ void SendMessageToAllPlugins(const wxString& message_id,
   wxString id(message_id);
   wxString body(message_body);
 
-  LogMessage(msg);
+  if (IsLogVisble()) LogMessage(msg);
   // LogMessage(std::string("internal ALL ") + msg->to_string());  FIXME/leamas
 
   for (auto pic : *PluginLoader::GetInstance()->GetPlugInArray()) {
@@ -155,7 +161,7 @@ void SendJSONMessageToAllPlugins(const wxString& message_id, wxJSONValue v) {
   SendMessageToAllPlugins(message_id, out);
   wxLogDebug(message_id);
   wxLogDebug(out);
-  LogMessage(msg, "Json message ");
+  if (IsLogVisble()) LogMessage(msg, "Json message ");
 }
 
 void SendAISSentenceToAllPlugIns(const wxString& sentence) {
@@ -169,9 +175,11 @@ void SendAISSentenceToAllPlugIns(const wxString& sentence) {
         pic->m_pplugin->SetAISSentence(decouple_sentence);
     }
   }
-  auto msg =
-      std::make_shared<PluginMsg>("AIS", JoinLines(sentence.ToStdString()));
-  LogMessage(msg, "AIS data ");
+  if (IsLogVisble()) {
+    auto msg =
+        std::make_shared<PluginMsg>("AIS", JoinLines(sentence.ToStdString()));
+    LogMessage(msg, "AIS data ");
+  }
 }
 
 void SendPositionFixToAllPlugIns(GenericPosDatEx* ppos) {
@@ -207,7 +215,7 @@ void SendPositionFixToAllPlugIns(GenericPosDatEx* ppos) {
   pfix_ex.Hdm = ppos->kHdm;
 
   auto msg = std::make_shared<PluginMsg>("position-fix", MsgToString(pfix));
-  LogMessage(msg, "application ALL gnss-fix ");
+  if (IsLogVisble()) LogMessage(msg, "application ALL gnss-fix ");
 
   for (unsigned int i = 0; i < plugin_array->GetCount(); i++) {
     PlugInContainer* pic = plugin_array->Item(i);
@@ -380,9 +388,12 @@ void SendCursorLatLonToAllPlugIns(double lat, double lon) {
         if (pic->m_pplugin) pic->m_pplugin->SetCursorLatLon(lat, lon);
     }
   }
-  auto msg = std::make_shared<PluginMsg>(
-      PluginMsg("Cursor-pos", Position(lat, lon).to_string()));
-  LogMessage(msg, "application ALL cursor-pos  ");
+
+  if (IsLogVisble()) {
+    auto msg = std::make_shared<PluginMsg>(
+        PluginMsg("Cursor-pos", Position(lat, lon).to_string()));
+    LogMessage(msg, "application ALL cursor-pos  ");
+  }
 }
 
 void SendNMEASentenceToAllPlugIns(const wxString& sentence) {
@@ -403,8 +414,12 @@ void SendNMEASentenceToAllPlugIns(const wxString& sentence) {
   temp.sa_flags = 0;
   sigaction(SIGSEGV, &temp, NULL);
 #endif
-  auto msg = std::make_shared<PluginMsg>("NMEA-msg", sentence.ToStdString());
-  LogMessage(msg, "internal ALL nmea-msg ");
+
+  if (IsLogVisble()) {
+    auto msg = std::make_shared<PluginMsg>("NMEA-msg", sentence.ToStdString());
+    LogMessage(msg, "internal ALL nmea-msg ");
+  }
+
   auto plugin_array = PluginLoader::GetInstance()->GetPlugInArray();
   for (unsigned int i = 0; i < plugin_array->GetCount(); i++) {
     PlugInContainer* pic = plugin_array->Item(i);
