@@ -155,11 +155,19 @@ NotificationPanel::NotificationPanel(
   itemBoxSizer01->Add(timetextbox, 0,
                       /*wxEXPAND|*/ wxALL | wxALIGN_CENTER_VERTICAL, 5);
 
+#ifdef __OCPN__IOS__
+  // iOS: the message on its own row below the icon, time and button,
+  // wrapped to the width of the panel.
+  auto textbox = new wxStaticText(this, wxID_ANY, notification->GetMessage());
+  textbox->Wrap(GetSize().x - 30 - 2 * textbox->GetCharWidth());
+  topSizer->Add(textbox, 0, wxLEFT | wxRIGHT | wxBOTTOM, 15);
+#else
   PanelHardBreakWrapper wrapper(this, notification->GetMessage(),
                                 GetSize().x * 50 / 100);
 
   auto textbox = new wxStaticText(this, wxID_ANY, wrapper.GetWrapped());
   itemBoxSizer01->Add(textbox, 0, wxALIGN_CENTER_VERTICAL | wxALL, 10);
+#endif
 
   itemBoxSizer01->AddStretchSpacer();
 
@@ -230,8 +238,14 @@ void NotificationListPanel::ReloadNotificationPanels() {
   NotificationManager& noteman = NotificationManager::GetInstance();
   auto notifications = noteman.GetNotifications();
 
+#ifdef __OCPN__IOS__
+  // iOS: the panels are as wide as the list, which is narrower than 60
+  // characters on a phone.
+  int panel_size_x = GetParent()->GetClientSize().x;
+#else
   int panel_size_x = 60 * GetCharWidth();
   panel_size_x = wxMax(panel_size_x, GetParent()->GetClientSize().x);
+#endif
   wxSize panel_size = wxSize(panel_size_x, -1);
 
   for (auto notification : notifications) {
