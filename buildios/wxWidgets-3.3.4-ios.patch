@@ -100,6 +100,19 @@ index 113e244..f7fb331 100644
  #else
      #include <ApplicationServices/ApplicationServices.h>
  
+diff --git a/include/wx/qt/dc.h b/include/wx/qt/dc.h
+index ed09816..0f7f776 100644
+--- a/include/wx/qt/dc.h
++++ b/include/wx/qt/dc.h
+@@ -53,6 +53,8 @@ public:
+                                  wxCoord *descent = nullptr,
+                                  wxCoord *externalLeading = nullptr,
+                                  const wxFont *theFont = nullptr) const override;
++    virtual bool DoGetPartialTextExtents(const wxString& text,
++                                         wxArrayInt& widths) const override;
+ 
+     virtual void Clear() override;
+ 
 diff --git a/include/wx/qt/dirdlg.h b/include/wx/qt/dirdlg.h
 index 93e1435..54773c7 100644
 --- a/include/wx/qt/dirdlg.h
@@ -444,7 +457,7 @@ index 8a5bd7c..cf5e95a 100644
  
  #endif // wxUSE_CHECKBOX
 diff --git a/src/qt/dc.cpp b/src/qt/dc.cpp
-index f170215..f766dd5 100644
+index f170215..efeff20 100644
 --- a/src/qt/dc.cpp
 +++ b/src/qt/dc.cpp
 @@ -322,7 +322,10 @@ void wxQtDCImpl::SetLogicalFunction(wxRasterOperationMode function)
@@ -459,6 +472,33 @@ index f170215..f766dd5 100644
              break;
          case wxAND:         // src AND dst
              m_qtPainter->setCompositionMode( QPainter::RasterOp_SourceAndDestination );
+@@ -423,6 +426,26 @@ void wxQtDCImpl::DoGetTextExtent(const wxString& string,
+         *externalLeading = metrics.leading();
+ }
+ 
++bool wxQtDCImpl::DoGetPartialTextExtents(const wxString& text,
++                                         wxArrayInt& widths) const
++{
++    // The generic version adds up the widths of the single characters, each
++    // a whole number of pixels, so that its last value can differ from the
++    // width DoGetTextExtent() returns for the same string. Measure each
++    // leading part of the string as DoGetTextExtent() does instead.
++    widths.clear();
++
++    const QFontMetrics metrics(m_font.GetHandle());
++    QString part;
++    for ( const auto c : text )
++    {
++        part += wxQtConvertString(wxString(c));
++        widths.push_back(wxQtGetWidthFromMetrics(metrics, part));
++    }
++
++    return true;
++}
++
+ void wxQtDCImpl::Clear()
+ {
+     int width, height;
 diff --git a/src/qt/dialog.cpp b/src/qt/dialog.cpp
 index 5a2f659..bee6a95 100644
 --- a/src/qt/dialog.cpp
