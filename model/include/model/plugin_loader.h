@@ -294,6 +294,9 @@ private:
   PluginLoader();
   bool LoadPlugInDirectory(const wxString& plugin_dir, bool load_enabled);
   bool LoadPluginCandidate(const wxString& file_name, bool load_enabled);
+  /** Load the library of plugin_file; return its create_pi() or nullptr. */
+  create_t* LoadPluginLibrary(const wxString& plugin_file,
+                              PlugInContainer* pic);
   std::unique_ptr<AbstractBlacklist> m_blacklist;
   ArrayOfPlugIns plugin_array;
   wxString m_last_error_string;
