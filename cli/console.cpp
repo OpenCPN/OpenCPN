@@ -233,12 +233,13 @@ public:
       std::cerr << "Incompatible plugin detected\n";
       exit(2);
     }
+    metadata.is_imported = true;
     ok = handler->InstallPlugin(metadata, tarball_path);
     if (!ok) {
-      std::cerr << "Error extracting import plugin tarball.\n";
+      std::cerr << handler->LastInstallError() << "\n";
       exit(2);
     }
-    metadata.is_imported = true;
+#ifndef _WIN64
     auto metadata_path = PluginHandler::ImportedMetadataPath(metadata.name);
     std::ofstream file(metadata_path);
     file << metadata.to_string();
@@ -248,6 +249,7 @@ public:
                 << " for imported plugin: " << metadata.name;
       exit(2);
     }
+#endif
     exit(0);
   }
 
@@ -273,9 +275,10 @@ public:
       cerr << "Cannot download data from " << found[0].tarball_url << "\n";
       exit(1);
     }
-    PluginHandler::GetInstance()->InstallPlugin(path);
+    ok = handler->InstallPlugin(found[0], path);
     remove(path.c_str());
-    exit(0);
+    if (!ok) cerr << handler->LastInstallError() << "\n";
+    exit(ok ? 0 : 2);
   }
 
   void plugin_by_file(const std::string& filename) {

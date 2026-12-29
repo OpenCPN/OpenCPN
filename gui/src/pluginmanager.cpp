@@ -535,6 +535,13 @@ static void run_update_dialog(PluginListPanel* parent, const PlugInData* pic,
 
   g_Platform->ShowBusySpinner();
 
+#ifdef _WIN64
+  // Use the same checksum and staged install for the cache and network.
+  GuiDownloader downloader(parent_dlg, update);
+  auto installed = downloader.run(parent_dlg, uninstall);
+  g_Platform->HideBusySpinner();
+  if (installed.empty()) return;
+#else
   auto pluginHandler = PluginHandler::GetInstance();
   auto path = ocpn::lookup_tarball(update.tarball_url.c_str());
   if (uninstall && path != "") {
@@ -576,6 +583,7 @@ static void run_update_dialog(PluginListPanel* parent, const PlugInData* pic,
     }
   }
 
+#endif
   //  Check the library compatibility of the subject plugin
   //  Find the plugin library file, looking for "_pi.{dll/so/dylib file}
 #ifdef __WXMSW__
@@ -593,7 +601,11 @@ static void run_update_dialog(PluginListPanel* parent, const PlugInData* pic,
     wxString val;
     for (wxString str = manifest_file.GetFirstLine(); !manifest_file.Eof();
          str = manifest_file.GetNextLine()) {
-      if (str.Contains(pispec)) {
+      if (str.Lower().Contains(pispec)) {
+#ifdef _WIN64
+        // Already checked the exact bytes before switching versions.
+        pluginFile = str;
+#else
         if (getenv("OCPN_KEEP_PLUGINS")) {
           // Undocumented debug hook
           continue;
@@ -610,6 +622,7 @@ static void run_update_dialog(PluginListPanel* parent, const PlugInData* pic,
         } else {
           pluginFile = str;
         }
+#endif
         break;
       }
     }
@@ -725,14 +738,14 @@ void pluginUtilHandler::OnPluginUtilAction(wxCommandEvent& event) {
       wxLogMessage("Installing managed plugin: %s", pluginName.c_str());
       auto downloader =
           new GuiDownloader(plugin_list_panel, actionPIC->m_managed_metadata);
-      downloader->run(plugin_list_panel, false);
+      if (downloader->run(plugin_list_panel, false).empty()) return;
 
       // Provisional error check
       std::string manifestPath = PluginHandler::FileListPath(pluginName);
       if (isRegularFile(manifestPath.c_str())) {
         // dynamically deactivate the legacy plugin, making way for the upgrade.
         for (unsigned i = 0; i < loader->GetPlugInArray()->GetCount(); i += 1) {
-          if (actionPIC->m_managed_metadata.name ==
+          if (pluginName ==
               loader->GetPlugInArray()->Item(i)->m_common_name.ToStdString()) {
             loader->UnLoadPlugIn(i);
             break;
@@ -742,8 +755,7 @@ void pluginUtilHandler::OnPluginUtilAction(wxCommandEvent& event) {
         //  Reload all plugins, which will bring in the new, managed version.
         LoadAllPlugIns(false);
       } else {
-        PluginHandler::CleanupFiles(manifestPath,
-                                    actionPIC->m_managed_metadata.name);
+        PluginHandler::CleanupFiles(manifestPath, pluginName);
       }
       plugin_list_panel->ReloadPluginPanels();
       plugin_list_panel->SelectByName(name);
@@ -2427,16 +2439,23 @@ void CatalogMgrPanel::OnTarballButton(wxCommandEvent& event) {
   if (!PluginHandler::IsCompatible(metadata)) {
     OCPNMessageBox(this, _("Incompatible import plugin detected."),
                    _("OpenCPN Plugin Import Error"));
-    handler->Uninstall(metadata.name);
     return;
   }
+#ifdef _WIN64
+  metadata.is_imported = true;
+#else
   UninstallPlugin(metadata.name);
+#endif
   ok = handler->InstallPlugin(metadata, path.ToStdString());
   if (!ok) {
-    OCPNMessageBox(this, _("Error extracting import plugin tarball."),
+    auto reason = handler->LastInstallError();
+    OCPNMessageBox(this,
+                   reason.empty() ? _("Error extracting import plugin tarball.")
+                                  : wxString(reason),
                    _("OpenCPN Plugin Import Error"));
     return;
   }
+#ifndef _WIN64
   metadata.is_imported = true;
   auto metadata_path = PluginHandler::ImportedMetadataPath(metadata.name);
   std::ofstream file(metadata_path);
@@ -2445,6 +2464,7 @@ void CatalogMgrPanel::OnTarballButton(wxCommandEvent& event) {
     WARNING_LOG << "Error saving metadata file: " << metadata_path
                 << " for imported plugin: " << metadata.name;
   }
+#endif
   LoadAllPlugIns(false, true);
   PluginHandler::GetInstance()->SetInstalledMetadata(metadata);
   m_PluginListPanel->ReloadPluginPanels();

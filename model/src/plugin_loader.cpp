@@ -79,6 +79,10 @@
 #include "model/plugin_blacklist.h"
 #include "model/plugin_cache.h"
 #include "model/plugin_handler.h"
+#ifdef _WIN64
+#include "plugin_wx_import.h"
+#include <fstream>
+#endif
 #include "model/plugin_loader.h"
 #include "model/plugin_paths.h"
 #include "model/safe_mode.h"
@@ -1315,6 +1319,14 @@ bool PluginLoader::CheckPluginCompatibility(const wxString& plugin_file) {
     wxLogMessage(wxString::Format("Cannot identify wxWidgets core DLL for %s",
                                   plugin_file.c_str()));
   } else {
+#ifdef _WIN64
+    std::ifstream image(plugin_file.ToStdWstring().c_str(), std::ios::binary);
+    auto core = wxFileName(m_module_name).GetFullName().Lower().ToStdString();
+    b_compat = plugin_install::ImportsWxCore(image, core);
+    if (b_compat)
+      wxLogMessage("Compatible wxWidgets plugin library found for %s: %s",
+                   plugin_file, core.c_str());
+#else
     LPCWSTR fName = plugin_file.wc_str();
     HANDLE handle = CreateFile(fName, GENERIC_READ, 0, 0, OPEN_EXISTING,
                                FILE_ATTRIBUTE_NORMAL, 0);
@@ -1367,6 +1379,7 @@ bool PluginLoader::CheckPluginCompatibility(const wxString& plugin_file) {
           wxString::Format("No Import Table! in %s", plugin_file.c_str()));
     }
     if (virtualpointer) VirtualFree(virtualpointer, size, MEM_DECOMMIT);
+#endif
   }
 #endif
 #if defined(__WXGTK__) || defined(__WXQT__)
