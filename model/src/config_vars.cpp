@@ -281,6 +281,7 @@ wxString g_ownship_HDTpredictor_color;
 wxString g_SART_sound_file;
 wxString g_TalkerIdText;
 wxString g_TCData_Dir;
+bool g_showToolbarLabels = false;
 wxString g_toolbarConfig = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
 wxString g_uiStyle;
 wxString g_uploadConnection;

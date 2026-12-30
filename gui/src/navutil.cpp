@@ -566,6 +566,7 @@ int MyConfig::LoadMyConfigRaw(bool bAsTemplate) {
   Read("ToolbarY", &g_maintoolbar_y);
   Read("ToolbarOrient", &g_maintoolbar_orient);
   Read("GlobalToolbarConfig", &g_toolbarConfig);
+  Read("ShowToolbarLabels", &g_showToolbarLabels);
 
   Read("iENCToolbarX", &g_iENCToolbarPosX);
   Read("iENCToolbarY", &g_iENCToolbarPosY);
@@ -2041,6 +2042,7 @@ void MyConfig::UpdateSettings() {
 
   Write("ToolbarX", g_maintoolbar_x);
   Write("ToolbarY", g_maintoolbar_y);
+  Write("ShowToolbarLabels", g_showToolbarLabels);
   // Write( "ToolbarOrient", g_maintoolbar_orient );
 
   Write("iENCToolbarX", g_iENCToolbarPosX);

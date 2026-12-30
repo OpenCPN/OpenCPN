@@ -302,6 +302,7 @@ extern wxString g_SART_sound_file;
 extern wxString g_TalkerIdText;
 extern wxString g_TCData_Dir;
 extern wxString g_toolbarConfig;
+extern bool g_showToolbarLabels;
 extern wxString g_uiStyle;  // Not used
 extern wxString g_uploadConnection;
 extern wxString g_UserPresLibData;
