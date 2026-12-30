@@ -166,6 +166,7 @@ public:
 
   /** Download and install a new, not installed plugin. */
   bool InstallPlugin(PluginMetadata plugin);
+  const std::string& LastInstallError() const { return last_error_msg; }
 
   /** Install a new, downloaded but not installed plugin tarball. */
   bool InstallPlugin(PluginMetadata plugin, std::string path);

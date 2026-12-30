@@ -79,12 +79,13 @@ static bool checksum_ok(const std::string& path,
   }
   std::ifstream f(path, std::ios::binary);
   picosha2::hash256_one_by_one hasher;
-  while (!f.eof()) {
+  while (f) {
     char buff[2048];
     f.read(buff, sizeof(buff));
     const std::string block(buff, f.gcount());
     hasher.process(block.begin(), block.end());
   }
+  if (!f.eof()) return false;
   hasher.finish();
   std::string tarball_hash =
       std::string("sha256:") + picosha2::get_hash_hex_string(hasher);
@@ -150,22 +151,24 @@ std::string GuiDownloader::run(wxWindow* parent, bool remove_current) {
     } else {
       delete m_dialog;
     }
-    if (!checksum_ok(path, m_plugin)) {
-      showErrorDialog("Checksum error");
-      return "";
-    }
     m_dialog = 0;  // make sure that on_chunk() doesn't misbehave.
     downloaded = true;
   }
 
   auto pluginHandler = PluginHandler::GetInstance();
+  if (!checksum_ok(path, m_plugin)) {
+    showErrorDialog("Checksum error");
+    return "";
+  }
+#ifndef _WIN64
   if (remove_current) {
     wxLogMessage("Uninstalling %s", m_plugin.name.c_str());
     pluginHandler->Uninstall(m_plugin.name);
   }
+#endif
   ok = pluginHandler->InstallPlugin(m_plugin, path);
   if (!ok) {
-    showErrorDialog("Installation error");
+    showErrorDialog(pluginHandler->LastInstallError().c_str());
     return "";
   }
 

@@ -72,6 +72,10 @@ typedef __LA_INT64_T la_int64_t;  //  "older" libarchive versions support
 #include "model/plugin_paths.h"
 
 #include "std_filesystem.h"
+#ifdef _WIN64
+#include "plugin_install_transaction.h"
+#include <memory>
+#endif
 
 #ifdef _WIN32
 static std::string SEP("\\");
@@ -178,15 +182,19 @@ std::string PluginHandler::PluginsInstallDataPath() {
   return pluginsConfigDir();
 }
 
-static std::vector<std::string> LoadLinesFromFile(const std::string& path) {
+static std::vector<std::string> ReadLines(std::istream& stream) {
   std::vector<std::string> lines;
-  std::ifstream src(path);
-  while (!src.eof()) {
-    char line[256];
-    src.getline(line, sizeof(line));
-    lines.push_back(line);
+  std::string line;
+  while (std::getline(stream, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    if (!line.empty()) lines.push_back(line);
   }
   return lines;
+}
+
+static std::vector<std::string> LoadLinesFromFile(const std::string& path) {
+  std::ifstream src(path);
+  return ReadLines(src);
 }
 
 #ifdef _WIN32
@@ -512,7 +520,8 @@ static int copy_data(struct archive* ar, struct archive* aw) {
 }
 
 static bool win_entry_set_install_path(struct archive_entry* entry,
-                                       pathmap_t installPaths) {
+                                       pathmap_t installPaths,
+                                       bool mark_loadable = true) {
   using namespace std;
 
   string path = archive_entry_pathname(entry);
@@ -562,7 +571,7 @@ static bool win_entry_set_install_path(struct archive_entry* entry,
     DEBUG_LOG << msg;
     return false;
   }
-  if (is_library) {
+  if (is_library && mark_loadable) {
     wxFileName nm(path);
     PluginLoader::MarkAsLoadable(nm.GetName().ToStdString());
   }
@@ -858,12 +867,9 @@ bool PluginHandler::ExplodeTarball(struct archive* src, struct archive* dest,
         archive_entry_set_pathname(entry, metadata_path.c_str());
         DEBUG_LOG << "Extracted metadata.xml to " << metadata_path;
       }
-    } else if (!entry_set_install_path(entry, pathmap))
+    } else if (only_metadata || !entry_set_install_path(entry, pathmap))
       continue;
     if (strlen(archive_entry_pathname(entry)) == 0) {
-      continue;
-    }
-    if (!is_metadata && only_metadata) {
       continue;
     }
     if (!is_metadata) {
@@ -1017,6 +1023,7 @@ bool PluginHandler::InstallPlugin(const std::string& path,
 
   auto xml = std::string("<plugins>") + buff.str() + "</plugins>";
   ParseCatalog(xml, &ctx);
+  if (ctx.plugins.size() != 1) return false;
   auto name = ctx.plugins[0].name;
   auto version = ctx.plugins[0].version;
   saveFilelist(filelist, name);
@@ -1070,6 +1077,7 @@ void PluginHandler::CleanupFiles(const std::string& manifestFile,
   if (diskfiles.is_open()) {
     std::stringstream buffer;
     buffer << diskfiles.rdbuf();
+    diskfiles.close();
     PluginHandler::Cleanup(buffer.str(), plugname);
   }
 }
@@ -1097,7 +1105,8 @@ void PluginHandler::Cleanup(const std::string& filelist,
                             const std::string& plugname) {
   MESSAGE_LOG << "Cleaning up failed install of " << plugname;
 
-  std::vector<std::string> paths = LoadLinesFromFile(filelist);
+  std::istringstream contents(filelist);
+  auto paths = ReadLines(contents);
   for (const auto& path : paths) {
     if (isRegularFile(path.c_str())) {
       int r = remove(path.c_str());
@@ -1206,7 +1215,136 @@ void PluginHandler::SetInstalledMetadata(const PluginMetadata& pm) {
   plugins[ix]->m_managed_metadata = pm;
 }
 
+#ifdef _WIN64
+// Win64 packages with the same msvc-64 catalogue target can depend on
+// different wxWidgets runtimes. Never unpack one over a live installation.
+static void InstallWindowsPlugin(PluginMetadata plugin,
+                                 const std::string& path) {
+  using namespace plugin_install;
+  if (plugin.name.empty() ||
+      plugin.name.find_first_of("/\\:\r\n") != std::string::npos)
+    throw std::runtime_error("Invalid plugin name");
+  Transaction tx;
+  std::unique_ptr<struct archive, decltype(&archive_read_free)> src(
+      archive_read_new(), archive_read_free);
+  archive_read_support_filter_gzip(src.get());
+  archive_read_support_format_tar(src.get());
+  if (archive_read_open_filename(src.get(), path.c_str(), 10240) != ARCHIVE_OK)
+    throw std::runtime_error("Cannot read plugin archive");
+
+  auto paths = getInstallPaths();
+  auto loader = PluginLoader::GetInstance();
+  std::string library, manifest;
+  bool metadata = false;
+  struct archive_entry* entry;
+  int status;
+  while ((status = archive_read_next_header(src.get(), &entry)) == ARCHIVE_OK) {
+    if (archive_entry_filetype(entry) == AE_IFDIR) continue;
+    const char* raw = archive_entry_pathname(entry);
+    if (!raw || archive_entry_filetype(entry) != AE_IFREG ||
+        archive_entry_hardlink(entry) || archive_entry_symlink(entry))
+      throw std::runtime_error("Invalid plugin archive entry");
+    std::string name(raw);
+    if (name.empty() || name.front() == '/' ||
+        name.find_first_of("\\:\r\n") != std::string::npos)
+      throw std::runtime_error("Invalid plugin path");
+    for (const auto& part : std::filesystem::path(name)) {
+      auto component = part.string();
+      if (component.empty() || component.back() == '.' ||
+          component.back() == ' ')
+        throw std::runtime_error("Invalid plugin path " + name);
+    }
+    if (std::filesystem::path(name).filename() == "metadata.xml") {
+      if (metadata || archive_entry_size(entry) <= 0 ||
+          archive_entry_size(entry) > 1024 * 1024)
+        throw std::runtime_error("Invalid plugin metadata");
+      std::string xml(static_cast<size_t>(archive_entry_size(entry)), '\0');
+      if (archive_read_data(src.get(), xml.data(), xml.size()) !=
+          archive_entry_size(entry))
+        throw std::runtime_error("Incomplete plugin metadata");
+      CatalogCtx ctx{};
+      ParseCatalog("<plugins>" + xml + "</plugins>", &ctx);
+      if (ctx.plugins.size() != 1 || ctx.plugins[0].name != plugin.name ||
+          ctx.plugins[0].version != plugin.version ||
+          ctx.plugins[0].target != "msvc-64" ||
+          !PluginHandler::IsCompatible(ctx.plugins[0]))
+        throw std::runtime_error(
+            "Plugin metadata does not match this installation");
+      metadata = true;
+      continue;
+    }
+    if (!win_entry_set_install_path(entry, paths, false) ||
+        !*archive_entry_pathname(entry))
+      throw std::runtime_error("Cannot map plugin file " + name);
+    std::string target(archive_entry_pathname(entry));
+    auto staged = tx.Stage(target);
+    std::ofstream output;
+    output.exceptions(std::ios::badbit | std::ios::failbit);
+    output.open(staged, std::ios::binary);
+    char buffer[32768];
+    la_int64_t total = 0;
+    while (true) {
+      auto bytes = archive_read_data(src.get(), buffer, sizeof(buffer));
+      if (bytes < 0) throw std::runtime_error("Cannot extract " + name);
+      if (!bytes) break;
+      output.write(buffer, bytes);
+      total += bytes;
+    }
+    output.close();
+    if (total != archive_entry_size(entry))
+      throw std::runtime_error("Incomplete plugin file " + name);
+    if (ocpn::endswith(ocpn::tolower(target), "_pi.dll")) {
+      if (!library.empty() ||
+          !loader->CheckPluginCompatibility(wxString(staged.wstring())))
+        throw std::runtime_error(
+            "Incompatible Windows x64 plugin or wxWidgets runtime. Existing "
+            "installation unchanged.");
+      library = target;
+    }
+    manifest += target + "\n";
+  }
+  if (status != ARCHIVE_EOF || archive_read_close(src.get()) != ARCHIVE_OK ||
+      library.empty() || !metadata)
+    throw std::runtime_error("Incomplete Windows plugin archive");
+
+  auto list = PluginHandler::FileListPath(plugin.name);
+  tx.Write(list, manifest);
+  std::string dirs;
+  for (const auto& dir : paths) dirs += dir.first + ": " + dir.second + "\n";
+  tx.Write(dirListPath(plugin.name), dirs);
+  tx.Write(PluginHandler::VersionPath(plugin.name), plugin.version + "\n");
+  auto imported = PluginHandler::ImportedMetadataPath(plugin.name);
+  if (plugin.is_imported)
+    tx.Write(imported, plugin.to_string());
+  else
+    tx.Retire(imported);
+  for (const auto& old : LoadLinesFromFile(list)) tx.Retire(old);
+
+  int ix = PlugInIxByName(plugin.name, loader->GetPlugInArray());
+  if (ix >= 0 && !loader->UnLoadPlugIn(ix))
+    throw std::runtime_error("Cannot unload plugin " + plugin.name);
+  try {
+    tx.Commit();
+  } catch (...) {
+    if (ix >= 0) loader->LoadAllPlugIns(false, true);
+    throw;
+  }
+  PluginLoader::MarkAsLoadable(wxFileName(library).GetName().ToStdString());
+}
+#endif
+
 bool PluginHandler::InstallPlugin(PluginMetadata plugin, std::string path) {
+  last_error_msg.clear();
+#ifdef _WIN64
+  try {
+    InstallWindowsPlugin(plugin, path);
+    return true;
+  } catch (const std::exception& e) {
+    last_error_msg = e.what();
+    MESSAGE_LOG << last_error_msg;
+    return false;
+  }
+#else
   std::string filelist;
   if (!ExtractTarball(path, filelist)) {
     std::ostringstream os;
@@ -1220,6 +1358,7 @@ bool PluginHandler::InstallPlugin(PluginMetadata plugin, std::string path) {
   saveDirlist(plugin.name);
   saveVersion(plugin.name, plugin.version);
   return true;
+#endif
 }
 
 bool PluginHandler::InstallPlugin(PluginMetadata plugin) {
@@ -1233,9 +1372,11 @@ bool PluginHandler::InstallPlugin(PluginMetadata plugin) {
   stream.open(path.c_str(), std::ios::out | std::ios::binary | std::ios::trunc);
   DEBUG_LOG << "Downloading: " << plugin.name << std::endl;
   auto downloader = Downloader(plugin.tarball_url);
-  downloader.download(&stream);
-
-  return InstallPlugin(plugin, path);
+  bool ok = downloader.download(&stream);
+  stream.close();
+  ok = ok && stream.good() && InstallPlugin(plugin, path);
+  remove(path.c_str());
+  return ok;
 }
 
 bool PluginHandler::InstallPlugin(const std::string& path) {
@@ -1269,12 +1410,14 @@ bool PluginHandler::ExtractMetadata(const std::string& path,
   std::ifstream istream(temp_path);
   std::stringstream buff;
   buff << istream.rdbuf();
+  istream.close();
   int r = remove(temp_path.c_str());
   if (r != 0) {
     MESSAGE_LOG << "Cannot remove file " << temp_path << ":" << strerror(r);
   }
   auto xml = std::string("<plugins>") + buff.str() + "</plugins>";
   ParseCatalog(xml, &ctx);
+  if (ctx.plugins.size() != 1) return false;
   metadata = ctx.plugins[0];
   if (metadata.name.empty()) {
     MESSAGE_LOG << "Plugin metadata is empty";
