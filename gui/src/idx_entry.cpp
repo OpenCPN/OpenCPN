@@ -74,7 +74,11 @@ IDX_entry::IDX_entry()
       recent_high_level(0.0f),
       recent_high_time(0),
       recent_low_level(0.0f),
-      recent_low_time(0) {
+      recent_low_time(0),
+      sec_low_time(0),
+      sec_high_time(0),
+      sec_low_level(0.0),
+      sec_high_level(0.0) {
   memset(source_ident, 0, sizeof(source_ident));
   memset(IDX_zone, 0, sizeof(IDX_zone));
   memset(IDX_station_name, 0, sizeof(IDX_station_name));
