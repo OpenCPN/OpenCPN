@@ -878,10 +878,10 @@ wxString AisTargetData::BuildQueryResult() {
   if (Class != AIS_BASE && Class != AIS_METEO) {
     if (blue_paddle == 1) {
       html << rowStart << _("Inland Blue Flag") << rowEnd << rowStartH << "<b>"
-           << _("Clear") << rowEnd;
+           << _("Not shown") << rowEnd;
     } else if (blue_paddle == 2) {
       html << rowStart << _("Inland Blue Flag") << rowEnd << rowStartH << "<b>"
-           << _("Set") << rowEnd;
+           << _("Shown") << rowEnd;
     }
   }
 
