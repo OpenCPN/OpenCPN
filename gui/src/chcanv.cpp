@@ -8742,6 +8742,9 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
                 OCPNMessageBox(this, msg, _("OpenCPN Route Create"),
                                (long)wxYES_NO | wxCANCEL | wxYES_DEFAULT);
             m_FinishRouteOnKillFocus = true;
+            // The message box runs an event loop, in which the route may have
+            // been finished or cancelled.
+            if (!m_routeState || !m_pMouseRoute) return true;
             if (dlg_return == wxID_YES) {
               if (noname) {
                 if (m_pMouseRoute) {
@@ -8820,6 +8823,11 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
                 }
               }
 
+              if (!m_routeState || !m_pMouseRoute) {  // finished in a box
+                undo->CancelUndoableAction(true);
+                return true;
+              }
+
               // check all other routes to see if this point appears in any
               // other route If it appears in NO other route, then it should e
               // considered an isolated mark
@@ -8829,10 +8837,12 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
           }
         }
 
+        bool new_point = false;
         if (NULL == pMousePoint) {  // need a new point
           pMousePoint = new RoutePoint(rlat, rlon, g_default_routepoint_icon,
                                        "", wxEmptyString);
           pMousePoint->SetNameShown(false);
+          new_point = true;
 
           // pConfig->AddNewWayPoint(pMousePoint, -1);  // use auto next num
 
@@ -8876,6 +8886,16 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
 
               m_disable_edge_pan = false;
               m_FinishRouteOnKillFocus = true;
+              if (!m_routeState || !m_pMouseRoute) {  // finished in the box
+                undo->CancelUndoableAction(true);
+                // Not in a route yet; the cancelled undo action does not free
+                // it.
+                if (new_point) {
+                  pWayPointMan->DestroyWaypoint(pMousePoint, false);
+                  delete pMousePoint;
+                }
+                return true;
+              }
 
               if (answer == wxID_YES) {
                 RoutePoint *gcPoint;
@@ -9363,6 +9383,9 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
 #else
           dlg_return = wxID_YES;
 #endif
+          // The message box runs an event loop, in which the route may have
+          // been finished or cancelled.
+          if (!m_routeState || !m_pMouseRoute) return true;
           if (dlg_return == wxID_YES) {
             pMousePoint = pNearbyPoint;
 
@@ -9427,6 +9450,11 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
               }
             }
 
+            if (!m_routeState || !m_pMouseRoute) {  // finished in a message box
+              undo->CancelUndoableAction(true);
+              return true;
+            }
+
             // check all other routes to see if this point appears in any other
             // route If it appears in NO other route, then it should e
             // considered an isolated mark
@@ -9435,10 +9463,12 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
           }
         }
 
+        bool new_point = false;
         if (NULL == pMousePoint) {  // need a new point
           pMousePoint = new RoutePoint(rlat, rlon, g_default_routepoint_icon,
                                        "", wxEmptyString);
           pMousePoint->SetNameShown(false);
+          new_point = true;
 
           pSelect->AddSelectableRoutePoint(rlat, rlon, pMousePoint);
 
@@ -9480,6 +9510,15 @@ bool ChartCanvas::MouseEventProcessObjects(wxMouseEvent &event) {
 #else
             int answer = wxID_NO;
 #endif
+            if (!m_routeState || !m_pMouseRoute) {  // finished in the box
+              undo->CancelUndoableAction(true);
+              // Not in a route yet; the cancelled undo action does not free it.
+              if (new_point) {
+                pWayPointMan->DestroyWaypoint(pMousePoint, false);
+                delete pMousePoint;
+              }
+              return true;
+            }
 
             if (answer == wxID_YES) {
               RoutePoint *gcPoint;
