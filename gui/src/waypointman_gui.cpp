@@ -43,6 +43,7 @@
 #include "model/svg_utils.h"
 
 #include "ocpn_plugin.h"
+#include "routemanagerdialog.h"
 #include "styles.h"
 
 static int CompareMarkIcons(MarkIcon *mi1, MarkIcon *mi2) {
@@ -496,6 +497,10 @@ void WayPointmanGui::ReloadAllIcons(double displayDPmm) {
     }
   }
   ReloadRoutepointIcons();
+  // ProcessIcons() replaced the mark icon image list, which the mark list of
+  // an open Route & Mark Manager still uses.
+  if (pRouteManagerDialog && pRouteManagerDialog->IsShown())
+    pRouteManagerDialog->UpdateWptListCtrl(NULL, true);
 }
 
 void WayPointmanGui::SetColorScheme(ColorScheme cs, double displayDPmm) {
