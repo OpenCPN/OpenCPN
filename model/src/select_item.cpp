@@ -23,7 +23,17 @@
 
 #include "model/select_item.h"
 
-SelectItem::SelectItem() {}
+SelectItem::SelectItem()
+    : m_slat(0),
+      m_slon(0),
+      m_slat2(0),
+      m_slon2(0),
+      m_seltype(0),
+      m_bIsSelected(false),
+      m_pData1(nullptr),
+      m_pData2(nullptr),
+      m_pData3(nullptr),
+      m_Data4(0) {}
 
 SelectItem::~SelectItem() {}
 

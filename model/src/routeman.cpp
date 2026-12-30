@@ -1523,7 +1523,7 @@ void WayPointman::DestroyWaypoint(RoutePoint *pRp, bool b_update_changeset) {
     // Now it is safe to delete the point
     NavObj_dB::GetInstance().DeleteRoutePoint(pRp);
 
-    pSelect->DeleteSelectableRoutePoint(pRp);
+    pSelect->DeleteSelectablePoint(pRp, SELTYPE_ROUTEPOINT);
 
     //    The RoutePoint might be currently in use as an anchor watch point
     if (pRp == pAnchorWatchPoint1) pAnchorWatchPoint1 = NULL;
