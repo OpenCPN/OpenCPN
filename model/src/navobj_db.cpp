@@ -41,6 +41,13 @@
 
 static void ReportError(const std::string zmsg);  // forward
 
+// sqlite3_column_text() returns nullptr for a NULL column, and a
+// std::string cannot be built from nullptr.
+static const char* ColumnText(sqlite3_stmt* stmt, int col) {
+  const unsigned char* text = sqlite3_column_text(stmt, col);
+  return text ? reinterpret_cast<const char*>(text) : "";
+}
+
 static bool executeSQL(sqlite3* db, const char* sql) {
   char* errMsg = nullptr;
   if (sqlite3_exec(db, sql, nullptr, nullptr, &errMsg) != SQLITE_OK) {
@@ -1019,23 +1026,16 @@ bool NavObj_dB::LoadAllTracks() {
   }
 
   while (sqlite3_step(stmt) == SQLITE_ROW) {
-    std::string guid =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-    std::string name =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
-    std::string description =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+    std::string guid = ColumnText(stmt, 0);
+    std::string name = ColumnText(stmt, 1);
+    std::string description = ColumnText(stmt, 2);
     int visibility = sqlite3_column_int(stmt, 3);
-    std::string start_string =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
-    std::string end_string =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
+    std::string start_string = ColumnText(stmt, 4);
+    std::string end_string = ColumnText(stmt, 5);
     int width = sqlite3_column_int(stmt, 6);
     int style = sqlite3_column_int(stmt, 7);
-    std::string color =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 8));
-    std::string created =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 9));
+    std::string color = ColumnText(stmt, 8);
+    std::string created = ColumnText(stmt, 9);
 
     Track* new_trk = NULL;
 
@@ -1073,8 +1073,7 @@ bool NavObj_dB::LoadAllTracks() {
 
       double latitude = sqlite3_column_double(stmtp, 0);
       double longitude = sqlite3_column_double(stmtp, 1);
-      std::string timestamp =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmtp, 2));
+      std::string timestamp = ColumnText(stmtp, 2);
       int point_order = sqlite3_column_int(stmtp, 3);
 
       auto point = new TrackPoint(latitude, longitude, timestamp);
@@ -1102,14 +1101,10 @@ bool NavObj_dB::LoadAllTracks() {
                           SQLITE_TRANSIENT);
 
         while (sqlite3_step(stmt) == SQLITE_ROW) {
-          std::string link_guid =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-          std::string link_link =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
-          std::string link_description =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
-          std::string link_type =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+          std::string link_guid = ColumnText(stmt, 0);
+          std::string link_link = ColumnText(stmt, 1);
+          std::string link_description = ColumnText(stmt, 2);
+          std::string link_type = ColumnText(stmt, 3);
 
           Hyperlink* h = new Hyperlink();
           h->DescrText = link_description;
@@ -1622,27 +1617,20 @@ bool NavObj_dB::LoadAllRoutes() {
 
   int errcode0 = SQLITE_OK;
   while ((errcode0 = sqlite3_step(stmt_routes)) == SQLITE_ROW) {
-    std::string guid =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_routes, 0));
-    std::string name =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_routes, 1));
-    std::string description =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_routes, 2));
-    std::string start_string =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_routes, 3));
-    std::string end_string =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_routes, 4));
+    std::string guid = ColumnText(stmt_routes, 0);
+    std::string name = ColumnText(stmt_routes, 1);
+    std::string description = ColumnText(stmt_routes, 2);
+    std::string start_string = ColumnText(stmt_routes, 3);
+    std::string end_string = ColumnText(stmt_routes, 4);
     int visibility = sqlite3_column_int(stmt_routes, 5);
     int sharewp_viz = sqlite3_column_int(stmt_routes, 6);
     time_t planned_departure_ticks = sqlite3_column_int(stmt_routes, 7);
     double plan_speed = sqlite3_column_double(stmt_routes, 8);
-    std::string time_format =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_routes, 9));
+    std::string time_format = ColumnText(stmt_routes, 9);
 
     int width = sqlite3_column_int(stmt_routes, 10);
     int style = sqlite3_column_int(stmt_routes, 11);
-    std::string color =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_routes, 12));
+    std::string color = ColumnText(stmt_routes, 12);
 
     Route* route = NULL;
 
@@ -1719,32 +1707,24 @@ bool NavObj_dB::LoadAllRoutes() {
 
       // Grab all the point attributes from the SELECT statement
       int col = 0;
-      std::string point_guid =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
+      std::string point_guid = ColumnText(stmt_rp, col++);
       double latitude = sqlite3_column_double(stmt_rp, col++);
       double longitude = sqlite3_column_double(stmt_rp, col++);
-      std::string symbol =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
-      std::string name =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
-      std::string description =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
-      std::string tide_station =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
+      std::string symbol = ColumnText(stmt_rp, col++);
+      std::string name = ColumnText(stmt_rp, col++);
+      std::string description = ColumnText(stmt_rp, col++);
+      std::string tide_station = ColumnText(stmt_rp, col++);
       double plan_speed = sqlite3_column_double(stmt_rp, col++);
       time_t etd_epoch = sqlite3_column_int(stmt_rp, col++);
-      std::string type =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
-      std::string time =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
+      std::string type = ColumnText(stmt_rp, col++);
+      std::string time = ColumnText(stmt_rp, col++);
       double arrival_radius = sqlite3_column_double(stmt_rp, col++);
 
       int range_ring_number = sqlite3_column_int(stmt_rp, col++);
       double range_ring_step = sqlite3_column_double(stmt_rp, col++);
       int range_ring_units = sqlite3_column_int(stmt_rp, col++);
       int range_ring_visible = sqlite3_column_int(stmt_rp, col++);
-      std::string range_ring_color =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
+      std::string range_ring_color = ColumnText(stmt_rp, col++);
 
       int scamin = sqlite3_column_int(stmt_rp, col++);
       int scamax = sqlite3_column_int(stmt_rp, col++);
@@ -1754,8 +1734,7 @@ bool NavObj_dB::LoadAllRoutes() {
       int viz_name = sqlite3_column_int(stmt_rp, col++);
       int shared = sqlite3_column_int(stmt_rp, col++);
       int isolated = sqlite3_column_int(stmt_rp, col++);
-      std::string point_created_at =
-          reinterpret_cast<const char*>(sqlite3_column_text(stmt_rp, col++));
+      std::string point_created_at = ColumnText(stmt_rp, col++);
 
       RoutePoint* point;
       // RoutePoint exists already, in another route or isolated??
@@ -1844,14 +1823,10 @@ bool NavObj_dB::LoadAllRoutes() {
                             SQLITE_TRANSIENT);
 
           while (sqlite3_step(stmt_point_link) == SQLITE_ROW) {
-            std::string link_guid = reinterpret_cast<const char*>(
-                sqlite3_column_text(stmt_point_link, 0));
-            std::string link_link = reinterpret_cast<const char*>(
-                sqlite3_column_text(stmt_point_link, 1));
-            std::string link_description = reinterpret_cast<const char*>(
-                sqlite3_column_text(stmt_point_link, 2));
-            std::string link_type = reinterpret_cast<const char*>(
-                sqlite3_column_text(stmt_point_link, 3));
+            std::string link_guid = ColumnText(stmt_point_link, 0);
+            std::string link_link = ColumnText(stmt_point_link, 1);
+            std::string link_description = ColumnText(stmt_point_link, 2);
+            std::string link_type = ColumnText(stmt_point_link, 3);
 
             Hyperlink* h = new Hyperlink();
             h->DescrText = link_description;
@@ -1892,14 +1867,10 @@ bool NavObj_dB::LoadAllRoutes() {
 
         int errcode2 = SQLITE_OK;
         while ((errcode2 = sqlite3_step(stmt_route_links)) == SQLITE_ROW) {
-          std::string link_guid = reinterpret_cast<const char*>(
-              sqlite3_column_text(stmt_route_links, 0));
-          std::string link_link = reinterpret_cast<const char*>(
-              sqlite3_column_text(stmt_route_links, 1));
-          std::string link_description = reinterpret_cast<const char*>(
-              sqlite3_column_text(stmt_route_links, 2));
-          std::string link_type = reinterpret_cast<const char*>(
-              sqlite3_column_text(stmt_route_links, 3));
+          std::string link_guid = ColumnText(stmt_route_links, 0);
+          std::string link_link = ColumnText(stmt_route_links, 1);
+          std::string link_description = ColumnText(stmt_route_links, 2);
+          std::string link_type = ColumnText(stmt_route_links, 3);
 
           Hyperlink* h = new Hyperlink();
           h->DescrText = link_description;
@@ -1975,32 +1946,24 @@ bool NavObj_dB::LoadAllPoints() {
   while (sqlite3_step(stmt_point) == SQLITE_ROW) {
     // Grab all the point attributes from the SELECT statement
     int col = 0;
-    std::string point_guid =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
+    std::string point_guid = ColumnText(stmt_point, col++);
     double latitude = sqlite3_column_double(stmt_point, col++);
     double longitude = sqlite3_column_double(stmt_point, col++);
-    std::string symbol =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
-    std::string name =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
-    std::string description =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
-    std::string tide_station =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
+    std::string symbol = ColumnText(stmt_point, col++);
+    std::string name = ColumnText(stmt_point, col++);
+    std::string description = ColumnText(stmt_point, col++);
+    std::string tide_station = ColumnText(stmt_point, col++);
     double plan_speed = sqlite3_column_double(stmt_point, col++);
     time_t etd = sqlite3_column_int(stmt_point, col++);
-    std::string type =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
-    std::string point_time_string =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
+    std::string type = ColumnText(stmt_point, col++);
+    std::string point_time_string = ColumnText(stmt_point, col++);
     double arrival_radius = sqlite3_column_double(stmt_point, col++);
 
     int range_ring_number = sqlite3_column_int(stmt_point, col++);
     double range_ring_step = sqlite3_column_double(stmt_point, col++);
     int range_ring_units = sqlite3_column_int(stmt_point, col++);
     int range_ring_visible = sqlite3_column_int(stmt_point, col++);
-    std::string range_ring_color =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
+    std::string range_ring_color = ColumnText(stmt_point, col++);
 
     int scamin = sqlite3_column_int(stmt_point, col++);
     int scamax = sqlite3_column_int(stmt_point, col++);
@@ -2010,8 +1973,7 @@ bool NavObj_dB::LoadAllPoints() {
     int viz_name = sqlite3_column_int(stmt_point, col++);
     int shared = sqlite3_column_int(stmt_point, col++);
     int isolated = sqlite3_column_int(stmt_point, col++);
-    std::string point_created_at =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt_point, col++));
+    std::string point_created_at = ColumnText(stmt_point, col++);
 
     if (isolated) {
       point =
@@ -2068,14 +2030,10 @@ bool NavObj_dB::LoadAllPoints() {
                           -1, SQLITE_TRANSIENT);
 
         while (sqlite3_step(stmt_links) == SQLITE_ROW) {
-          std::string link_guid =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt_links, 0));
-          std::string link_link =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt_links, 1));
-          std::string link_description =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt_links, 2));
-          std::string link_type =
-              reinterpret_cast<const char*>(sqlite3_column_text(stmt_links, 3));
+          std::string link_guid = ColumnText(stmt_links, 0);
+          std::string link_link = ColumnText(stmt_links, 1);
+          std::string link_description = ColumnText(stmt_links, 2);
+          std::string link_type = ColumnText(stmt_links, 3);
 
           Hyperlink* h = new Hyperlink();
           h->DescrText = link_description;
