@@ -274,6 +274,12 @@ private:
   std::shared_ptr<ObservableListener> listener_130310;
   std::shared_ptr<ObservableListener> listener_130313;
 
+  void HandleN0183_DBT(ObservedEvt &ev);
+  void HandleN0183_DPT(ObservedEvt &ev);
+  std::shared_ptr<ObservableListener> listener_dbt;
+  std::shared_ptr<ObservableListener> listener_dpt;
+  std::shared_ptr<HostApi123> m_host_api;
+
   std::string prio127245;
   std::string prio127257;
   std::string prio128259;
@@ -281,6 +287,8 @@ private:
   std::string prio129029;
   std::string prioN2kPGNsat;
   std::string prio130306;
+  std::string prioDBT;
+  std::string prioDPT;
 
   wxString m_self;
 
