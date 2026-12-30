@@ -85,6 +85,8 @@ echo set "wxWidgets_LIB_DIR=%WXWIN%\lib\vc14x_x64_dll" >> "%CACHE_DIR%\wx-config
 type "%CACHE_DIR%\wx-config.bat"
 
 :: Make sure the pre-compiled vcpkg libraries are in place
+:: Every copy below is required: stop on a missing file instead of letting a
+:: renamed library silently drop out of the build or the installer.
 
 set "vcpkg=%OCPN_VCPKG_ROOT%\installed\x64-windows"
 set "dest=%CACHE_DIR%\buildwin"
@@ -97,25 +99,29 @@ dir "%vcpkg%\lib\archive.lib"
 dir "%dest%"
 
 :: libarchive
-copy "%vcpkg%\lib\archive.lib" "%dest%\"
-copy "%vcpkg%\bin\archive.dll" "%dest%\"
-copy "%vcpkg%\include\archive.h" "%dest%\include\"
-copy "%vcpkg%\include\archive_entry.h" "%dest%\include\"
-copy "%vcpkg%\include\lzma.h" "%dest%\include\"
+copy "%vcpkg%\lib\archive.lib" "%dest%\" || exit /b 1
+copy "%vcpkg%\bin\archive.dll" "%dest%\" || exit /b 1
+copy "%vcpkg%\include\archive.h" "%dest%\include\" || exit /b 1
+copy "%vcpkg%\include\archive_entry.h" "%dest%\include\" || exit /b 1
+copy "%vcpkg%\include\lzma.h" "%dest%\include\" || exit /b 1
 
-:: libarchive's own runtime dependencies (it was built with lzma/bz2/zlib/xml2/lz4/zstd support)
+:: libarchive's own runtime dependencies (lzma, bz2, zlib, lz4, zstd)
 
-copy "%vcpkg%\bin\bz2.dll" "%dest%\"
-copy "%vcpkg%\bin\libxml2.dll" "%dest%\"
-copy "%vcpkg%\bin\lz4.dll" "%dest%\"
-copy "%vcpkg%\bin\zstd.dll" "%dest%\"
+copy "%vcpkg%\bin\bz2.dll" "%dest%\" || exit /b 1
+:: Older vcpkg builds of libarchive also used libxml2; current ones do not
+:: install it, so copy it only if present.
+if exist "%vcpkg%\bin\libxml2.dll" (
+  copy "%vcpkg%\bin\libxml2.dll" "%dest%\" || exit /b 1
+)
+copy "%vcpkg%\bin\lz4.dll" "%dest%\" || exit /b 1
+copy "%vcpkg%\bin\zstd.dll" "%dest%\" || exit /b 1
 
 ::LZMA
-copy "%vcpkg%\lib\lzma.lib" "%dest%\"
-copy "%vcpkg%\bin\liblzma.dll" "%dest%\"
-copy "%vcpkg%\include\lzma.h" "%dest%\include\"
+copy "%vcpkg%\lib\lzma.lib" "%dest%\" || exit /b 1
+copy "%vcpkg%\bin\liblzma.dll" "%dest%\" || exit /b 1
+copy "%vcpkg%\include\lzma.h" "%dest%\include\" || exit /b 1
 if not exist "%dest%\include\lzma" mkdir "%dest%\include\lzma"
-xcopy "%vcpkg%\include\lzma" "%dest%\include\lzma"  /I /s /y /q
+xcopy "%vcpkg%\include\lzma" "%dest%\include\lzma"  /I /s /y /q || exit /b 1
 
 :: zlib 1.4 uses libz.lib/libz.dll; older vcpkg builds use z.lib/z.dll.
 :: The import library may have a stable staging name; the DLL must keep
@@ -126,32 +132,32 @@ copy /Y "%vcpkg%\lib\%OCPN_ZLIB_STEM%.lib" "%dest%\z.lib"
 if errorlevel 1 exit /b 1
 copy /Y "%vcpkg%\bin\%OCPN_ZLIB_STEM%.dll" "%dest%\"
 if errorlevel 1 exit /b 1
-copy "%vcpkg%\include\zlib.h" "%dest%\include"
-copy "%vcpkg%\include\zconf.h" "%dest%\include"
+copy "%vcpkg%\include\zlib.h" "%dest%\include" || exit /b 1
+copy "%vcpkg%\include\zconf.h" "%dest%\include" || exit /b 1
 
 :: curl
-copy "%vcpkg%\lib\libcurl.lib" "%dest%\"
-copy "%vcpkg%\bin\libcurl.dll" "%dest%\"
+copy "%vcpkg%\lib\libcurl.lib" "%dest%\" || exit /b 1
+copy "%vcpkg%\bin\libcurl.dll" "%dest%\" || exit /b 1
 
 :: curl headers (model/CMakeLists.txt sets CURL_INCLUDE_DIRS to cache/buildwin/include)
 mkdir "%dest%\include\curl"
-xcopy "%vcpkg%\include\curl" "%dest%\include\curl"  /I /s /y /q
+xcopy "%vcpkg%\include\curl" "%dest%\include\curl"  /I /s /y /q || exit /b 1
 
 : openssl
-copy "%vcpkg%\lib\libssl.lib" "%dest%\"
-copy "%vcpkg%\lib\libcrypto.lib" "%dest%\"
-copy "%vcpkg%\bin\libssl-3-x64.dll" "%dest%\"
-copy "%vcpkg%\bin\libcrypto-3-x64.dll" "%dest%\"
+copy "%vcpkg%\lib\libssl.lib" "%dest%\" || exit /b 1
+copy "%vcpkg%\lib\libcrypto.lib" "%dest%\" || exit /b 1
+copy "%vcpkg%\bin\libssl-3-x64.dll" "%dest%\" || exit /b 1
+copy "%vcpkg%\bin\libcrypto-3-x64.dll" "%dest%\" || exit /b 1
 mkdir "%dest%\include\openssl"
-xcopy "%vcpkg%\include\openssl" "%dest%\include\openssl"  /I /s /y /q
+xcopy "%vcpkg%\include\openssl" "%dest%\include\openssl"  /I /s /y /q || exit /b 1
 
 :: GLEW
 mkdir "%dest%\include\glew"
-copy "%vcpkg%\include\GL\glew.h" "%dest%\include\glew\"
-copy "%vcpkg%\include\GL\wglew.h" "%dest%\include\glew\"
-copy "%vcpkg%\include\GL\eglew.h" "%dest%\include\glew\"
-copy "%vcpkg%\lib\glew32.lib" "%dest%\"
-copy "%vcpkg%\bin\glew32.dll" "%dest%\"
+copy "%vcpkg%\include\GL\glew.h" "%dest%\include\glew\" || exit /b 1
+copy "%vcpkg%\include\GL\wglew.h" "%dest%\include\glew\" || exit /b 1
+copy "%vcpkg%\include\GL\eglew.h" "%dest%\include\glew\" || exit /b 1
+copy "%vcpkg%\lib\glew32.lib" "%dest%\" || exit /b 1
+copy "%vcpkg%\bin\glew32.dll" "%dest%\" || exit /b 1
 
 
 :: Current Mozilla CA bundle for curl
