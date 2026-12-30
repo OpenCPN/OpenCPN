@@ -42,6 +42,7 @@
 
 #include "chartbase.h"
 #include "chartdbs.h"
+#include "chart_safety_context.h"
 #include "flex_hash.h"
 #include "LOD_reduce.h"
 #include "mbtiles.h"
@@ -1803,6 +1804,7 @@ bool ChartDatabase::Update(ArrayOfCDI &dir_array, bool bForce,
   m_deferred_ticket_vector.clear();
   SetChartDirArray(dir_array);
 
+  ocpn::chart_safety::chart_context.Invalidate();
   bValid = false;  // database is not useable right now...
   SetBusy(true);
   ChartData->SetBusy(true);

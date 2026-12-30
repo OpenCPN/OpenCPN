@@ -14,6 +14,15 @@ using SegmentQuery = std::function<bool(double, double, double, double,
                                         const HostApi123::SegmentSafetyOptions*,
                                         HostApi123::SegmentSafetyResult*)>;
 
+// A shoreline hit is useful even if depth is unavailable. A clear
+// shoreline alone cannot establish a minimum charted depth.
+inline HostApi123::SegmentSafetyStatus ResolveShorelineStatus(
+    HostApi123::SegmentSafetyStatus shoreline, bool check_depth) {
+  return check_depth && shoreline == HostApi123::kSegmentSafetySafe
+             ? HostApi123::kSegmentSafetyUnknownDepth
+             : shoreline;
+}
+
 bool MakeNavigationOptions(const HostApi123::NavigationSafetyProfile& profile,
                            HostApi123::SegmentSafetyOptions* options);
 bool ValidSegmentInput(double lat1, double lon1, double lat2, double lon2,

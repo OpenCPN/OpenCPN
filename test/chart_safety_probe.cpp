@@ -4,6 +4,8 @@
 #include <wx/app.h>
 #include <wx/timer.h>
 #include <nlohmann/json.hpp>
+#include <atomic>
+#include <chrono>
 #include <fstream>
 #include <cstdlib>
 #include <limits>
@@ -51,7 +53,14 @@ public:
     return "Isolated chart-safety API test";
   }
   wxString GetLongDescription() override { return GetShortDescription(); }
+#include "chart_safety_enc_probe.inc"
   void Notify() override {
+    if (const char* path = std::getenv("CHART_SAFETY_ENC_LOG")) {
+      auto host = GetHostApi();
+      if (auto* api = dynamic_cast<HostApi123*>(host.get()))
+        RunEncProbe(*api, path);
+      return;
+    }
     nlohmann::json report;
     auto host = GetHostApi();
     auto* api122 = dynamic_cast<HostApi122*>(host.get());

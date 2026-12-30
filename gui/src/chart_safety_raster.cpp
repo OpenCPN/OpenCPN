@@ -83,6 +83,7 @@
 #include "chart_safety_depth.h"
 #include "chart_safety_geometry.h"
 #include "chart_safety_api.h"
+#include "chart_safety_context.h"
 #include "chart_safety_service.h"
 #include "chart_safety_internal.h"
 #include "gui_lib.h"
@@ -184,7 +185,7 @@ std::vector<SegmentSafetyChartCandidate> SegmentSafetyTileChartCandidates(
 
   const int group_index = SegmentSafetyCurrentGroupIndex();
   const int entries = ChartData->GetChartTableEntries();
-  candidates.reserve(entries);
+  candidates.reserve(8);
   for (int db_index = 0; db_index < entries; ++db_index) {
     ChartTableEntry& entry = ChartData->GetChartTableEntry(db_index);
     const ChartTypeEnum type = static_cast<ChartTypeEnum>(entry.GetChartType());
@@ -194,16 +195,18 @@ std::vector<SegmentSafetyChartCandidate> SegmentSafetyTileChartCandidates(
         type == CHART_TYPE_PLUGIN && family == CHART_FAMILY_VECTOR;
     const bool cm93 = type == CHART_TYPE_CM93 || type == CHART_TYPE_CM93COMP;
     if (!plugin_vector && !cm93 && family != CHART_FAMILY_VECTOR) continue;
-    if (ChartData->IsChartDirectoryExcluded(entry.GetFullPath())) continue;
-    if (!ChartData->IsChartInGroup(db_index, group_index)) continue;
-    if (type == CHART_TYPE_PLUGIN && !ChartData->IsChartAvailable(db_index))
-      continue;
+    // Reject distant cells before path, group and plugin availability
+    // checks. Dependency validation also visits this loop on cache hits.
     if (entry.GetLatMax() < discovery.min_lat ||
         entry.GetLatMin() > discovery.max_lat)
       continue;
     if (!SegmentSafetyLongitudeRangesOverlap(
             entry.GetLonMin(), entry.GetLonMax(), discovery.min_lon,
             discovery.max_lon))
+      continue;
+    if (ChartData->IsChartDirectoryExcluded(entry.GetFullPath())) continue;
+    if (!ChartData->IsChartInGroup(db_index, group_index)) continue;
+    if (type == CHART_TYPE_PLUGIN && !ChartData->IsChartAvailable(db_index))
       continue;
 
     SegmentSafetyChartCandidate candidate;
@@ -265,7 +268,23 @@ std::vector<SegmentSafetyChartCandidate> SegmentSafetySortedChartCandidates(
         ChartData ? ChartData->OpenChartFromDB(*it, FULL_INIT) : NULL;
     s57chart* s57 = dynamic_cast<s57chart*>(chart);
     const bool plugin_vector = IsSupportedSegmentSafetyPluginChart(chart);
-    if (!s57 && !plugin_vector) continue;
+    // Keep an unavailable ENC in the priority order. Dropping it here
+    // could turn an open failure into a cacheable coverage gap.
+    if (!s57 && !plugin_vector) {
+      if (!ChartData || *it < 0 || *it >= ChartData->GetChartTableEntries())
+        continue;
+      const auto& entry = ChartData->GetChartTableEntry(*it);
+      if (entry.GetChartType() != CHART_TYPE_S57) continue;
+      SegmentSafetyChartCandidate unavailable;
+      unavailable.db_index = *it;
+      unavailable.provider_priority = 0;
+      unavailable.native_scale = entry.GetScale();
+      unavailable.path = entry.GetFullPath();
+      unavailable.edition_date = entry.GetChartEditionDate();
+      unavailable.file_time = entry.GetFileTime();
+      candidates.push_back(unavailable);
+      continue;
+    }
     const bool cm93 = IsCm93Chart(chart);
     if (cm93) {
       cm93compchart* cm93_chart = dynamic_cast<cm93compchart*>(chart);
@@ -540,6 +559,10 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
     s57chart* s57 = dynamic_cast<s57chart*>(chart);
     ChartPlugInWrapper* plugin_wrapper =
         dynamic_cast<ChartPlugInWrapper*>(chart);
+    if (!s57 && !it->plugin_vector && !it->cm93) {
+      if (stats) stats->native_unavailable = true;
+      return kPointNoData;
+    }
     if (!s57 && !(it->plugin_vector && plugin_wrapper)) continue;
     chart_checked = true;
     if (it->plugin_vector && plugin_wrapper) {
@@ -600,6 +623,13 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
       continue;
     }
     bool cm93 = IsCm93Chart(chart);
+    if (!cm93 && !s57->HasSafetyRules()) {
+      if (stats) {
+        stats->awaiting_senc = s57->IsSafetySencPending();
+        stats->native_unavailable = !stats->awaiting_senc;
+      }
+      return kPointNoData;
+    }
     SegmentSafetySource chart_source = cm93 ? kSourceCm93 : kSourceVectorChart;
     if (source) *source = chart_source;
     if (stats) ++stats->s57_chart_count;
@@ -734,6 +764,10 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
                                 depth_attribute.mb_str());
       }
     }
+    // Do not memoize a provisional result before the next chart has
+    // supplied depth or reported its readiness.
+    if (point_class == kPointWater && !has_depth && !unknown_danger_depth)
+      continue;
     StoreSegmentSafetyPointCache(
         point_cache_key,
         MakeSegmentSafetyPointCacheEntry(
@@ -742,8 +776,6 @@ SegmentSafetyPointClass ChartPointSafetyClassAtRaw(
             depth_object.mb_str(),
             depth_attribute.empty() ? nullptr
                                     : depth_attribute.mb_str().data()));
-    if (point_class == kPointWater && !has_depth && !unknown_danger_depth)
-      continue;
     return point_class;
   }
 
@@ -772,7 +804,161 @@ struct Cm93SafetyTileRule {
   std::shared_ptr<const ocpn::chart_safety::PreparedGeometry> geometry;
   bool soundings_known = false;
   double soundings_min_depth = 0;
+  std::string detached_name;
 };
+
+static SegmentSafetySnapshotChart NativeChartCoverage(
+    const ChartTableEntry& entry) {
+  SegmentSafetySnapshotChart coverage;
+  coverage.bbox = {entry.GetLatMin(), entry.GetLatMax(), entry.GetLonMin(),
+                   entry.GetLonMax()};
+  for (int i = 0; i < entry.GetnAuxPlyEntries(); ++i)
+    coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
+        entry.GetpAuxPlyTableEntry(i), entry.GetAuxCntTableEntry(i)));
+  if (coverage.coverage.empty())
+    coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
+        entry.GetpPlyTable(), entry.GetnPlyEntries()));
+  for (int i = 0; i < entry.GetnNoCovrPlyEntries(); ++i)
+    coverage.no_coverage.push_back(SegmentSafetyRingFromFloatTable(
+        entry.GetpNoCovrPlyTableEntry(i), entry.GetNoCovrCntTableEntry(i)));
+  return coverage;
+}
+
+// Never retain ObjRazRules, chart instances, or provider handles for workers.
+struct NativeTileEvidence {
+  struct Feature {
+    std::shared_ptr<const PreparedGeometry> geometry;
+    bool land, drying, depth_area, known, unknown;
+    double depth;
+  };
+  CellBox bounds;
+  int chart_index = -1;
+  SegmentSafetySnapshotChart coverage;
+  std::vector<Feature> features;
+};
+
+// A contour between two adequate depth bands is not a coverage gap.
+// Cancel only identical, oppositely directed edges in the same projection.
+// Unpaired edges (including holes and sub-metre gaps) remain boundaries.
+static bool JoinDepthAreas(const std::vector<const PreparedGeometry*>& areas,
+                           PreparedGeometry* joined) {
+  if (areas.empty()) return false;
+  joined->kind = PreparedGeometry::kArea;
+  joined->ref_lat = areas.front()->ref_lat;
+  joined->ref_lon = areas.front()->ref_lon;
+  joined->geographic = areas.front()->geographic;
+  auto& bounds = joined->geographic;
+  for (const auto* g : areas) {
+    if (!g->valid || g->kind != PreparedGeometry::kArea ||
+        g->ref_lat != joined->ref_lat || g->ref_lon != joined->ref_lon ||
+        g->triangles.size() != g->triangle_boxes.size())
+      return false;
+    bounds.min_x = std::min(bounds.min_x, g->geographic.min_x);
+    bounds.max_x = std::max(bounds.max_x, g->geographic.max_x);
+    bounds.min_y = std::min(bounds.min_y, g->geographic.min_y);
+    bounds.max_y = std::max(bounds.max_y, g->geographic.max_y);
+    joined->triangles.insert(joined->triangles.end(), g->triangles.begin(),
+                             g->triangles.end());
+    joined->triangle_boxes.insert(joined->triangle_boxes.end(),
+                                  g->triangle_boxes.begin(),
+                                  g->triangle_boxes.end());
+  }
+  BuildTriangleBoundary(joined);
+  joined->valid = joined->boundary_valid;
+  return joined->valid;
+}
+
+// This optional second pass can only clear a conservative rejection when
+// ENC coverage encloses the corridor, charted depth covers the track,
+// and no shallow, drying or land feature can touch the clearance box.
+// Keep every other outcome, including ambiguous and mixed-source results.
+static bool ProveNativeCorridor(const NativeTileEvidence& tile, double lat1,
+                                double lon1, double lat2, double lon2,
+                                double margin, double required) {
+  if (!std::isfinite(margin) || margin < 0 || !std::isfinite(required) ||
+      required <= 0 || std::abs(lon2 - lon1) > kGridTileDegrees ||
+      std::abs(lat2 - lat1) > kGridTileDegrees)
+    return false;
+  // Outward rounding: fewer than 60 NM per degree, at the most
+  // poleward latitude. A box encloses the requested circular clearance.
+  const double dy = margin / 59.0;
+  const double pole = std::max(std::abs(lat1), std::abs(lat2)) + dy;
+  if (pole >= 80) return false;
+  const double dx = dy / std::cos(SegmentSafetyDegToRad(pole));
+  const double south = std::min(lat1, lat2) - dy;
+  const double north = std::max(lat1, lat2) + dy;
+  const double west = std::min(lon1, lon2) - dx;
+  const double east = std::max(lon1, lon2) + dx;
+  if (!tile.bounds.Contains({west, south}) ||
+      !tile.bounds.Contains({east, north}) ||
+      !SegmentSafetyChartFullyCoversBBox(tile.coverage,
+                                         {south, north, west, east}))
+    return false;
+
+  // Cover the centreline with short overlapping boxes. The margin is
+  // the union of discs along each sub-leg. Enclose those discs in strips
+  // to avoid treating distant corners of a square as shoreline contact.
+  const int count = 1 + static_cast<int>(std::max(std::abs(lon2 - lon1),
+                                                  std::abs(lat2 - lat1)) /
+                                         kGridResolutionDegrees);
+  for (int i = 0; i < count; ++i) {
+    const double a = double(i) / count, b = double(i + 1) / count;
+    const double y0 = lat1 + a * (lat2 - lat1), y1 = lat1 + b * (lat2 - lat1);
+    const double x0 = lon1 + a * (lon2 - lon1), x1 = lon1 + b * (lon2 - lon1);
+    const double lo = std::min(y0, y1), hi = std::max(y0, y1);
+    const double left = std::min(x0, x1), right = std::max(x0, x1);
+    bool covered = false;
+    std::vector<const PreparedGeometry*> partial;
+    for (const auto& f : tile.features) {
+      if (!f.geometry) return false;
+      const auto& geometry = *f.geometry;
+      const bool adequate = f.known && !f.unknown && std::isfinite(f.depth) &&
+                            f.depth >= required;
+      if (adequate && !f.land && !f.drying && !geometry.soundings) {
+        if (f.depth_area && !covered) {
+          const int relation = s57chart::PreparedSafetyBoxRelation(
+              geometry, lo, hi, left, right, true);
+          if (relation == 2) covered = true;
+          if (relation == 1 && geometry.kind == PreparedGeometry::kArea)
+            partial.push_back(&geometry);
+        }
+        continue;
+      }
+      auto touches = [&](double bottom, double top, double west, double east) {
+        if (!geometry.soundings)
+          return s57chart::PreparedSafetyBoxRelation(geometry, bottom, top,
+                                                     west, east, false) != 0;
+        if (!geometry.valid || geometry.depths.size() != geometry.points.size())
+          return true;
+        constexpr double guard = .00002;
+        return VisitPointsInCell(
+            geometry, {west - guard, bottom - guard, east + guard, top + guard},
+            [&](size_t n) {
+              return !std::isfinite(geometry.depths[n]) ||
+                     geometry.depths[n] < required;
+            });
+      };
+      if (!touches(lo - dy, hi + dy, left - dx, right + dx)) continue;
+      if (margin == 0) return false;
+      constexpr int strips = 16;
+      for (int j = -strips; j < strips; ++j) {
+        const double u = double(j) / strips, v = double(j + 1) / strips;
+        const double nearest = std::min(std::abs(u), std::abs(v));
+        const double width = dx * std::sqrt(1 - nearest * nearest);
+        if (touches(lo + dy * u, hi + dy * v, left - width, right + width))
+          return false;
+      }
+    }
+    if (!covered && partial.size() >= 2) {
+      PreparedGeometry joined;
+      if (JoinDepthAreas(partial, &joined))
+        covered = s57chart::PreparedSafetyBoxRelation(joined, lo, hi, left,
+                                                      right, true) == 2;
+    }
+    if (!covered) return false;
+  }
+  return true;
+}
 
 std::vector<Cm93SafetyTileRule> CollectCm93SafetyTileRules(cm93chart* chart,
                                                            double min_lat,
@@ -810,12 +996,12 @@ bool Cm93UniformDepthProof(const std::vector<Cm93SafetyTileRule>& rules,
   return true;
 }
 
-SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
-    cm93chart* chart, int chart_db_index, double lat, double lon,
-    ViewPort* viewport, SegmentSafetySource* source,
+SegmentSafetyPointClass ChartPointSafetyClassAtPreparedVector(
+    s57chart* chart, int chart_db_index, double lat, double lon,
+    SegmentSafetySource chart_source, SegmentSafetySource* source,
     SegmentSafetyCoreStats* stats, SegmentSafetyResult* result,
     const std::vector<Cm93SafetyTileRule>& tile_rules) {
-  if (!chart || !viewport) return kPointNoData;
+  if (!chart) return kPointNoData;
 
   const std::string point_cache_key = SegmentSafetyPointCacheKey(lat, lon);
   CachedPointSafetyClassification cached_point;
@@ -830,7 +1016,6 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
     ++stats->s57_chart_count;
   }
 
-  const SegmentSafetySource chart_source = kSourceCm93;
   if (source) *source = chart_source;
 
   bool drying = false;
@@ -842,7 +1027,10 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
   wxString depth_object;
   for (const auto& prepared_rule : tile_rules) {
     ObjRazRules* rule = prepared_rule.rule;
-    if (!rule || !rule->obj) return kPointNoData;
+    const char* feature_name = rule && rule->obj
+                                   ? rule->obj->FeatureName
+                                   : prepared_rule.detached_name.c_str();
+    if (!*feature_name || !prepared_rule.geometry) return kPointNoData;
     const double radius = kGridResolutionDegrees * 0.75;
     // A whole-tile area proof also covers every cell and boundary probe in
     // the expanded tile. Reuse it even when another object makes the tile
@@ -857,7 +1045,7 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
     if (!relation) continue;
     double sounding_depth = 0;
     bool sounding_unknown = false;
-    const bool sounding = !strncmp(rule->obj->FeatureName, "SOUNDG", 6);
+    const bool sounding = !strncmp(feature_name, "SOUNDG", 6);
     const bool has_sounding =
         sounding && ocpn::chart_safety::SoundingMinDepth(
                         *prepared_rule.geometry, lat, lon, radius,
@@ -866,8 +1054,7 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
         area_depth || (prepared_rule.depth_area && prepared_rule.has_depth);
     if (prepared_rule.unknown_depth || sounding_unknown) {
       unknown_depth = true;
-      depth_attribute =
-          wxString::Format("%s/unresolved depth", rule->obj->FeatureName);
+      depth_attribute = wxString::Format("%s/unresolved depth", feature_name);
     }
     if (prepared_rule.land) {
       const wxString chart_path = chart->GetFullPath();
@@ -901,7 +1088,7 @@ SegmentSafetyPointClass ChartPointSafetyClassAtPreparedCm93(
       depth_object = prepared_rule.summary;
       if (!unknown_depth)
         depth_attribute =
-            wxString::Format("%s/%s", rule->obj->FeatureName,
+            wxString::Format("%s/%s", feature_name,
                              sounding                        ? "Z"
                              : prepared_rule.isolated_danger ? "VALSOU"
                                                              : "DRVAL1");
@@ -960,7 +1147,7 @@ ocpn::chart_safety::DepthProbeClass SegmentSafetyDepthProbeClass(
 bool RecoverPreparedCm93BoundaryDepth(
     double lat, double lon, double resolution, SegmentSafetyCoreStats* stats,
     SegmentSafetyResult* result, cm93compchart* composite, int chart_db_index,
-    ViewPort* viewport, double tile_min_lat, double tile_min_lon,
+    double tile_min_lat, double tile_min_lon,
     std::map<cm93chart*, std::vector<Cm93SafetyTileRule>>* prepared_rules) {
   if (!result) return false;
 
@@ -988,9 +1175,9 @@ bool RecoverPreparedCm93BoundaryDepth(
       if (inserted.second)
         inserted.first->second =
             CollectCm93SafetyTileRules(chart, tile_min_lat, tile_min_lon);
-      point_class = ChartPointSafetyClassAtPreparedCm93(
-          chart, chart_db_index, probe_lat, probe_lon, viewport, &source, stats,
-          &probe_results[i], inserted.first->second);
+      point_class = ChartPointSafetyClassAtPreparedVector(
+          chart, chart_db_index, probe_lat, probe_lon, kSourceCm93, &source,
+          stats, &probe_results[i], inserted.first->second);
     }
     probes[i] = {SegmentSafetyDepthProbeClass(point_class),
                  probe_results[i].has_depth != 0, probe_results[i].min_depth_m};
@@ -1481,6 +1668,9 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
     return CachedPointSafetyGridTile();
   }
 
+  // A tile may also be built for prefetch without caller statistics.
+  SegmentSafetyCoreStats local_stats;
+  if (!stats) stats = &local_stats;
   Cm93SafetyQueryScope cm93_query_scope;
   wxStopWatch timer;
   CachedPointSafetyGridTile tile;
@@ -1976,8 +2166,96 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
       }
     }
   }
+  // For a single native chart, build the semantic geometry once per tile.
+  // Confirm the stack at each node before borrowing rules. Mixed stacks
+  // retain the normal priority and supplementation logic.
+  // Resume at most one interrupted GUI tile. Never keep a chart or
+  // ObjRazRules pointer across a yield. Recheck the stack and readiness
+  // on every turn and discard geometry after any context change.
+  struct InterruptedTile {
+    unsigned revision;
+    int index;
+    long row, col;
+    std::vector<Cm93SafetyTileRule> rules;
+  };
+  static thread_local std::unique_ptr<InterruptedTile> interrupted;
+  const auto revision = chart_context.Revision();
+  if (interrupted && interrupted->revision != revision) interrupted.reset();
+  std::vector<unsigned char> native_coverage;
+  std::vector<Cm93SafetyTileRule> native_rules;
+  s57chart* native = nullptr;
+  int native_index = -1;
+  if (!prepared_cm93 && !plugin_batch_cells) {
+    const auto charts = SegmentSafetyTileChartCandidates(
+        tile.min_lat, tile.min_lon, tile.min_lat + kGridTileDegrees,
+        tile.min_lon + kGridTileDegrees);
+    if (charts.size() == 1 &&
+        ChartData->GetChartTableEntry(charts.front().db_index).GetChartType() ==
+            CHART_TYPE_S57) {
+      native_index = charts.front().db_index;
+      bool any = false;
+      native_coverage.reserve(grid_cell_count);
+      for (int i = 0; i < static_cast<int>(grid_cell_count); ++i) {
+        std::set<int> stack;
+        SegmentSafetyCandidateChartsAt(
+            GlobalGridCoordinate(lat_tile, i / tile.cols, kTileCells,
+                                 tile.resolution),
+            GlobalGridCoordinate(lon_tile, i % tile.cols, kTileCells,
+                                 tile.resolution),
+            stack, stats);
+        if (!stack.empty() && (stack.size() != 1 || !stack.count(native_index)))
+          break;
+        native_coverage.push_back(!stack.empty());
+        any |= !stack.empty();
+      }
+      if (any && native_coverage.size() == grid_cell_count) {
+        native = dynamic_cast<s57chart*>(
+            ChartData->OpenChartFromDB(native_index, FULL_INIT));
+        if (!native || !native->HasSafetyRules()) {
+          stats->awaiting_senc = native && native->IsSafetySencPending();
+          stats->native_unavailable = !stats->awaiting_senc;
+          return {};
+        }
+        if (interrupted && interrupted->index == native_index &&
+            interrupted->row == lat_tile && interrupted->col == lon_tile) {
+          native_rules = std::move(interrupted->rules);
+          interrupted.reset();
+        } else {
+          native_rules =
+              CollectSafetyBoxRules(native, tile.min_lat, tile.min_lon,
+                                    kGridTileDegrees, tile.resolution);
+          // Unresolved geometry needs the per-point fallback.
+          for (const auto& feature : native_rules)
+            if (!feature.rule || !feature.rule->obj) native = nullptr;
+        }
+        if (native) {
+          tile.chart_db_index = native_index;
+          tile.chart_scale = native->GetNativeScale();
+          CopySegmentSafetyString(tile.chart_path, sizeof(tile.chart_path),
+                                  native->GetFullPath().mb_str());
+        }
+      }
+    }
+  }
   int land = 0, water = 0, drying = 0, unknown = 0;
   for (int r = 0; r < tile.rows; ++r) {
+    // Yield between native rows. Reenter through the point cache next
+    // time, with fresh chart pointers. Always allow forward progress.
+    if (native &&
+        stats->deadline != std::chrono::steady_clock::time_point::max() &&
+        stats->point_cache_misses > 0 &&
+        std::chrono::steady_clock::now() >= stats->deadline) {
+      for (auto& feature : native_rules) {
+        if (feature.rule) {
+          feature.detached_name = feature.rule->obj->FeatureName;
+          feature.rule = nullptr;
+        }
+      }
+      interrupted.reset(new InterruptedTile{revision, native_index, lat_tile,
+                                            lon_tile, std::move(native_rules)});
+      stats->yielded = true;
+      return {};
+    }
     const double cell_lat = ocpn::chart_safety::GlobalGridCoordinate(
         lat_tile, r, kTileCells, tile.resolution);
     for (int c = 0; c < tile.cols; ++c) {
@@ -2024,21 +2302,26 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
           prepared_cm93_applies
               ? prepared_cm93->GetHighestDetailSafetyChartAt(cell_lat, cell_lon)
               : NULL;
-      if (prepared_point_chart) {
+      if (native) {
+        if (native_coverage[cell_index])
+          point_class = ChartPointSafetyClassAtPreparedVector(
+              native, native_index, cell_lat, cell_lon, kSourceVectorChart,
+              &source, stats, &cell_result, native_rules);
+      } else if (prepared_point_chart) {
         auto inserted = cm93_tile_rules.emplace(
             prepared_point_chart, std::vector<Cm93SafetyTileRule>{});
         if (inserted.second)
           inserted.first->second = CollectCm93SafetyTileRules(
               prepared_point_chart, tile.min_lat, tile.min_lon);
-        point_class = ChartPointSafetyClassAtPreparedCm93(
+        point_class = ChartPointSafetyClassAtPreparedVector(
             prepared_point_chart, prepared_cm93_db_index, cell_lat, cell_lon,
-            &prepared_cm93_vp, &source, stats, &cell_result,
-            inserted.first->second);
+            kSourceCm93, &source, stats, &cell_result, inserted.first->second);
         ++cm93_batch_cells;
       } else {
         cm93_tile_rules.clear();
         point_class = ChartPointSafetyClassAtRaw(cell_lat, cell_lon, &source,
                                                  stats, &cell_result);
+        if (stats->awaiting_senc || stats->native_unavailable) return {};
         if (prepared_cm93) ++cm93_fallback_cells;
       }
       // Built-in vector, CM93 and explicit no-chart results are core-owned
@@ -2054,8 +2337,8 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
         ++cm93_depth_boundary_attempts;
         if (RecoverPreparedCm93BoundaryDepth(
                 cell_lat, cell_lon, tile.resolution, stats, &cell_result,
-                prepared_cm93, prepared_cm93_db_index, &prepared_cm93_vp,
-                tile.min_lat, tile.min_lon, &cm93_tile_rules))
+                prepared_cm93, prepared_cm93_db_index, tile.min_lat,
+                tile.min_lon, &cm93_tile_rules))
           ++cm93_depth_boundary_recoveries;
       }
       tile.classes[cell_index] = (unsigned char)point_class;
@@ -2095,6 +2378,34 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
     }
   }
 
+  if (native) {
+    // Opt-in while the narrower decision is qualified on more ENCs.
+    if (NativeRefinementEnabled() &&
+        native->GetFullPath().Lower().EndsWith(".000")) {
+      constexpr double pad = .01;
+      const double south = tile.min_lat - pad;
+      const double west = tile.min_lon - pad;
+      const double north = tile.min_lat + kGridTileDegrees + pad;
+      const double east = tile.min_lon + kGridTileDegrees + pad;
+      if (west > -180 && east < 180 &&
+          SegmentSafetyTileChartCandidates(south, west, north, east).size() ==
+              1) {
+        auto evidence = std::make_shared<NativeTileEvidence>();
+        evidence->chart_index = native_index;
+        evidence->bounds = {west, south, east, north};
+        evidence->coverage =
+            NativeChartCoverage(ChartData->GetChartTableEntry(native_index));
+        const auto rules = CollectSafetyBoxRules(
+            native, tile.min_lat, tile.min_lon, kGridTileDegrees, pad);
+        for (const auto& rule : rules)
+          evidence->features.push_back({rule.geometry, rule.land, rule.drying,
+                                        rule.depth_area, rule.has_depth,
+                                        rule.unknown_depth, rule.min_depth_m});
+        tile.native = std::move(evidence);
+      }
+    }
+  }
+
   // No numeric depth evidence may survive with a false validity flag. Point
   // cache/recovery order can otherwise leave irrelevant stale numbers in an
   // unknown cell's serialised record.
@@ -2108,7 +2419,9 @@ CachedPointSafetyGridTile BuildSegmentSafetyGridTile(
   tile.drying_count = drying;
   tile.unknown_count = unknown;
   tile.depth_complete = !cm93_clear_shortcut;
-  tile.persistent_cache_allowed = tile.source != kSourcePluginVector;
+  // Serialized masks cannot carry the session-only corridor evidence.
+  tile.persistent_cache_allowed =
+      !tile.native && tile.source != kSourcePluginVector;
   if (tile.source == kSourcePluginVector) {
     tile.persistent_cache_allowed =
         !plugin_point_fallback_without_cache_permission;
@@ -2501,6 +2814,7 @@ bool SegmentSafetyRouteMaskCellAt(
                 : (uint16_t)kRouteNeedsTile;
   }
   if (block_flags) *block_flags = flags;
+  if (stats) stats->native = mask.native;
   if (source) *source = mask.source;
   if (stats) ++stats->grid_lookups;
 
@@ -2700,6 +3014,13 @@ bool SegmentSafetyRouteMaskTraversalCheck(
   bool missing_mask = false;
   SegmentSafetySource first_source = kSourceNone;
 
+  uint16_t blocked = 0;
+  int first_index = -1;
+  long first_x = 0, first_y = 0;
+  uint16_t first_flags = 0;
+  SegmentSafetySource hit_source = kSourceNone;
+  std::shared_ptr<const NativeTileEvidence> evidence;
+  bool single_native = true;
   long x = x0;
   long y = y0;
   for (long i = 0; i < steps; ++i) {
@@ -2707,23 +3028,37 @@ bool SegmentSafetyRouteMaskTraversalCheck(
     SegmentSafetySource source = kSourceNone;
     if (!SegmentSafetyRouteMaskCellAt(y, x, safety_margin_nm, check_depth,
                                       minimum_depth_m, force_authoritative_fine,
-                                      stats, result, &flags, &source)) {
+                                      stats, blocked ? nullptr : result, &flags,
+                                      &source)) {
       // Worker-side misses enqueue their exact mask tile.  Continue walking
       // the segment so a single query publishes every missing tile instead
       // of forcing one worker/GUI round trip per 0.05-degree boundary.  The
       // query still fails closed below until all samples are available.
+      if (stats && (stats->awaiting_senc || stats->native_unavailable))
+        return false;
       missing_mask = true;
       all_clear = false;
     } else {
       any_chart_data = true;
       if (first_source == kSourceNone) first_source = source;
+      if (source != kSourceVectorChart || !stats || !stats->native ||
+          (evidence && evidence->chart_index != stats->native->chart_index))
+        single_native = false;
+      else if (!evidence)
+        evidence = stats->native;
       if (flags != kRouteClear) {
         all_clear = false;
-        if (chart_data_available) *chart_data_available = true;
-        if (answered) *answered = true;
-        SegmentSafetySetRouteMaskHitResult(result, flags, source, y, x, (int)i,
-                                           (int)steps);
-        return true;
+        if (!blocked) {
+          first_index = static_cast<int>(i);
+          first_flags = flags;
+          first_x = x;
+          first_y = y;
+          hit_source = source;
+        }
+        blocked |= flags;
+        // Keep the search path cheap. Final validation also records later
+        // hazards, without changing the meaning of the first hit.
+        if (!force_authoritative_fine) break;
       }
     }
 
@@ -2737,6 +3072,56 @@ bool SegmentSafetyRouteMaskTraversalCheck(
       err += dx;
       y += sy;
     }
+  }
+
+  if (blocked) {
+    // A no-chart mask is not a chart hit. Only fall through to the
+    // shoreline path for an explicitly requested, entirely uncharted leg.
+    if (blocked == kRouteBlockNoChart && !missing_mask && stats &&
+        stats->allow_shoreline && wxThread::IsMain() && ChartData &&
+        ChartData->IsValid() && !ChartData->ChartDatabase::IsBusy() &&
+        std::abs(lon2 - lon1) < 180) {
+      const auto box =
+          SegmentSafetySegmentBBox(lat1, lon1, lat2, lon2, safety_margin_nm);
+      if (SegmentSafetyTileChartCandidates(box.min_lat, box.min_lon,
+                                           box.max_lat, box.max_lon)
+              .empty()) {
+        if (answered) *answered = true;
+        if (chart_data_available) *chart_data_available = false;
+        return false;
+      }
+    }
+    if (chart_data_available) *chart_data_available = true;
+    if (answered) *answered = true;
+    // A coarse node outside the cell can flag no-chart even when the
+    // actual corridor lies inside it. Require positive coverage and depth
+    // evidence for every sub-leg, including any such boundary sample.
+    if (force_authoritative_fine && check_depth && !missing_mask &&
+        single_native && evidence &&
+        !(blocked & (kRouteBlockUnknownDepth | kRouteBlockUnknownClass |
+                     kRouteNeedsTile)) &&
+        ProveNativeCorridor(*evidence, lat1, lon1, lat2, lon2, safety_margin_nm,
+                            minimum_depth_m)) {
+      stats->refined = true;
+      SetSegmentSafetySource(result, hit_source);
+      return false;
+    }
+    SegmentSafetySetRouteMaskHitResult(result, first_flags, hit_source, first_y,
+                                       first_x, first_index, steps);
+    if (force_authoritative_fine && result &&
+        (blocked != first_flags || missing_mask)) {
+      std::string summary = "first blocked sample reported, grid flags include";
+      if (blocked & kRouteBlockLand) summary += " land";
+      if (blocked & kRouteBlockDrying) summary += " drying";
+      if (blocked & kRouteBlockTooShallow) summary += " shallow";
+      if (blocked & kRouteBlockMargin) summary += " margin";
+      if (blocked & kRouteBlockUnknownDepth) summary += " unknown-depth";
+      if (blocked & (kRouteBlockNoChart | kRouteBlockUnknownClass))
+        summary += " no-data";
+      if (missing_mask || (blocked & kRouteNeedsTile)) summary += " pending";
+      SetSegmentSafetyMessage(result, summary.c_str());
+    }
+    return true;
   }
 
   if (missing_mask) {
@@ -3373,6 +3758,8 @@ bool ChartSegmentPointClassificationCheck(
     if (stats) stats->geometry_check_ms += geometry_timer.Time();
     return true;
   }
+  if (stats && (stats->awaiting_senc || stats->native_unavailable))
+    return false;
   if (route_mask_answered) {
     if (stats) stats->geometry_check_ms += geometry_timer.Time();
     return false;
@@ -3825,18 +4212,7 @@ SegmentSafetyOpenWaterRegion BuildSegmentSafetyOpenWaterRegion(
     if (!geometry) return {};
     const auto& entry =
         ChartData->GetChartTableEntry(candidates.front().db_index);
-    SegmentSafetySnapshotChart coverage;
-    coverage.bbox = {entry.GetLatMin(), entry.GetLatMax(), entry.GetLonMin(),
-                     entry.GetLonMax()};
-    for (int i = 0; i < entry.GetnAuxPlyEntries(); ++i)
-      coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
-          entry.GetpAuxPlyTableEntry(i), entry.GetAuxCntTableEntry(i)));
-    if (coverage.coverage.empty())
-      coverage.coverage.push_back(SegmentSafetyRingFromFloatTable(
-          entry.GetpPlyTable(), entry.GetnPlyEntries()));
-    for (int i = 0; i < entry.GetnNoCovrPlyEntries(); ++i)
-      coverage.no_coverage.push_back(SegmentSafetyRingFromFloatTable(
-          entry.GetpNoCovrPlyTableEntry(i), entry.GetNoCovrCntTableEntry(i)));
+    const auto coverage = NativeChartCoverage(entry);
     if (!SegmentSafetyChartFullyCoversBBox(coverage, box)) return {};
   }
   if (!geometry) return {};

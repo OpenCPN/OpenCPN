@@ -55,6 +55,7 @@
 
 #include "s57chart.h"
 #include "chart_safety_geometry.h"
+#include "chart_safety_context.h"
 
 #include "model/chartdata_input_stream.h"
 #include "model/cutil.h"
@@ -2616,6 +2617,10 @@ wxString s57chart::buildSENCName(const wxString &name) {
   wxFileName fn(name);
   fn.SetExt("S57");
   wxString file_name = fn.GetFullName();
+  // Independent simplification of neighbouring depth bands can open seams.
+  // Never reuse a display SENC as full-detail safety geometry or vice versa.
+  if (ocpn::chart_safety::NativeRefinementEnabled())
+    file_name.Prepend("full-detail-");
 
   //      Set the proper directory for the SENC files
   wxString SENCdir = g_SENCPrefix;
@@ -4053,7 +4058,9 @@ int s57chart::BuildSENCFile(const wxString &FullPath000,
   double display_pix_per_meter = g_Platform->GetDisplayDPmm() * 1000;
   double meters_per_pixel_max_scale =
       GetNormalScaleMin(0, g_b_overzoom_x) / display_pix_per_meter;
-  m_LOD_meters = meters_per_pixel_max_scale * g_SENC_LOD_pixels;
+  m_LOD_meters = ocpn::chart_safety::NativeRefinementEnabled()
+                     ? 0.0
+                     : meters_per_pixel_max_scale * g_SENC_LOD_pixels;
 
   //  Establish a common reference point for the chart
   ref_lat = (m_FullExtent.NLAT + m_FullExtent.SLAT) / 2.;
@@ -4859,6 +4866,11 @@ ListOfObjRazRules *s57chart::GetObjRuleListAtLatLon(float lat, float lon,
   }
 
   return ret_ptr;
+}
+
+bool s57chart::IsSafetySencPending() {
+  return !m_RAZBuilt && g_SencThreadManager &&
+         g_SencThreadManager->IsChartInTicketlist(this);
 }
 
 bool s57chart::CollectSafetyTileRules(std::vector<ObjRazRules *> &rules) {

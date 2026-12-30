@@ -3,6 +3,7 @@
 #include <array>
 #include <random>
 #include "gui/chart_safety_cache_eviction.h"
+#include "gui/chart_safety_context.h"
 
 #include "gui/chart_safety_service.h"
 
@@ -22,6 +23,26 @@ using ocpn::chart_safety::RouteMaskRegionStart;
 
 using ocpn::chart_safety::kRouteMaskDeliveryWindow;
 using ocpn::chart_safety::RouteMaskClock;
+
+TEST(ChartSafetyService, ChartChangesRejectStaleWorkerResults) {
+  ocpn::chart_safety::ChartContext context;
+  const auto old = context.Revision();
+  EXPECT_FALSE(context.Current(old));
+  context.Publish(old, 2);
+  ASSERT_TRUE(context.Current(old));
+  EXPECT_EQ(context.Group(), 2);
+  context.Invalidate();
+  EXPECT_FALSE(context.Current(old));
+  context.RequestRefresh();
+  EXPECT_TRUE(context.RefreshPending());
+  context.Publish(context.Revision(), 3);
+  EXPECT_FALSE(context.RefreshPending());
+  EXPECT_EQ(context.Group(), 3);
+  context.Invalidate();
+  context.Publish(context.Revision(), 2);
+  EXPECT_FALSE(context.Current(old));
+  EXPECT_TRUE(context.Current(context.Revision()));
+}
 
 struct TestRouteMask {
   unsigned last_use;
@@ -83,18 +104,15 @@ TEST(ChartSafetyService, RegionalProofRequiresEveryChild) {
       RouteMaskRegionIsClear(265, -80, 5, [](long, long) { return true; }));
 }
 
-TEST(ChartSafetyService, PermitsPrefetchBeforePositiveBudgetExpires) {
-  EXPECT_TRUE(MayPrefetchNeighbour(49, 50));
-}
-
-TEST(ChartSafetyService, StopsPrefetchAtAndAfterBudget) {
-  EXPECT_FALSE(MayPrefetchNeighbour(50, 50));
-  EXPECT_FALSE(MayPrefetchNeighbour(5000, 50));
+TEST(ChartSafetyService, TimedCallsReserveTheWholeTurnForDemand) {
+  EXPECT_FALSE(MayPrefetchNeighbour(1));
+  EXPECT_FALSE(MayPrefetchNeighbour(50));
+  EXPECT_FALSE(MayPrefetchNeighbour(5000));
 }
 
 TEST(ChartSafetyService, NonPositiveBudgetIsUnlimited) {
-  EXPECT_TRUE(MayPrefetchNeighbour(5000, 0));
-  EXPECT_TRUE(MayPrefetchNeighbour(5000, -1));
+  EXPECT_TRUE(MayPrefetchNeighbour(0));
+  EXPECT_TRUE(MayPrefetchNeighbour(-1));
 }
 
 TEST(ChartSafetyService, AdaptiveLookaheadFillsAlignedCoarseBlock) {

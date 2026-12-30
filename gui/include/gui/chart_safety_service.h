@@ -20,15 +20,10 @@
 
 namespace ocpn::chart_safety {
 
-/**
- * Whether optional neighbour prefetch is still permitted by a service-call
- * time budget.  A non-positive budget means unlimited processing.
- *
- * The requested centre tile is authoritative work and may itself exceed the
- * budget.  This policy applies only to speculative neighbours after it.
- */
-inline bool MayPrefetchNeighbour(long elapsed_ms, int max_milliseconds) {
-  return max_milliseconds <= 0 || elapsed_ms < max_milliseconds;
+// A speculative mask can synchronously open several charts. There is no
+// reliable upper bound for one open, even at the start of a GUI turn.
+inline bool MayPrefetchNeighbour(int max_milliseconds) {
+  return max_milliseconds <= 0;
 }
 
 using RouteMaskClock = std::chrono::steady_clock;

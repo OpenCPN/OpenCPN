@@ -71,6 +71,7 @@
 #include "canvas_menu.h"
 #include "canvas_options.h"
 #include "chartdb.h"
+#include "chart_safety_context.h"
 #include "chartimg.h"
 #include "chcanv.h"
 #include "ch_info_win.h"
@@ -1338,6 +1339,7 @@ void ChartCanvas::SetGroupIndex(int index, bool autoSwitch) {
   int current_chart_native_scale = GetCanvasChartNativeScale();
   ViewPort vp = GetVP();
 
+  if (m_groupIndex != new_index) ocpn::chart_safety::chart_context.Invalidate();
   m_groupIndex = new_index;
 
   // Are there  ENCs in this group
@@ -12448,6 +12450,7 @@ void ChartCanvas::OnPaint(wxPaintEvent &event) {
   // by drawing a simple blue bar at the top.
   if (m_show_focus_bar && (g_canvasConfig != 0)) {  // multi-canvas?
     if (this == wxWindow::FindFocus()) {
+      if (g_focusCanvas != this) ocpn::chart_safety::chart_context.Invalidate();
       g_focusCanvas = this;
 
       wxColour colour = GetGlobalColor("BLUE4");
