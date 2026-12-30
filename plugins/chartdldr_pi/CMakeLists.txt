@@ -218,13 +218,12 @@ target_link_libraries( ${PACKAGE_NAME} PRIVATE ocpn::opencpn)
 
 if (NOT QT_ANDROID)
   target_link_libraries(
-    ${PACKAGE_NAME} PRIVATE ${wxWidgets_LIBRARIES} ocpn::wxjson ocpn::opencpn
+    ${PACKAGE_NAME} PRIVATE ${wxWidgets_LIBRARIES} ocpn::opencpn
   )
 else (NOT QT_ANDROID)
   target_link_libraries(
     ${PACKAGE_NAME}
-    PRIVATE ocpn::wxjson
-            ${Qt_Base}/${Qt_Build}/lib/libQt5Gui.so
+    PRIVATE ${Qt_Base}/${Qt_Build}/lib/libQt5Gui.so
             ${Qt_Base}/${Qt_Build}/lib/libQt5Core.so
             ${Qt_Base}/${Qt_Build}/lib/libQt5Widgets.so
             ${Qt_Base}/${Qt_Build}/lib/libQt5AndroidExtras.so

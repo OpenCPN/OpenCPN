@@ -172,6 +172,17 @@ if (LINUX AND NOT DEFINED ENV{FLATPAK_ID} AND NOT OCPN_DISTRO_BUILD)
   # so these can just be run in native builds.
   gtest_add_tests(TARGET ipc-srv-tests)
   # gtest_add_tests(TARGET dbus_tests)      dbus tests broken on wayland
+
+  # Uses a private dbus daemon, does not need a session bus.
+  add_executable(linux_usb_watch_tests linux_usb_watch_tests.cpp
+                 ${CMAKE_SOURCE_DIR}/cli/api_shim.cpp)
+  target_link_libraries(linux_usb_watch_tests PRIVATE ocpn::gtest
+                        ocpn::model-src)
+  if (NOT "${ENABLE_SANITIZER}" STREQUAL "none")
+    target_link_libraries(linux_usb_watch_tests
+                          PRIVATE -fsanitize=${ENABLE_SANITIZER})
+  endif ()
+  gtest_add_tests(TARGET linux_usb_watch_tests)
 endif ()
 
 set(_CLI_SRV_SRC cli_server.cpp ${CMAKE_SOURCE_DIR}/cli/api_shim.cpp)
@@ -216,7 +227,7 @@ if (MSVC)
 set(_script
 "file(WRITE ${_bat_path} \"
 PATH=%PATH%\;${_cache_dir}\\\\buildwin
-PATH=%PATH%\;${_cache_dir}\\\\wxWidgets-3.2.5\\\\lib\\\\vc14x_dll\")
+PATH=%PATH%\;${_cache_dir}\\\\wxWidgets-3.4.0\\\\lib\\\\vc14x_x64_dll\")
 ")
   file(WRITE ${_script_path} ${_script})
   add_custom_target(win-path-setup

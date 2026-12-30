@@ -53,7 +53,7 @@
 
 #include "grib_ui_dlg_base.h"
 #include "grib_ui_dlg.h"
-#include "jsonreader.h"
+#include "ocpn-nlohmann/json.hpp"
 #include "pi_ocpndc.h"
 
 #define XYGRIB_MAX_DOWNLOADABLE_GRIB_SIZE_MB 10
@@ -278,8 +278,8 @@ private:
   void ReadLocalCatalog();
   void ReadWorldModels();
   int FindWorldModel(const wxString &name);
-  wxJSONValue m_world_models;  ///< Models from models.json
-  void FillTreeCtrl(wxJSONValue &data);
+  nlohmann::json m_world_models;  ///< Models from models.json
+  void FillTreeCtrl(const nlohmann::json &data);
   void ApplyRequestConfig(unsigned rs, unsigned it, unsigned tr);
   wxString WriteMail();
   int EstimateFileSize(double *size);

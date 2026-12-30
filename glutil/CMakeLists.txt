@@ -37,7 +37,7 @@ target_include_directories(
       ${PROJECT_SOURCE_DIR}/include
 )
 
-target_link_libraries(${APP_TARGET} PRIVATE ${wxWidgets_LIBRARIES} ${OPENGL_LIBRARIES} ocpn::wxjson)
+target_link_libraries(${APP_TARGET} PRIVATE ${wxWidgets_LIBRARIES} ${OPENGL_LIBRARIES} nlohmann::json)
 
 if (CMAKE_HOST_WIN32)
   target_link_libraries(

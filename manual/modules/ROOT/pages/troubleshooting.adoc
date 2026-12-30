@@ -109,7 +109,7 @@ requirement for the port to be a TTY is relaxed.
 == wxWidgets
 
 OpenCPN uses wxWidgets, currently version 3.2.x on Linux packages,
-and 3.2.5 for other platforms. See
+3.4.0 on Windows and 3.2.9 on macOS. See
 https://www.wxwidgets.org/docs/[wxWidgets Reference Manuals]
 
 wxWidgets uses a tick-tock release schedule where even-numbered versions

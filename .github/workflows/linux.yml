@@ -37,6 +37,9 @@ jobs:
             runner: ubuntu-latest
             cmake_generator: Unix Makefiles
             cmake_defines: -DENABLE_SANITIZER=address
+          - name: Ubuntu 22.04 wxWidgets 3.0
+            runner: ubuntu-22.04
+            cmake_generator: Unix Makefiles
 
     env:
       wxGTK_VERSION: ${{ matrix.gtk_version && matrix.gtk_version || 3 }}
@@ -69,3 +72,29 @@ jobs:
           CTEST_OUTPUT_ON_FAILURE: 1
         run: |
           make run-tests
+
+  # Same build as build-android-armhf in .circleci/config.yml, which only runs
+  # after merge. Covers the __ANDROID__ code and its wxWidgets 3.0 level API.
+  android:
+    runs-on: ubuntu-24.04
+    name: Android armhf
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install NDK 26.1.10909125 and gettext
+        run: |
+          sudo apt-get -q update
+          sudo apt-get -q -y install gettext
+          curl -fsSL -o ndk.zip https://dl.google.com/android/repository/android-ndk-r26b-linux.zip
+          unzip -q ndk.zip -d "$HOME"
+
+      - name: Configure CMake
+        run: >-
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DOCPN_TARGET_TUPLE:STRING="Android-armhf;16;armhf"
+          -DOCPN_BUILD_SAMPLE=ON
+          -Dtool_base="$HOME/android-ndk-r26b/toolchains/llvm/prebuilt/linux-x86_64"
+
+      - name: Build
+        run: cmake --build build --parallel 4

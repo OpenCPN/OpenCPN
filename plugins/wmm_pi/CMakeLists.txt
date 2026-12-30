@@ -85,12 +85,12 @@ endif ()
 if (NOT QT_ANDROID)
   target_link_libraries(
     ${PACKAGE_NAME}
-      PRIVATE ${wxWidgets_LIBRARIES} ocpn::wxjson  ocpn::gl-headers
+      PRIVATE ${wxWidgets_LIBRARIES} nlohmann::json ocpn::gl-headers
   )
 else (NOT QT_ANDROID)
   target_link_libraries(
     ${PACKAGE_NAME}
-    PRIVATE ocpn::wxjson
+    PRIVATE nlohmann::json
             "-lGLESv1_CM"
             "-lGLESv2"
             ${Qt_Base}/${Qt_Build}/lib/libQt5Gui.so

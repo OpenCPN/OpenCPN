@@ -28,6 +28,9 @@
 #include <queue>
 #include <mutex>
 #include <condition_variable>
+#include <stdexcept>
+
+#include <wx/log.h>
 
 // #include <wx/xml/xml.h>
 
@@ -206,9 +209,17 @@ protected:
         wxMilliSleep(1);
       }
 
-      if (!job->DoJob()) {
+      // A throwing job must still post its event, or the main thread waits
+      // forever for it.
+      try {
+        if (!job->DoJob()) {
+          job->b_isaborted = true;
+          printf("job aborted\n");
+        }
+      } catch (const std::exception& e) {
         job->b_isaborted = true;
-        printf("job aborted\n");
+        wxLogMessage("Chart table entry job failed for %s: %s",
+                     job->m_ChartPath, e.what());
       }
 
       // printf("..Queue event\n");

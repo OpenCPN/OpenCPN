@@ -44,9 +44,6 @@
 #include <wx/glcanvas.h>
 #endif
 
-#include "jsonreader.h"
-#include "jsonwriter.h"
-
 #include "grib_settings_dlg.h"
 #include "grib_overlay_factory.h"
 #include "grib_ui_dlg.h"

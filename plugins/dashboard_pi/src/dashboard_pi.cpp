@@ -49,9 +49,8 @@
 #include "from_ownship.h"
 #include "gps.h"
 #include "icons.h"
-#include "jsonreader.h"
-#include "jsonwriter.h"
 #include "N2KParser.h"
+#include "ocpn-nlohmann/json_utils.h"
 
 wxFontData *g_pFontTitle;
 wxFontData *g_pFontData;
@@ -735,17 +734,8 @@ bool dashboard_pi::DeInit() {
   return true;
 }
 
-double GetJsonDouble(wxJSONValue &value) {
-  double d_ret = 0;
-  if (value.IsDouble()) {
-    d_ret = value.AsDouble();
-    return d_ret;
-  } else if (value.IsLong()) {
-    long i_ret = value.AsLong();
-    d_ret = static_cast<double>(i_ret);
-    return d_ret;
-  }
-  return nan("");
+static double GetJsonDouble(const nlohmann::json &value) {
+  return value.is_number() ? value.get<double>() : nan("");
 }
 
 void dashboard_pi::Notify() {
@@ -2587,65 +2577,50 @@ void dashboard_pi::HandleN2K_130313(ObservedEvt &ev) {
 
 /****** Signal K *******/
 void dashboard_pi::ParseSignalK(wxString &msg) {
-  wxJSONValue root;
-  wxJSONReader jsonReader;
-
   // wxString dmsg( "Dashboard:SignalK Event received: " );
   // dmsg.append(msg);
   // wxLogMessage(dmsg);
   // printf("%s\n", dmsg.ToUTF8().data());
 
-  jsonReader.Parse(msg, &root);
-  if (root.HasMember("self")) {
-    if (root["self"].AsString().StartsWith("vessels."))
-      m_self = (root["self"].AsString());  // for java server, and OpenPlotter
-                                           // node.js server 1.20
-    else if (root["self"].AsString().Length())
-      m_self = "vessels." + (root["self"].AsString());  // for Node.js server
-  }
+  const nlohmann::json root = ParseJson(msg);
+  const wxString self = JsonGetString(root, "self");
+  if (self.StartsWith("vessels."))
+    m_self = self;  // for java server, and OpenPlotter node.js server 1.20
+  else if (self.Length())
+    m_self = "vessels." + self;  // for Node.js server
 
-  if (root.HasMember("context") && root["context"].IsString()) {
-    auto context = root["context"].AsString();
-    if (context != m_self) {
+  if (root.contains("context") && root["context"].is_string()) {
+    if (JsonGetString(root, "context") != m_self) {
       return;
     }
   }
 
-  if (root.HasMember("updates") && root["updates"].IsArray()) {
-    wxJSONValue &updates = root["updates"];
-    for (int i = 0; i < updates.Size(); ++i) {
-      handleSKUpdate(updates[i]);
+  if (root.contains("updates") && root["updates"].is_array()) {
+    for (const auto &update : root["updates"]) {
+      handleSKUpdate(update);
     }
   }
 }
 
-void dashboard_pi::handleSKUpdate(wxJSONValue &update) {
-  wxString sfixtime = "";
+void dashboard_pi::handleSKUpdate(const nlohmann::json &update) {
+  wxString sfixtime = JsonGetString(update, "timestamp");
 
-  if (update.HasMember("timestamp")) {
-    sfixtime = update["timestamp"].AsString();
-  }
-  if (update.HasMember("values") && update["values"].IsArray()) {
-    wxString talker = wxEmptyString;
-    if (update.HasMember("source")) {
-      if (update["source"].HasMember("talker")) {
-        if (update["source"]["talker"].IsString()) {
-          talker = update["source"]["talker"].AsString();
-        }
-      }
+  if (update.contains("values") && update["values"].is_array()) {
+    wxString talker;
+    if (update.contains("source")) {
+      talker = JsonGetString(update["source"], "talker");
     }
-    for (int j = 0; j < update["values"].Size(); ++j) {
-      wxJSONValue &item = update["values"][j];
+    for (const auto &item : update["values"]) {
       updateSKItem(item, talker, sfixtime);
     }
   }
 }
 
-void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
+void dashboard_pi::updateSKItem(const nlohmann::json &item, wxString &talker,
                                 wxString &sfixtime) {
-  if (item.HasMember("path") && item.HasMember("value")) {
-    const wxString &update_path = item["path"].AsString();
-    wxJSONValue &value = item["value"];
+  if (item.contains("path") && item.contains("value")) {
+    const wxString update_path = JsonGetString(item, "path");
+    const nlohmann::json &value = item["value"];
 
     // Container for last received sat-system info from SK-N2k
     static wxString talkerID = wxEmptyString;
@@ -2654,9 +2629,9 @@ void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
 
     if (update_path == "navigation.position") {
       if (m_pri_position >= 2) {
-        if (value["latitude"].IsDouble() && value["longitude"].IsDouble()) {
-          double lat = value["latitude"].AsDouble();
-          double lon = value["longitude"].AsDouble();
+        double lat = JsonGet(value, "latitude", nan(""));
+        double lon = JsonGet(value, "longitude", nan(""));
+        if (!std::isnan(lat) && !std::isnan(lon)) {
           SendSentenceToAllInstruments(OCPN_DBP_STC_LAT, lat, "SDMM");
           SendSentenceToAllInstruments(OCPN_DBP_STC_LON, lon, "SDMM");
           m_pri_position = 2;
@@ -2906,15 +2881,16 @@ void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
     } else if (update_path ==
                "navigation.gnss.satellites") {  // GNSS satellites in use
       if (m_pri_sat_used >= 2) {
-        int usedSats = (value).AsInt();
+        int usedSats = JsonGet(item, "value", 0);
         if (usedSats < 1) return;
         SendSentenceToAllInstruments(OCPN_DBP_STC_SAT, usedSats, _T (""));
         m_pri_sat_used = 2;
         m_sats_used_wdog = gps_watchdog_timeout_ticks;
       }
     } else if (update_path == "navigation.gnss.type") {
-      if (value.IsString() && value.AsString() != wxEmptyString) {
-        talkerID = (value.AsString());  // Like "Combined GPS/GLONASS"
+      const wxString type = JsonGetString(item, "value");
+      if (!type.IsEmpty()) {
+        talkerID = type;  // Like "Combined GPS/GLONASS"
         talkerID.MakeUpper();
         m_pri_n2_k_talker = gps_watchdog_timeout_ticks;
         if ((talkerID.Contains("GPS")) && (talkerID.Contains("GLONASS")))
@@ -2931,23 +2907,19 @@ void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
     } else if (update_path ==
                "navigation.gnss.satellitesInView") {  // GNSS satellites in
                                                       // view
+      const int count = JsonGet(value, "count", -1);
       if (m_pri_sat_used >= 4) {
-        if (value.HasMember("count") && value["count"].IsInt()) {
-          double m_SK_SatsInView = (value["count"].AsInt());
-          SendSentenceToAllInstruments(OCPN_DBP_STC_SAT, m_SK_SatsInView,
-                                       _T (""));
+        if (count >= 0) {
+          SendSentenceToAllInstruments(OCPN_DBP_STC_SAT, count, "");
           m_pri_sat_used = 4;
           m_sats_used_wdog = gps_watchdog_timeout_ticks;
         }
       }
       if (m_pri_sat_status == 2) {
-        if (value.HasMember("satellites") && value["satellites"].IsArray()) {
+        if (value.contains("satellites") && value["satellites"].is_array()) {
           // Update satellites data.
-          int iNumSats;
-          if (value.HasMember("count") && value["count"].IsInt()) {
-            iNumSats = (value["count"].AsInt());
-          } else
-            iNumSats = value[_T ("satellites")].Size();
+          const nlohmann::json &satellites = value["satellites"];
+          const int iNumSats = count >= 0 ? count : satellites.size();
 
           SAT_INFO SK_SatInfo[4];
           for (int idx = 0; idx < 4; idx++) {
@@ -2968,14 +2940,13 @@ void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
             for (int iMesNum = 0; iMesNum < 3; iMesNum++) {
               for (idx = 0; idx < 4; idx++) {
                 arr = idx + 4 * iMesNum;
-                if (value["satellites"][arr]["id"].IsInt())
-                  iID = value["satellites"][arr]["id"].AsInt();
-                if (value["satellites"][arr]["elevation"].IsDouble())
-                  dElevRad = value["satellites"][arr]["elevation"].AsDouble();
-                if (value["satellites"][arr]["azimuth"].IsDouble())
-                  dAzimRad = value["satellites"][arr]["azimuth"].AsDouble();
-                if (value["satellites"][arr]["SNR"].IsInt())
-                  iSNR = value["satellites"][arr]["SNR"].AsInt();
+                if (arr < (int)satellites.size()) {
+                  const nlohmann::json &sat = satellites[arr];
+                  iID = JsonGet(sat, "id", iID);
+                  dElevRad = JsonGet(sat, "elevation", dElevRad);
+                  dAzimRad = JsonGet(sat, "azimuth", dAzimRad);
+                  iSNR = JsonGet(sat, "SNR", iSNR);
+                }
 
                 if (iID < 1) break;
                 SK_SatInfo[idx].SatNumber = iID;
@@ -3012,7 +2983,8 @@ void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
     } else if (update_path == "navigation.datetime") {
       if (m_pri_date_time >= 1) {
         m_pri_date_time = 1;
-        wxString s_dt = (value.AsString());  //"2019-12-28T09:26:58.000Z"
+        wxString s_dt =
+            JsonGetString(item, "value");  //"2019-12-28T09:26:58.000Z"
         s_dt.Replace('-', wxEmptyString);
         s_dt.Replace(':', wxEmptyString);
         wxString utc_dt = s_dt.BeforeFirst('T');      // Date
@@ -3102,8 +3074,9 @@ void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
       m_mda_watchdog = no_nav_watchdog_timeout_ticks;
     } else if (update_path == "navigation.attitude") {  // rad
       if (m_pri_pitch_roll >= 2) {
-        if (value["roll"].AsString() != "0") {
-          double m_heel = GEODESIC_RAD2DEG(value["roll"].AsDouble());
+        const double roll = JsonGet(value, "roll", 0.0);
+        if (roll != 0.0) {
+          double m_heel = GEODESIC_RAD2DEG(roll);
           wxString h_unit = L"\u00B0\u003E" + _("Stbd");
           if (m_heel < 0) {
             h_unit = L"\u00B0\u003C" + _("Port");
@@ -3113,8 +3086,9 @@ void dashboard_pi::updateSKItem(wxJSONValue &item, wxString &talker,
           m_heel_watchdog = gps_watchdog_timeout_ticks;
           m_pri_pitch_roll = 2;
         }
-        if (value["pitch"].AsString() != "0") {
-          double m_pitch = GEODESIC_RAD2DEG(value["pitch"].AsDouble());
+        const double pitch = JsonGet(value, "pitch", 0.0);
+        if (pitch != 0.0) {
+          double m_pitch = GEODESIC_RAD2DEG(pitch);
           wxString p_unit = L"\u00B0\u2191" + _("Up");
           if (m_pitch < 0) {
             p_unit = L"\u00B0\u2193" + _("Down");
@@ -3225,23 +3199,9 @@ void dashboard_pi::SetCursorLatLon(double lat, double lon) {
 void dashboard_pi::SetPluginMessage(wxString &message_id,
                                     wxString &message_body) {
   if (message_id == "WMM_VARIATION_BOAT") {
-    // construct the JSON root object
-    wxJSONValue root;
-    // construct a JSON parser
-    wxJSONReader reader;
-
-    // now read the JSON text and store it in the 'root' structure
-    // check for errors before retreiving values...
-    int numErrors = reader.Parse(message_body, &root);
-    if (numErrors > 0) {
-      //              const wxArrayString& errors = reader.GetErrors();
-      return;
-    }
-
     // get the DECL value from the JSON message
-    wxString decl = root["Decl"].AsString();
-    double decl_val;
-    decl.ToDouble(&decl_val);
+    double decl_val = JsonGet(ParseJson(message_body), "Decl", nan(""));
+    if (std::isnan(decl_val)) return;
 
     if (m_pri_var >= 5) {
       m_pri_var = 5;

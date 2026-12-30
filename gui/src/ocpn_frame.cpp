@@ -56,7 +56,6 @@
 #include <wx/stdpaths.h>
 #include <wx/tokenzr.h>
 #include <wx/display.h>
-#include <wx/jsonreader.h>
 
 #include "o_sound/o_sound.h"
 

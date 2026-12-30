@@ -42,6 +42,12 @@ public:
   void Start();
   void Stop();
 
+  /**
+   * Notify evt_dev_change after a short delay, merging all calls made in the
+   * meantime. Must be called from the main thread.
+   */
+  void ScheduleDevChange();
+
 private:
   void DoStart();
 
@@ -49,4 +55,5 @@ private:
   GMainLoop* m_main_loop;
   GMainContext* m_worker_context;
   std::thread m_thread;
+  guint m_dev_change_timer = 0;
 };

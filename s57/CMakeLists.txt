@@ -17,7 +17,6 @@ target_link_libraries(
     ocpn::tess2
     ocpn::s52plib
     ocpn::sound
-    ocpn::wxjson
     ssl::sha1
     ocpn::tinyxml
     observable::observable
