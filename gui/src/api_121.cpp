@@ -419,17 +419,13 @@ static void SetMinZoomScale(double min_scale) {
   }
 }
 
-static std::shared_ptr<HostApi121::PiPointContext> GetContextAtPoint(
-    int x, int y, int canvas_index) {
-  ChartCanvas* cc = g_canvasArray.Item(canvas_index);
-  if (cc) {
-    return cc->GetCanvasContextAtPoint(x, y);
-  } else {
-    auto rstruct = std::make_shared<HostApi121::PiPointContext>();
-    rstruct->object_type = HostApi121::PiContextObjectType::kObjectUnknown;
-    rstruct->object_ident = "";
-    return rstruct;
-  }
+static std::shared_ptr<HostApi123::PiPointContextEx> GetContextAtPoint(
+    ChartCanvas* canvas, int x, int y) {
+  if (canvas) return canvas->GetCanvasContextAtPoint(x, y);
+
+  auto context = std::make_shared<HostApi123::PiPointContextEx>();
+  context->object_type = HostApi121::PiContextObjectType::kObjectUnknown;
+  return context;
 }
 
 static wxBitmap GetObjectIcon_PlugIn(const wxString& name) {
@@ -944,7 +940,15 @@ void HostApi121::SetMaxZoomScale(double max_scale) {
 
 std::shared_ptr<HostApi121::PiPointContext> HostApi121::GetContextAtPoint(
     int x, int y, int canvas_index) {
-  return ::GetContextAtPoint(x, y, canvas_index);
+  return ::GetContextAtPoint(g_canvasArray.Item(canvas_index), x, y);
+}
+
+std::shared_ptr<HostApi123::PiPointContextEx> HostApi123::GetContextAtPointEx(
+    int x, int y, int canvas_index) {
+  ChartCanvas* canvas = nullptr;
+  if (static_cast<size_t>(canvas_index) < g_canvasArray.GetCount())
+    canvas = g_canvasArray.Item(canvas_index);
+  return ::GetContextAtPoint(canvas, x, y);
 }
 
 wxBitmap HostApi121::GetObjectIcon_PlugIn(const wxString& name) {

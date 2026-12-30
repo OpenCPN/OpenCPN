@@ -7924,5 +7924,18 @@ public:
   virtual void SetSegmentSafetyHelperProcessLimit(int limit) = 0;
   virtual void EnableSegmentSafetyTileHelpers(bool enabled) = 0;
   virtual bool RunSegmentSafetyTileWorker(const char *directory) = 0;
+
+  struct PiPointContextEx : PiPointContext {
+    // The selected route's GUID for a route waypoint, empty otherwise.
+    std::string route_ident;
+  };
+
+  /**
+   * Return the object at the given canvas pixel and its identifier.
+   * Route waypoints also return the route chosen by the canvas selection:
+   * prefer the active visible route, otherwise the first visible route.
+   */
+  virtual std::shared_ptr<PiPointContextEx> GetContextAtPointEx(
+      int x, int y, int canvas_index);
 };
 #endif  //_PLUGIN_H_
