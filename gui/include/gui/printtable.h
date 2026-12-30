@@ -185,6 +185,11 @@ protected:
   int number_of_pages;  // stores the number of pages for printing of this
                         // table. It is set by AdjustCells(...)
 
+  // Pixel width of each column; when it fits, a column is at least as wide
+  // as the longest word of its header, and a column whose values fit in its
+  // share by relative width does not get narrower than its widest value.
+  std::vector<int> GetColumnWidths(wxDC* dc, int width);
+
 public:
   PrintTable();
 
