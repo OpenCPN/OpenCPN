@@ -76,6 +76,12 @@
 
 using namespace std;
 
+// The text is std::string, the streams are wide. wxWidgets 3.3 only finds its
+// wide stream operator for a wxString argument, not for a std::string.
+static std::wostream& operator<<(std::wostream& stream, const std::string& s) {
+  return stream << wxString(s);
+}
+
 static const std::unordered_map<RoutePrintOptions, std::string> kLabelByOption =
     {{RoutePrintOptions::kWaypointName, _("Waypoint")},
      {RoutePrintOptions::kWaypointPosition, _("Position")},
