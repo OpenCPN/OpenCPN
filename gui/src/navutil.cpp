@@ -60,6 +60,7 @@
 
 #include "observable/global_var.h"
 #include "o_sound/o_sound.h"
+#include "s57_object_filter.h"
 
 #include "model/ais_decoder.h"
 #include "model/ais_state_vars.h"
@@ -1299,46 +1300,7 @@ void MyConfig::LoadS57Config() {
 
   //    S57 Object Class Visibility
 
-  OBJLElement *pOLE;
-
-  SetPath("/Settings/ObjectFilter");
-
-  int iOBJMax = GetNumberOfEntries();
-  if (iOBJMax) {
-    wxString str;
-    long val;
-    long dummy;
-
-    wxString sObj;
-
-    bool bCont = pConfig->GetFirstEntry(str, dummy);
-    while (bCont) {
-      pConfig->Read(str, &val);  // Get an Object Viz
-
-      bool bNeedNew = true;
-
-      if (str.StartsWith("viz", &sObj)) {
-        for (unsigned int iPtr = 0; iPtr < ps52plib->pOBJLArray->GetCount();
-             iPtr++) {
-          pOLE = (OBJLElement *)(ps52plib->pOBJLArray->Item(iPtr));
-          if (!strncmp(pOLE->OBJLName, sObj.mb_str(), 6)) {
-            pOLE->nViz = val;
-            bNeedNew = false;
-            break;
-          }
-        }
-
-        if (bNeedNew) {
-          pOLE = (OBJLElement *)calloc(sizeof(OBJLElement), 1);
-          memcpy(pOLE->OBJLName, sObj.mb_str(), OBJL_NAME_LEN);
-          pOLE->nViz = 1;
-
-          ps52plib->pOBJLArray->Add((void *)pOLE);
-        }
-      }
-      bCont = pConfig->GetNextEntry(str, dummy);
-    }
-  }
+  LoadS57ObjectFilters(*this, *ps52plib->pOBJLArray);
 }
 
 bool MyConfig::LoadLayers(wxString &path) {
@@ -2120,21 +2082,7 @@ void MyConfig::UpdateSettings() {
 
   //    S57 Object Filter Settings
 
-  SetPath("/Settings/ObjectFilter");
-
-  if (ps52plib) {
-    for (unsigned int iPtr = 0; iPtr < ps52plib->pOBJLArray->GetCount();
-         iPtr++) {
-      OBJLElement *pOLE = (OBJLElement *)(ps52plib->pOBJLArray->Item(iPtr));
-
-      wxString st1("viz");
-      char name[7];
-      strncpy(name, pOLE->OBJLName, 6);
-      name[6] = 0;
-      st1.Append(wxString(name, wxConvUTF8));
-      Write(st1, pOLE->nViz);
-    }
-  }
+  if (ps52plib) SaveS57ObjectFilters(*this, *ps52plib->pOBJLArray);
 
   //    Global State
 
