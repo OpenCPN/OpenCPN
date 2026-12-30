@@ -646,7 +646,11 @@ MyFrame::MyFrame(const wxString &title, const wxPoint &pos, const wxSize &size,
     NmeaLog *monitor = GetDataMonitor();
     if (monitor && monitor->IsVisible()) monitor->Add(ll);
   };
-  g_pMUX = new Multiplexer(log_callbacks, g_b_legacy_input_filter_behaviour);
+
+  // Defer creation of MUX, to let Frame and DM settle down.
+  CallAfter([this, log_callbacks]() {
+    g_pMUX = new Multiplexer(log_callbacks, g_b_legacy_input_filter_behaviour);
+  });
 
   struct AisDecoderCallbacks ais_callbacks;
   ais_callbacks.confirm_stop_track = []() {
