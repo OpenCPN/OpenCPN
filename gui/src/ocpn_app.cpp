@@ -1708,7 +1708,9 @@ void MyApp::LoadChartDatabase() {
   if (g_bFirstRun && (ChartDirArray.GetCount() == 0)) {
     int ndirs = 0;
 
-    wxRegKey RegKey(wxString("HKEY_LOCAL_MACHINE\\SOFTWARE\\OpenCPN"));
+    // The installer is a 32-bit process, its keys land in the 32-bit view
+    wxRegKey RegKey(wxString("HKEY_LOCAL_MACHINE\\SOFTWARE\\OpenCPN"),
+                    wxRegKey::WOW64ViewMode_32);
     if (RegKey.Exists()) {
       wxLogMessage(
           _("Retrieving initial Chart Directory set from Windows Registry"));

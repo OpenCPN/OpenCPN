@@ -1003,7 +1003,9 @@ wxString OCPNPlatform::GetAdjustedAppLocale() {
 //  and use this selection for opencpn...
 #if defined(__WXMSW__)
   if (g_bFirstRun || wxIsEmpty(adjLocale)) {
-    wxRegKey RegKey(wxString("HKEY_LOCAL_MACHINE\\SOFTWARE\\OpenCPN"));
+    // The installer is a 32-bit process, its keys land in the 32-bit view
+    wxRegKey RegKey(wxString("HKEY_LOCAL_MACHINE\\SOFTWARE\\OpenCPN"),
+                    wxRegKey::WOW64ViewMode_32);
     if (RegKey.Exists()) {
       wxLogMessage(
           "Retrieving initial language selection from Windows Registry");
