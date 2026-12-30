@@ -181,7 +181,7 @@ CMake variables
 	!include FileFunc.nsh
 	!include WinVer.nsh
 
-	!include UAC.nsh
+	!include OcpnUac.nsh
 
 	!define MUI_UI "@CPACK_NSIS_DIR@/UI/opencpn_ui.exe"
 
@@ -824,12 +824,24 @@ SectionEnd
 Section "-Install Section" SecInstall
 		;#File "@CPACK_BINDIR@\_CPack_Packages\win32\NSIS\opencpn_@CPACK_PACKAGE_VERSION@_setup\bin\opencpn-cmd.exe"
 		;#File "@CPACK_BINDIR@\_CPack_Packages\win32\NSIS\opencpn_@CPACK_PACKAGE_VERSION@_setup\bin\opencpn-glutil.exe"
+	; Silent NSIS can skip a locked File and set the errors flag. Check
+	; before later commands clear it or register an incomplete install.
+	ClearErrors
 	@CPACK_NSIS_FULL_INSTALL@
+	${If} ${Silent}
+	${AndIf} ${Errors}
+		Abort
+	${EndIf}
 
 	@CPACK_NSIS_EXTRA_INSTALL_COMMANDS@
 
 	;# Create uninstaller
+	ClearErrors
 	WriteUninstaller "$INSTDIR\Uninstall @CPACK_PACKAGE_VERSION@.exe"
+	${If} ${Silent}
+	${AndIf} ${Errors}
+		Abort
+	${EndIf}
 
 	;# Registry Entries
 	SetShellVarContext all ;# make sure that we write to HKLM
@@ -984,7 +996,7 @@ Function .onInit
 
 	;# UAC check if user has Admin privileges and prompt for elevation if not
 	uac_tryagain:
-	!insertmacro UAC_RunElevated
+	!insertmacro OCPN_RunElevated
 	StrCpy $Inst_Or_Uninst "$(Installer)"
 	${Switch} $0
 	${Case} 0
@@ -3498,7 +3510,7 @@ Function un.onInit
 
 	;# UAC check if user has Admin privileges and prompt for elevation if not
 	uac_tryagain:
-	!insertmacro UAC_RunElevated
+	!insertmacro OCPN_RunElevated
 	StrCpy $Inst_Or_Uninst "$(Uninstaller)"
 	${Switch} $0
 	${Case} 0

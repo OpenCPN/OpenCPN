@@ -66,6 +66,10 @@ jobs:
           VSCMD_DEBUG: 3
         run: ci\windows-x64.bat
 
+      - name: Check NSIS exit codes
+        shell: pwsh
+        run: ./test/nsis/test_exit_status.ps1
+
       - name: "Check build results"
         shell: bash
         run: |
