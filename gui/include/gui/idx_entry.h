@@ -115,6 +115,12 @@ public:
   time_t recent_high_time;  ///< Time of the most recent high tide
   float recent_low_level;   ///< Most recently calculated low tide level
   time_t recent_low_time;   ///< Time of the most recent low tide
+
+  // Low and high tide used by time2asecondary()
+  time_t sec_low_time;    ///< Time of the low tide
+  time_t sec_high_time;   ///< Time of the high tide
+  double sec_low_level;   ///< Normalized level of the low tide
+  double sec_high_level;  ///< Normalized level of the high tide
 };
 
 WX_DECLARE_OBJARRAY(IDX_entry, ArrayOfIDXEntry);

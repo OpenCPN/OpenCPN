@@ -196,9 +196,13 @@ double time2asecondary(time_t t, IDX_entry *pIDX) {
 #define intervalwidth 15
 #define stretchfactor 3
 
-    static time_t lowtime = 0, hightime = 0;
-    static double lowlvl, highlvl; /* Normalized tide levels for MIN, MAX */
-    time_t T;                      /* Adjusted t */
+    /* Kept for each station: these belong to its own reference tide. */
+    time_t &lowtime = pIDX->sec_low_time;
+    time_t &hightime = pIDX->sec_high_time;
+    /* Normalized tide levels for MIN, MAX */
+    double &lowlvl = pIDX->sec_low_level;
+    double &highlvl = pIDX->sec_high_level;
+    time_t T; /* Adjusted t */
     double S, Z, HI, HS, magicnum;
     time_t interval = 3600 * intervalwidth;
     long difflow, diffhigh;
