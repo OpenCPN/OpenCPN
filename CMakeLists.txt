@@ -667,11 +667,41 @@ if (OPENGL_FOUND AND CMAKE_HOST_WIN32)
 elseif (OPENGL_FOUND AND NOT APPLE)
 
   find_package(GLEW REQUIRED)
-  if (${CMAKE_VERSION} VERSION_LESS "4.3")
-    include_directories(${GLEW_INCLUDE_DIRS})
-    link_libraries(${GLEW_LIBRARIES})
+  if (UNIX AND TARGET GLEW::EGL)
+    if (${CMAKE_VERSION} VERSION_LESS "4.3")
+      include_directories(${GLEW_INCLUDE_DIRS})
+    endif ()
+    link_libraries(GLEW::EGL)
+    set(OCPN_HAVE_GLEW_EGL ON) # => config.h
+    message(STATUS "GLEW EGL support detected")
   else ()
-    link_libraries(GLEW::GLEW)
+    if (${CMAKE_VERSION} VERSION_LESS "4.3")
+      include_directories(${GLEW_INCLUDE_DIRS})
+      link_libraries(${GLEW_LIBRARIES})
+    else ()
+      link_libraries(GLEW::GLEW)
+    endif ()
+    if (UNIX)
+      include(CheckCSourceCompiles)
+      include(CMakePushCheckState)
+      cmake_push_check_state(RESET)
+      if (TARGET GLEW::GLEW)
+        set(CMAKE_REQUIRED_LIBRARIES GLEW::GLEW)
+      else ()
+        set(CMAKE_REQUIRED_LIBRARIES ${GLEW_LIBRARIES})
+      endif ()
+      # GLEW 2.2.0 built with SYSTEM=linux-egl exports eglewInit without
+      # installing GL/eglew.h, so probe the link symbol directly.
+      check_c_source_compiles(
+        "extern unsigned int eglewInit(void*);
+         int main(void) { return (int)eglewInit((void*)0); }"
+        OCPN_HAVE_GLEW_EGL
+      )
+      cmake_pop_check_state()
+      if (OCPN_HAVE_GLEW_EGL)
+        message(STATUS "GLEW EGL support detected")
+      endif ()
+    endif ()
   endif ()
 endif ()
 

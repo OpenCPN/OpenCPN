@@ -335,12 +335,19 @@ public:
     // restack it (Openbox was sending WM_TAKE_FOCUS to gFrame after its map,
     // raising gFrame above the fullscreen wallpaper during plugin LateInit
     // and exposing the chart canvases mid-load).
-    GtkWidget *widget = reinterpret_cast<GtkWidget *>(GetHandle());
-    if (widget) {
-      gtk_widget_realize(widget);
-      GdkWindow *gdk = gtk_widget_get_window(widget);
-      if (gdk) {
-        gdk_window_set_override_redirect(gdk, 1);
+    // Override-redirect is X11-only; skip when running under Wayland.
+    wxString gdk_backend;
+    const bool using_x11_backend = wxGetEnv("GDK_BACKEND", &gdk_backend)
+                                       ? gdk_backend.BeforeFirst(',') == "x11"
+                                       : !wxGetEnv("WAYLAND_DISPLAY", NULL);
+    if (using_x11_backend) {
+      GtkWidget *widget = reinterpret_cast<GtkWidget *>(GetHandle());
+      if (widget) {
+        gtk_widget_realize(widget);
+        GdkWindow *gdk = gtk_widget_get_window(widget);
+        if (gdk) {
+          gdk_window_set_override_redirect(gdk, 1);
+        }
       }
     }
 #endif
@@ -509,11 +516,17 @@ MyApp::MyApp()
       m_usb_watcher(UsbWatchDaemon::GetInstance()),
       m_exitcode(-2) {
 #ifdef __linux__
-  // Handle e. g., wayland default display -- see #1166.
-  if (!wxGetEnv("OCPN_DISABLE_X11_GDK_BACKEND", NULL)) {
-    if (wxGetEnv("WAYLAND_DISPLAY", NULL)) {
-      setenv("GDK_BACKEND", "x11", 1);
-    }
+  // Handle e. g., wayland default display -- see #1166 and #4013.
+  // Respect an explicit GDK_BACKEND, and never force X11 when no X11 DISPLAY
+  // is available (pure Wayland). When both wxWidgets and GLEW are built with
+  // EGL support, let GTK/wxWidgets use Wayland natively by default.
+  if (!wxGetEnv("OCPN_DISABLE_X11_GDK_BACKEND", NULL) &&
+      !wxGetEnv("GDK_BACKEND", NULL) && wxGetEnv("WAYLAND_DISPLAY", NULL) &&
+      wxGetEnv("DISPLAY", NULL)) {
+#if !defined(wxUSE_GLCANVAS_EGL) || !wxUSE_GLCANVAS_EGL || \
+    !defined(OCPN_HAVE_GLEW_EGL)
+    setenv("GDK_BACKEND", "x11", 1);
+#endif
   }
   setenv(
       "mesa_glthread", "false",

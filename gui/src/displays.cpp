@@ -31,7 +31,12 @@
 #ifdef OCPN_HAVE_X11
 #include <X11/Xlib.h>
 #include <X11/extensions/Xrandr.h>
+#endif
+#ifdef __WXGTK3__
 #include <gdk/gdk.h>
+#ifdef GDK_WINDOWING_X11
+#include <gdk/gdkx.h>
+#endif
 #endif
 #elif _WIN32
 #include <Windows.h>
@@ -108,69 +113,122 @@ BOOL CALLBACK MonitorEnumProc(HMONITOR hMonitor, HDC hdcMonitor,
 void EnumerateMonitors() {
   g_monitor_info.clear();
 #if __linux__
-#ifdef OCPN_HAVE_X11
-  Display* display = XOpenDisplay(nullptr);
-  if (!display) {
-    std::cerr << "Error opening X display." << std::endl;
-    return;
-  }
-
-  int screen = DefaultScreen(display);
-  Window root = RootWindow(display, screen);
-
-  XRRScreenResources* resources = XRRGetScreenResources(display, root);
-  if (!resources) {
-    ERROR_LOG << "Error getting screen resources.";
-    XCloseDisplay(display);
-    return;
-  }
-
+#ifdef __WXGTK3__
   GdkDisplay* gdk_display = gdk_display_get_default();
-  int gdk_num_monitors = gdk_display_get_n_monitors(gdk_display);
-  DEBUG_LOG << "GDK Monitors: " << gdk_num_monitors;
-  size_t scale;
-  for (int i = 0; i < resources->noutput; ++i) {
-    XRROutputInfo* outputInfo =
-        XRRGetOutputInfo(display, resources, resources->outputs[i]);
-    XRRCrtcInfo* crtcInfo =
-        XRRGetCrtcInfo(display, resources, resources->crtcs[i]);
-    scale = 100;
-    if (i < gdk_num_monitors) {
-      GdkMonitor* monitor = gdk_display_get_monitor(gdk_display, i);
-      scale = gdk_monitor_get_scale_factor(monitor) * 100;
-    }
-    if (outputInfo && crtcInfo) {
-      // Physical size can be unknown and reported as zero (For example over
-      // VNC, assume a "standard" DPI of 96 in that case to guess it)
-      size_t mm_width = outputInfo->mm_width > 0
-                            ? outputInfo->mm_width
-                            : crtcInfo->width * 25.4 / 96.0;
-      size_t mm_height = outputInfo->mm_height > 0
-                             ? outputInfo->mm_height
-                             : crtcInfo->height * 25.4 / 96.0;
-      DEBUG_LOG << "Monitor " << i + 1 << ":";
-      DEBUG_LOG << "  Name: " << outputInfo->name;
-      DEBUG_LOG << "  Connection: "
-                << (outputInfo->connection == RR_Connected
-                        ? "Connected"
-                        : "Disconnected/Unknown");
-      DEBUG_LOG << "  Physical Size (mm): " << mm_width << " x " << mm_height;
-      DEBUG_LOG << "  Resolution: " << crtcInfo->width << " x "
-                << crtcInfo->height;
-      DEBUG_LOG << "  Scale: " << scale;
-      if (outputInfo->connection == RR_Connected && crtcInfo->width > 0 &&
-          crtcInfo->height > 0) {
-        g_monitor_info.push_back({outputInfo->name, mm_width, mm_height,
-                                  crtcInfo->width, crtcInfo->height,
-                                  crtcInfo->width, crtcInfo->height, scale});
-      }
-    }
-    XRRFreeOutputInfo(outputInfo);
-    XRRFreeCrtcInfo(crtcInfo);
-  }
+#endif
+#ifdef OCPN_HAVE_X11
+#ifdef __WXGTK3__
+  bool use_x11 = false;
+#ifdef GDK_WINDOWING_X11
+  use_x11 = gdk_display && GDK_IS_X11_DISPLAY(gdk_display);
+#endif
+#else
+  bool use_x11 = true;
+#endif
+  if (use_x11) {
+    Display* display = XOpenDisplay(nullptr);
+    if (!display) {
+      std::cerr << "Error opening X display." << std::endl;
+    } else {
+      int screen = DefaultScreen(display);
+      Window root = RootWindow(display, screen);
 
-  XRRFreeScreenResources(resources);
-  XCloseDisplay(display);
+      XRRScreenResources* resources = XRRGetScreenResources(display, root);
+      if (!resources) {
+        ERROR_LOG << "Error getting screen resources.";
+      } else {
+        int gdk_num_monitors = 0;
+#ifdef __WXGTK3__
+        if (gdk_display) {
+          gdk_num_monitors = gdk_display_get_n_monitors(gdk_display);
+          DEBUG_LOG << "GDK Monitors: " << gdk_num_monitors;
+        }
+#endif
+        size_t scale;
+        for (int i = 0; i < resources->noutput; ++i) {
+          XRROutputInfo* outputInfo =
+              XRRGetOutputInfo(display, resources, resources->outputs[i]);
+          XRRCrtcInfo* crtcInfo =
+              XRRGetCrtcInfo(display, resources, resources->crtcs[i]);
+          scale = 100;
+#ifdef __WXGTK3__
+          if (gdk_display && i < gdk_num_monitors) {
+            GdkMonitor* monitor = gdk_display_get_monitor(gdk_display, i);
+            if (monitor) scale = gdk_monitor_get_scale_factor(monitor) * 100;
+          }
+#endif
+          if (outputInfo && crtcInfo) {
+            // Physical size can be unknown and reported as zero (For example
+            // over VNC, assume a "standard" DPI of 96 in that case to guess it)
+            size_t mm_width = outputInfo->mm_width > 0
+                                  ? outputInfo->mm_width
+                                  : crtcInfo->width * 25.4 / 96.0;
+            size_t mm_height = outputInfo->mm_height > 0
+                                   ? outputInfo->mm_height
+                                   : crtcInfo->height * 25.4 / 96.0;
+            DEBUG_LOG << "Monitor " << i + 1 << ":";
+            DEBUG_LOG << "  Name: " << outputInfo->name;
+            DEBUG_LOG << "  Connection: "
+                      << (outputInfo->connection == RR_Connected
+                              ? "Connected"
+                              : "Disconnected/Unknown");
+            DEBUG_LOG << "  Physical Size (mm): " << mm_width << " x "
+                      << mm_height;
+            DEBUG_LOG << "  Resolution: " << crtcInfo->width << " x "
+                      << crtcInfo->height;
+            DEBUG_LOG << "  Scale: " << scale;
+            if (outputInfo->connection == RR_Connected && crtcInfo->width > 0 &&
+                crtcInfo->height > 0) {
+              g_monitor_info.push_back(
+                  {outputInfo->name, mm_width, mm_height, crtcInfo->width,
+                   crtcInfo->height, crtcInfo->width, crtcInfo->height, scale});
+            }
+          }
+          XRRFreeOutputInfo(outputInfo);
+          XRRFreeCrtcInfo(crtcInfo);
+        }
+
+        XRRFreeScreenResources(resources);
+      }
+      XCloseDisplay(display);
+    }
+  }
+#endif
+#ifdef __WXGTK3__
+  // Native Wayland (and X11 fallback when Xrandr returns no outputs).
+  if (g_monitor_info.empty() && gdk_display) {
+    int gdk_num_monitors = gdk_display_get_n_monitors(gdk_display);
+    DEBUG_LOG << "GDK Monitors: " << gdk_num_monitors;
+    for (int i = 0; i < gdk_num_monitors; ++i) {
+      GdkMonitor* monitor = gdk_display_get_monitor(gdk_display, i);
+      if (!monitor) continue;
+      GdkRectangle geom{};
+      gdk_monitor_get_geometry(monitor, &geom);
+      if (geom.width <= 0 || geom.height <= 0) continue;
+      int scale_factor = gdk_monitor_get_scale_factor(monitor);
+      if (scale_factor <= 0) scale_factor = 1;
+      int raw_mm_w = gdk_monitor_get_width_mm(monitor);
+      int raw_mm_h = gdk_monitor_get_height_mm(monitor);
+      size_t mm_width = raw_mm_w > 0
+                            ? static_cast<size_t>(raw_mm_w)
+                            : static_cast<size_t>(geom.width * 25.4 / 96.0);
+      size_t mm_height = raw_mm_h > 0
+                             ? static_cast<size_t>(raw_mm_h)
+                             : static_cast<size_t>(geom.height * 25.4 / 96.0);
+      const char* model = gdk_monitor_get_model(monitor);
+      std::string name = model ? model : ("Monitor " + std::to_string(i + 1));
+      size_t width = static_cast<size_t>(geom.width);
+      size_t height = static_cast<size_t>(geom.height);
+      size_t width_px = width * static_cast<size_t>(scale_factor);
+      size_t height_px = height * static_cast<size_t>(scale_factor);
+      size_t scale = static_cast<size_t>(scale_factor) * 100;
+      DEBUG_LOG << "GDK Monitor " << i + 1 << ": " << name << " " << mm_width
+                << "x" << mm_height << "mm " << width << "x" << height << "DIP "
+                << width_px << "x" << height_px << "px " << scale << "%";
+      g_monitor_info.push_back({name, mm_width, mm_height, width, height,
+                                width_px, height_px, scale});
+    }
+  }
 #endif
 #elif _WIN32
   EnumDisplayMonitors(NULL, NULL, MonitorEnumProc, 0);
