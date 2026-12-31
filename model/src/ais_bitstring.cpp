@@ -22,6 +22,7 @@
  */
 
 #include <cstring>
+#include <limits>
 
 #include "model/ais_bitstring.h"
 
@@ -59,7 +60,7 @@ unsigned char AisBitstring::to_6bit(const char c) {
 }
 
 int AisBitstring::GetInt(int sp, int len, bool signed_flag) {
-  int acc = 0;
+  unsigned int acc = 0;
   int s0p = sp - 1;  // to zero base
 
   int cp, cx, c0;
@@ -75,7 +76,12 @@ int AisBitstring::GetInt(int sp, int len, bool signed_flag) {
     acc |= c0;
   }
 
-  return acc;
+  // Accumulate and sign-extend in unsigned arithmetic: shifting a negative
+  // signed value is undefined in C++17. Convert the final bit pattern without
+  // relying on an out-of-range unsigned-to-signed conversion.
+  if (acc <= static_cast<unsigned int>(std::numeric_limits<int>::max()))
+    return static_cast<int>(acc);
+  return -1 - static_cast<int>(~acc);
 }
 
 int AisBitstring::GetStr(int sp, int bit_len, char *dest, int max_len) {
