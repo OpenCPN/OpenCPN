@@ -467,7 +467,9 @@ endif ()
 
 if (LINUX)
   target_link_libraries(_OCPN_MODEL INTERFACE ocpn::gtk)
-  target_link_libraries(_OCPN_MODEL INTERFACE ${X11_LIBRARIES} ${X11_Xrandr_LIB})
+  if (X11_FOUND)
+    target_link_libraries(_OCPN_MODEL INTERFACE ${X11_LIBRARIES} ${X11_Xrandr_LIB})
+  endif ()
 endif ()
 
 if (NOT "${ENABLE_SANITIZER}" STREQUAL "none")

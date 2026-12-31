@@ -109,8 +109,18 @@ class GLUtilApp : public wxApp {
 public:
   GLUtilApp() : wxApp() {
 #ifdef __linux__
-    // Handle e. g., wayland default display -- see #1166.
-    if (wxGetEnv("WAYLAND_DISPLAY", nullptr)) setenv("GDK_BACKEND", "x11", 1);
+    // Handle e. g., wayland default display -- see #1166 and #4013.
+    // Respect an explicit GDK_BACKEND, and never force X11 when no X11 DISPLAY
+    // is available (pure Wayland). When both wxWidgets and GLEW are built with
+    // EGL support, let GTK/wxWidgets use Wayland natively by default.
+    if (!wxGetEnv("OCPN_DISABLE_X11_GDK_BACKEND", nullptr) &&
+        !wxGetEnv("GDK_BACKEND", nullptr) &&
+        wxGetEnv("WAYLAND_DISPLAY", nullptr) && wxGetEnv("DISPLAY", nullptr)) {
+#if !defined(wxUSE_GLCANVAS_EGL) || !wxUSE_GLCANVAS_EGL || \
+    !defined(OCPN_HAVE_GLEW_EGL)
+      setenv("GDK_BACKEND", "x11", 1);
+#endif
+    }
 #endif  // __linux__
     CheckBuildOptions(WX_BUILD_OPTIONS_SIGNATURE, "program");
     SetAppName("opencpn-glutil");

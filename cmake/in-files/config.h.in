@@ -6,6 +6,7 @@
 #cmakedefine LINUX_CRASHRPT
 #cmakedefine OCPN_USE_CRASHREPORT
 #cmakedefine OCPN_HAVE_X11
+#cmakedefine OCPN_HAVE_GLEW_EGL
 
 // Garmin Host Mode support
 #cmakedefine USE_GARMINHOST

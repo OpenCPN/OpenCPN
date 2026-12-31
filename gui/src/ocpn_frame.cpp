@@ -426,6 +426,7 @@ static bool isTransparentToolbarInOpenGLOK() {
 #ifdef OCPN_HAVE_X11
   if (!g_bdisable_opengl) {
     Display *disp = XOpenDisplay(NULL);
+    if (!disp) return false;
     Window *sup_window;
     if ((sup_window = (Window *)get_X11_property(disp, DefaultRootWindow(disp),
                                                  XA_WINDOW,
