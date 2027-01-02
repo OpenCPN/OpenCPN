@@ -29,6 +29,8 @@
 #include <QGuiApplication>
 #include <QTimer>
 
+#include "about.h"
+#include "about_frame_impl.h"
 #include "chcanv.h"
 #include "ios_gui_hooks.h"
 #include "model/safe_mode.h"
@@ -60,10 +62,21 @@ static void ApplyLook(wxFrame* frame) {
   // again, also a hidden Route & Mark Manager, whose mark list can still
   // point at the icon list that ReloadAllIcons() deleted. Attach the current
   // list first.
-  if (look != s_last && pRouteManagerDialog)
-    pRouteManagerDialog->UpdateWptListCtrl();
+  const bool changed = look != s_last;
+  if (changed && pRouteManagerDialog) pRouteManagerDialog->UpdateWptListCtrl();
   s_last = look;
   IosApplyUiLook(frame->GetHandle(), look);
+  // The About dialog is kept and keeps the colours it was created with. As
+  // for the AIS target query dialog, rebuild it in the new colours.
+  if (changed && g_pAboutDlg) {
+    const bool shown = g_pAboutDlg->IsShown();
+    g_pAboutDlg->Destroy();
+    g_pAboutDlg = nullptr;
+    if (shown) {
+      g_pAboutDlg = new AboutFrameImpl(frame);
+      g_pAboutDlg->Show();
+    }
+  }
 }
 
 // The system can switch between light and dark while the app runs (Control
