@@ -501,6 +501,7 @@ gui/src/user_colors.cpp
 gui/src/user_colors_dlg.cpp
 gui/src/viewport.cpp
 gui/src/waypointman_gui.cpp
+gui/src/welcome.cpp
 
 gui/src/mbtiles/mbtiles.cpp
 gui/src/mbtiles/tile_cache.cpp
