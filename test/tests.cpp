@@ -14,6 +14,7 @@
 #include <wx/evtloop.h>
 #include <wx/fileconf.h>
 #include <wx/jsonval.h>
+#include <wx/scopeguard.h>
 
 #include <wx/timer.h>
 
@@ -1248,6 +1249,39 @@ TEST(AIS, Decoding) { AisDecodeApp app; }
 TEST(AIS, AISVDO) { AisVdoApp app; }
 
 TEST(AIS, AISVDM) { AisVdmApp app; }
+
+TEST(AIS, CpaRequiresTargetSpeed) {
+  BasicTest app;
+  wxON_BLOCK_EXIT_SET(bGPSValid, bGPSValid);
+  wxON_BLOCK_EXIT_SET(gLat, gLat);
+  wxON_BLOCK_EXIT_SET(gLon, gLon);
+  wxON_BLOCK_EXIT_SET(gCog, gCog);
+  wxON_BLOCK_EXIT_SET(gSog, gSog);
+  bGPSValid = true;
+  gLat = 40 + 58.0 / 60;
+  gLon = 29;
+  gCog = 0;
+  gSog = 10;
+
+  // A target two miles ahead on the reciprocal course. First report the
+  // highest speed code, then the unavailable code for the same target.
+  const auto check = [](int mmsi, const char* moving, const char* unknown) {
+    ASSERT_EQ(g_pAIS->DecodeN0183(moving), AIS_NoError);
+    const auto target = g_pAIS->Get_Target_Data_From_MMSI(mmsi);
+    ASSERT_TRUE(target);
+    EXPECT_TRUE(target->bCPA_Valid);
+    EXPECT_GT(target->TCPA, 0);
+    ASSERT_EQ(g_pAIS->DecodeN0183(unknown), AIS_NoError);
+    EXPECT_FALSE(target->bCPA_Valid);
+    EXPECT_LE(target->TCPA, 0);
+    EXPECT_NEAR(target->Range_NM, 2, 0.05);
+  };
+  // Class A reports tenths of a knot, SAR aircraft report whole knots.
+  check(123456785, "!AIVDM,1,1,,A,11mg=4@0?v24h60GMMh725`t0000,0*7F",
+        "!AIVDM,1,1,,A,11mg=4@0?w24h60GMMh725`t0000,0*7E");
+  check(111123456, "!AIVDM,1,1,,A,91avL000?v24h60GMMh7200N0000,0*00",
+        "!AIVDM,1,1,,A,91avL000?w24h60GMMh7200N0000,0*01");
+}
 
 class AisBitstringApp : public BasicTest {
 public:
