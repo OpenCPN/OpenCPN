@@ -29,6 +29,7 @@
  */
 
 #include <algorithm>
+#include <functional>
 #include <initializer_list>
 #include <vector>
 
@@ -60,6 +61,7 @@
 #include <wx/sizer.h>
 #include <wx/slider.h>
 #include <wx/spinctrl.h>
+#include <wx/statline.h>
 #include <wx/textctrl.h>
 #include <wx/treectrl.h>
 #include <wx/weakref.h>
@@ -81,6 +83,10 @@ constexpr char kBalanceRight[] = "ios_title_balance_r";
 constexpr char kAlertProperty[] = "ocpnios_alert";
 /** Property set on a short question or message shown as a card. */
 constexpr char kCardProperty[] = "ios_card";
+/** Property set on a card without fields, shown as an iOS alert. */
+constexpr char kAlertCardProperty[] = "ios_alert_card";
+/** Property set on an alert button with another button left of it. */
+constexpr char kBesideProperty[] = "ios_alert_beside";
 
 /** The label of a wx button without mnemonic and dots, for comparing. */
 wxString PlainLabel(wxWindow* w) {
@@ -233,6 +239,146 @@ QString CardStyle() {
              " border: 2px solid %3; }")
       .arg(QLatin1String(kCardProperty), c.background.name(),
            edge.name(QColor::HexArgb));
+}
+
+/**
+ * Style of a short question or message without fields, as an iOS alert: no
+ * border, the text in the middle, the buttons as text buttons with a thin
+ * line above them, and between them when they stand side by side.
+ */
+QString AlertStyle() {
+  const OcpnIosUiLook look = IosCurrentUiLook();
+  const IosUiColors c = IosUiLookColors(look);
+  QColor background = look == kUiLight  ? QColor(255, 255, 255)
+                      : look == kUiDark ? QColor(44, 44, 46)
+                                        : c.line;
+  QColor line = look == kUiLight ? c.line : c.text;
+  if (look != kUiLight) line.setAlphaF(0.35);
+  return QString(
+             "QWidget[%1=\"true\"] { background-color: %2; border: none; }"
+             " QWidget[%1=\"true\"] QLabel { color: %3;"
+             " background: transparent; qproperty-alignment: AlignCenter; }"
+             " QWidget[%1=\"true\"] QPushButton { background: transparent;"
+             " color: %4; border: none; border-top: 1px solid %5;"
+             " border-radius: 0px; font-size: 17px; padding: 11px 8px; }"
+             " QWidget[%1=\"true\"] QPushButton[%6=\"true\"] {"
+             " border-left: 1px solid %5; }"
+             " QWidget[%1=\"true\"] QPushButton:default { font-weight: 600; }"
+             " QWidget[%1=\"true\"] QPushButton:pressed { background: %5; }")
+      .arg(QLatin1String(kAlertCardProperty), background.name(), c.text.name(),
+           c.tint.name(), line.name(QColor::HexArgb),
+           QLatin1String(kBesideProperty));
+}
+
+/** The item that holds target in root or below it, and its sizer. */
+wxSizerItem* ItemOf(wxSizer* root, wxSizer* target, wxSizer** holder) {
+  for (wxSizerItem* it : root->GetChildren()) {
+    if (!it->IsSizer()) continue;
+    if (it->GetSizer() == target) {
+      *holder = root;
+      return it;
+    }
+    if (wxSizerItem* found = ItemOf(it->GetSizer(), target, holder))
+      return found;
+  }
+  return nullptr;
+}
+
+/**
+ * An iOS alert for a short question or message without fields: no line above
+ * the buttons (the buttons have their own), the buttons over the full width
+ * and against the edges of the window.
+ */
+void AlertLayout(QWidget* dialog, wxWindow* ww) {
+  std::vector<wxWindow*> lines;
+  std::function<void(wxWindow*)> find = [&](wxWindow* w) {
+    for (wxWindow* c : w->GetChildren()) {
+      if (c->IsTopLevel()) continue;
+      if (dynamic_cast<wxStaticLine*>(c)) lines.push_back(c);
+      find(c);
+    }
+  };
+  find(ww);
+  for (wxWindow* l : lines) l->Hide();
+  std::vector<wxButton*> buttons;
+  CollectButtons(ww, buttons);
+  wxSizer* top = ww->GetSizer();
+  const int sides = wxLEFT | wxRIGHT;
+  for (wxButton* b : buttons) {
+    wxSizer* s = b->GetContainingSizer();
+    wxSizerItem* item = s ? s->GetItem(b) : nullptr;
+    if (!item || !top) continue;
+    const bool across =
+        dynamic_cast<wxBoxSizer*>(s) &&
+        static_cast<wxBoxSizer*>(s)->GetOrientation() == wxHORIZONTAL;
+    item->SetFlag((item->GetFlag() & ~sides) | wxEXPAND);
+    // Spaces between the buttons would break the lines.
+    for (wxSizerItem* it : s->GetChildren())
+      if (it->IsSpacer()) {
+        it->SetProportion(0);
+        it->AssignSpacer(0, 0);
+      }
+    if (across) {
+      item->SetProportion(1);
+      // A line left of each button that has one beside it.
+      bool first = true;
+      for (wxSizerItem* it : s->GetChildren()) {
+        if (!it->IsWindow() || !it->IsShown()) continue;
+        if (it->GetWindow() == b && !first && b->GetHandle())
+          b->GetHandle()->setProperty(kBesideProperty, true);
+        first = false;
+      }
+    }
+    // Each sizer on the way up over the full width of its holder, the one in
+    // the window's own sizer also on the bottom edge.
+    wxSizer* holder = nullptr;
+    while (s != top) {
+      wxSizerItem* up = ItemOf(top, s, &holder);
+      if (!up) break;
+      int flag =
+          (up->GetFlag() & ~wxALIGN_CENTER_HORIZONTAL & ~sides) | wxEXPAND;
+      if (holder == top) flag &= ~wxBOTTOM;
+      up->SetFlag(flag);
+      s = holder;
+    }
+  }
+  // No room on one side only: a space meant for an icon beside the text
+  // would put the text off the middle.
+  std::function<void(wxSizer*)> balance = [&](wxSizer* s) {
+    for (wxSizerItem* it : s->GetChildren()) {
+      const int side = it->GetFlag() & sides;
+      if (side && side != sides) it->SetFlag(it->GetFlag() & ~sides);
+      if (it->IsSizer()) balance(it->GetSizer());
+    }
+  };
+  if (top) balance(top);
+  dialog->setProperty(kAlertCardProperty, true);
+  dialog->setStyleSheet(AlertStyle());
+  // The buttons as high as their text in the style of the alert, and the
+  // window as large as that needs.
+  for (wxButton* b : buttons) {
+    QWidget* q = b->GetHandle();
+    if (!q) continue;
+    q->ensurePolished();
+    const QSize hint = q->sizeHint();
+    b->SetMinSize(wxSize(b->GetMinSize().x, hint.height()));
+  }
+  ww->Layout();
+  if (top) {
+    const wxSize need = top->GetMinSize();
+    const wxSize have = ww->GetClientSize();
+    if (need.x > have.x || need.y > have.y) {
+      const wxSize size(std::max(need.x, have.x), std::max(need.y, have.y));
+      const wxPoint at = ww->GetPosition();
+      ww->SetClientSize(size);
+      // Keep the window in the middle where it was.
+      ww->Move(at.x - (size.x - have.x) / 2, at.y - (size.y - have.y) / 2);
+    }
+  }
+  QPointer<QWidget> guard(dialog);
+  QTimer::singleShot(0, dialog, [guard]() {
+    if (guard) IosRoundWindow(guard, 14);
+  });
 }
 
 /** A text button for the header bar; bold for the confirming one. */
@@ -434,8 +580,14 @@ void IosEnsureSheetHeader(QWidget* dialog) {
                      !HasInputs(ww) && !HasHtmlText(ww, true);
   if (question || (small && (done || cancel) && type == Qt::Dialog)) {
     dialog->setProperty(kIosSheetKind, kIosSheetNone);
-    dialog->setProperty(kCardProperty, true);
-    dialog->setStyleSheet(CardStyle());
+    // With fields to fill in (GRIB's request), only the card: wider buttons
+    // and the text in the middle would not suit those.
+    if (HasInputs(ww)) {
+      dialog->setProperty(kCardProperty, true);
+      dialog->setStyleSheet(CardStyle());
+    } else {
+      AlertLayout(dialog, ww);
+    }
     return;
   }
 
@@ -610,4 +762,9 @@ void IosRestyleSheetHeaders() {
   for (QWidget* top : QApplication::topLevelWidgets())
     if (top->property(kCardProperty).toBool() && top->styleSheet() != card)
       top->setStyleSheet(card);
+  const QString alert = AlertStyle();
+  for (QWidget* top : QApplication::topLevelWidgets())
+    if (top->property(kAlertCardProperty).toBool() &&
+        top->styleSheet() != alert)
+      top->setStyleSheet(alert);
 }

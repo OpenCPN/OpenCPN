@@ -54,4 +54,10 @@ bool IosSystemDark();
  */
 void IosApplyUiLook(QWidget* main_window, OcpnIosUiLook look);
 
+/**
+ * Rounds the corners of a top level window and gives it a thin edge, as an
+ * iOS alert. Does nothing before the window has its native view.
+ */
+void IosRoundWindow(QWidget* window, double radius);
+
 #endif  // IOS_UI_LOOK_H_
