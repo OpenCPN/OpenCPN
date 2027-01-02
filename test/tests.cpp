@@ -1480,3 +1480,56 @@ TEST(Loopback, n2k) {
   ASSERT_TRUE(n2kptr->PGN.to_string() == "12");
   ASSERT_TRUE(n2kptr->source->iface == "foo");
 }
+
+#include "model/comm_decoder.h"
+
+void ClearNavData(NavData& d);
+
+// Signal K values of the wrong JSON type must be ignored. Release builds
+// compile RAPIDJSON_ASSERT out, so the unfixed decoder dereferences them.
+TEST(SignalK, DecoderIgnoresWrongTypes) {
+  const char* const msgs[] = {
+      R"({"updates":[1.1]})",
+      R"({"updates":[{"values":[{"path":"navigation.gnss.satellites","value":[5]}]}]})",
+      R"({"updates":[{"values":[{"path":"navigation.speedOverGround","value":"fast"}]}]})",
+      R"({"updates":[{"source":"x","timestamp":7,"values":[{"path":7,"value":1}]}]})"};
+  CommDecoder decoder;
+  for (auto m : msgs) {
+    NavData nd;
+    ClearNavData(nd);
+    decoder.DecodeSignalK(m, nd);
+    EXPECT_TRUE(std::isnan(nd.gSog)) << m;
+  }
+}
+
+extern Multiplexer* g_pMUX;
+
+class SignalkAisTypesApp : public BasicTest {
+public:
+  SignalkAisTypesApp() : BasicTest() { Work(); }
+  void Work() override {
+    // Comm bridges left behind by earlier tests also listen on the bus and
+    // log messages for other contexts through g_pMUX.
+    bool legacy_input_filter = false;
+    Multiplexer mux((MuxLogCallbacks()), legacy_input_filter);
+    Multiplexer* saved_mux = g_pMUX;
+    if (!g_pMUX) g_pMUX = &mux;
+    auto& bus = NavMsgBus::GetInstance();
+    const std::string ctx = "vessels.urn:mrn:imo:mmsi:230012345";
+    const char* const msgs[] = {
+        R"({"self":"x"})",
+        R"({"context":"vessels.urn:mrn:imo:mmsi:230012345","updates":[{"values":[)"
+        R"({"path":"navigation.specialManeuver","value":1},)"
+        R"({"path":"navigation.position","value":[8]},)"
+        R"({"path":"sensors.ais.class","value":2}]}]})"};
+    for (auto m : msgs) {
+      bus.Notify(std::make_shared<const SignalkMsg>("vessels.x", ctx, m, "t"));
+      ProcessPendingEvents();
+    }
+    g_pMUX = saved_mux;
+    auto target = g_pAIS->Get_Target_Data_From_MMSI(230012345);
+    ASSERT_TRUE(target);
+    EXPECT_FALSE(target->b_positionOnceValid);
+  }
+};
+TEST(SignalK, AisIgnoresWrongTypes) { SignalkAisTypesApp app; }
