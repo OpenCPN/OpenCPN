@@ -35,5 +35,9 @@ void AboutFrameImpl::IosLayout() {
   m_hyperlinkLogFile->Hide();
   m_staticTextIniFile->Hide();
   m_hyperlinkIniFile->Hide();
+  // The white links of the bottom panel got a light background of their own.
+  for (wxHyperlinkCtrl* link :
+       {m_hyperlinkWebsite, m_hyperlinkHelp, m_hyperlinkLicense})
+    link->SetBackgroundColour(m_panelMainLinks->GetBackgroundColour());
   Layout();
 }
