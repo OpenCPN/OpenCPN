@@ -57,6 +57,7 @@ set(SRC
   navigation_safety_tests.cpp
   ${CMAKE_SOURCE_DIR}/gui/src/navigation_safety.cpp
   datetime_tests.cpp
+  georef_tests.cpp
   tests.cpp filter_tests.cpp
   navutil_base_tests.cpp
   route_point_tests.cpp
