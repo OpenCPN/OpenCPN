@@ -73,7 +73,6 @@ namespace {
 
 constexpr char kTitleName[] = "ios_sheet_title";
 constexpr char kTitleFull[] = "ios_title_full";
-constexpr char kOkName[] = "ios_sheet_ok";
 constexpr char kCancelName[] = "ios_sheet_cancel";
 constexpr char kBalanceLeft[] = "ios_title_balance_l";
 constexpr char kBalanceRight[] = "ios_title_balance_r";
@@ -217,7 +216,7 @@ QString HeaderStyle() {
              " QPushButton#%7 { font-weight: 600; }")
       .arg(QLatin1String(kIosSheetHeader), c.background.name(), c.line.name(),
            QLatin1String(kTitleName), c.text.name(), c.tint.name(),
-           QLatin1String(kOkName), off.name(QColor::HexArgb));
+           QLatin1String(kIosSheetOk), off.name(QColor::HexArgb));
 }
 
 /**
@@ -498,7 +497,7 @@ void IosEnsureSheetHeader(QWidget* dialog) {
   // but no OK or Close (Send to GPS) keeps its own buttons for that.
   if (done || !cancel) {
     auto* b = MakeHeaderButton(header, ToQString(_("OK")), true);
-    b->setObjectName(kOkName);
+    b->setObjectName(kIosSheetOk);
     // Return pressed the default button, which is now hidden.
     auto* hidden =
         done ? qobject_cast<QPushButton*>(done->GetHandle()) : nullptr;

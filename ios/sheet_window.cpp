@@ -33,6 +33,9 @@
  * screen turns, and its content scrolls when it is higher than the sheet.
  * Sheets and other windows with a title stay above the chart. Menus,
  * tooltips and other popups are left alone.
+ *
+ * A sheet opened after a tap on the chart or the toolbar closes the other
+ * sheets, and a window under a modal dialog takes no taps (modal_guard.cpp).
  */
 
 #include <algorithm>
@@ -40,11 +43,13 @@
 
 #include <QApplication>
 #include <QChildEvent>
+#include <QElapsedTimer>
 #include <QEvent>
 #include <QFrame>
 #include <QGuiApplication>
 #include <QMainWindow>
 #include <QPointer>
+#include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
 #include <QScroller>
@@ -54,9 +59,12 @@
 #include <QWindow>
 
 #include <wx/app.h>
+#include <wx/log.h>
 #include <wx/sizer.h>
 #include <wx/window.h>
 
+#include "ais_target_alert_dlg.h"
+#include "go_to_position_dlg.h"
 #include "sheet_window.h"
 #include "ui_look.h"
 
@@ -68,6 +76,9 @@ constexpr char kSheetScroll[] = "ios_sheet_scroll";
 constexpr char kSheetContent[] = "ios_sheet_content";
 
 qint64 g_show_seq = 0;
+QPointer<QWidget> g_tap_window;  // the window of the last press
+QElapsedTimer g_tap_time;        // since the last release
+qint64 g_tap_seq = 0;            // g_show_seq at the last press
 
 int Kind(QWidget* w) { return w->property(kIosSheetKind).toInt(); }
 
@@ -335,6 +346,81 @@ void RaiseFloatingWindows(bool refit) {
   if (refit && last) last->activateWindow();
 }
 
+/** True when b is a or one of its wx parents. */
+bool WxRelated(wxWindow* a, wxWindow* b) {
+  for (wxWindow* p = a; p; p = p->GetParent())
+    if (p == b) return true;
+  return false;
+}
+
+/**
+ * An alert: no other sheet closes it (closing the AIS alert acknowledges it),
+ * and it closes no other.
+ */
+bool IsAlert(wxWindow* w) { return dynamic_cast<OCPN_AlertDialog*>(w); }
+
+/**
+ * Closes a sheet for another one, as its OK would. Go To Position with its
+ * Cancel: its OK moves the chart.
+ */
+void CloseForOther(QWidget* o) {
+  if (auto* go_to = dynamic_cast<GoToPositionDialog*>(
+          wxWindow::QtRetrieveWindowPointer(o))) {
+    wxCommandEvent ev(wxEVT_BUTTON, ID_GOTOPOS_CANCEL);
+    ev.SetEventObject(go_to);
+    go_to->GetEventHandler()->ProcessEvent(ev);
+  } else if (auto* ok = o->findChild<QPushButton*>(kIosSheetOk)) {
+    ok->click();  // does nothing when disabled
+  } else {
+    o->close();
+  }
+}
+
+/**
+ * A sheet opened by a tap just now on the chart or the toolbar closes the
+ * other sheets, as their OK would: on an iPad they would stay under it.
+ * OK keeps what was changed in them, as it does when tapped. What a sheet
+ * opens itself and the windows it belongs to (wx parents) stay, as do a
+ * sheet with its own header (Options), a sheet that waits in ShowModal()
+ * or is under one, a sheet whose OK is disabled and alerts. Go To Position
+ * closes with its Cancel, and closes no other.
+ * Only the sheets that were open before that tap: a sheet that is slow to
+ * open the first time (Route Manager) can come after the one of a later
+ * tap.
+ */
+void CloseOtherSheets(QWidget* w) {
+  if (!w || !w->isVisible() || !IsSheet(w)) return;
+  if (!g_tap_time.isValid() || g_tap_time.elapsed() > 1500) return;
+  if (!g_tap_window || !IosIsMainWindow(g_tap_window)) return;
+  if (ShownSeq(w) <= g_tap_seq) return;  // not opened by the last tap
+  wxWindow* ww = wxWindow::QtRetrieveWindowPointer(w);
+  if (IsAlert(ww) || dynamic_cast<GoToPositionDialog*>(ww)) return;
+  std::vector<QPointer<QWidget>> others;
+  for (QWidget* o : QApplication::topLevelWidgets()) {
+    if (o == w || !o->isVisible() || !IsSheet(o) || IosIsMainWindow(o) ||
+        ShownSeq(o) > g_tap_seq)
+      continue;
+    if (o->isAncestorOf(w)) continue;  // opened from o
+    if (o->property(kIosOwnHeader).toBool() || IosUnderModal(o) ||
+        IosIsModal(o))
+      continue;
+    wxWindow* ow = wxWindow::QtRetrieveWindowPointer(o);
+    if (IsAlert(ow)) continue;
+    if (ww && ow && (WxRelated(ww, ow) || WxRelated(ow, ww))) continue;
+    others.emplace_back(o);
+  }
+  // Guarded: closing one can close or delete others, or the new one.
+  QPointer<QWidget> guard(w);
+  for (const QPointer<QWidget>& o : others) {
+    if (!guard) return;
+    if (!o || !o->isVisible()) continue;
+    wxLogMessage("iOS: sheet '%s' closes for '%s'",
+                 wxString::FromUTF8(o->windowTitle().toUtf8().constData()),
+                 wxString::FromUTF8(guard->windowTitle().toUtf8().constData()));
+    CloseForOther(o);
+  }
+}
+
 /** Fits a sheet again once the current events are handled, once. */
 void QueueFit(QWidget* w) {
   if (w->property(kFitQueued).toBool()) return;
@@ -357,6 +443,12 @@ protected:
   bool eventFilter(QObject* obj, QEvent* ev) override {
     if (!obj->isWidgetType()) return false;
     auto* w = static_cast<QWidget*>(obj);
+    if (DropUnderModal(w, ev)) return true;
+    if (ev->type() == QEvent::MouseButtonPress) {
+      g_tap_window = w->window();
+      g_tap_seq = g_show_seq;
+    }
+    if (ev->type() == QEvent::MouseButtonRelease) g_tap_time.start();
     if (!w->isWindow()) return false;
     switch (ev->type()) {
       case QEvent::Show:
@@ -387,6 +479,37 @@ protected:
   }
 
 private:
+  /** True for a window under a modal dialog; floating windows are not. */
+  static bool UnderModal(QWidget* w) {
+    QWidget* top = w->window();
+    return Kind(top) != kIosSheetFloating && IosUnderModal(top);
+  }
+
+  /**
+   * Touches on a window under a modal dialog go nowhere, from the press on:
+   * the release of the tap that opened the modal dialog still reaches its
+   * button. Floating windows stay usable.
+   */
+  bool DropUnderModal(QWidget* w, QEvent* ev) {
+    switch (ev->type()) {
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick:
+        m_mouse_under_modal = UnderModal(w);
+        return m_mouse_under_modal;
+      case QEvent::TouchBegin:
+        m_touch_under_modal = UnderModal(w);
+        return m_touch_under_modal;
+      case QEvent::MouseMove:
+      case QEvent::MouseButtonRelease:
+        return m_mouse_under_modal;
+      case QEvent::TouchUpdate:
+      case QEvent::TouchEnd:
+        return m_touch_under_modal;
+      default:
+        return false;
+    }
+  }
+
   void OnShow(QWidget* w) {
     if (!IsManagedWindow(w) || IosIsMainWindow(w)) return;
     w->setProperty(kShownSeq, ++g_show_seq);
@@ -409,6 +532,8 @@ private:
         if (Kind(guard) != kIosSheetFloating) guard->activateWindow();
       });
     }
+    if (IsSheet(w))
+      QTimer::singleShot(0, w, [guard]() { CloseOtherSheets(guard); });
   }
 
   void OnResize(QWidget* w) {
@@ -435,6 +560,9 @@ private:
   }
 
   QTimer* m_refit = nullptr;
+  // The current mouse press or touch started under a modal dialog.
+  bool m_mouse_under_modal = false;
+  bool m_touch_under_modal = false;
 };
 
 void InstallSheetWindows() {
@@ -442,6 +570,7 @@ void InstallSheetWindows() {
   if (!app) return;
   auto* filter = new SheetWindowFilter(app);
   app->installEventFilter(filter);
+  IosStartModalGuard();
   // The screen turned: fit the open windows again and bring them to the
   // front. Three times, as the main window gets its new size only after a
   // few event rounds.
