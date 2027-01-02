@@ -4107,6 +4107,14 @@ void AisDecoder::UpdateOneCPA(AisTargetData *ptarget) {
     return;
   }
 
+  //    Target is not reporting valid SOG, so no way to calculate CPA
+  //    SAR aircraft report whole knots, all others tenths of a knot.
+  if (ptarget->SOG > (ptarget->b_SarAircraftPosnReport ? 1022. : 102.2)) {
+    ptarget->bCPA_Valid = false;
+    ptarget->TCPA = 0.;  // The alarms use it without checking bCPA_Valid
+    return;
+  }
+
   //    Ownship is maybe anchored and not reporting COG
   if (std::isnan(gCog) || gCog == 360.0) {
     if (gSog < .01)
@@ -4121,10 +4129,7 @@ void AisDecoder::UpdateOneCPA(AisTargetData *ptarget) {
 
   //    Target is maybe anchored and not reporting COG
   if (ptarget->COG == 360.0) {
-    if (ptarget->SOG > 102.2) {
-      ptarget->bCPA_Valid = false;
-      return;
-    } else if (ptarget->SOG < .01) {
+    if (ptarget->SOG < .01) {
       cpa_calc_target_cog = 0.;  // substitute value
       // for the case where SOG ~= 0, and COG is unknown.
     } else {
