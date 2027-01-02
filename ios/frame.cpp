@@ -26,8 +26,12 @@
 
 #include <wx/wx.h>
 
+#include <QApplication>
+#include <QEvent>
 #include <QGuiApplication>
+#include <QPalette>
 #include <QTimer>
+#include <QWidget>
 
 #include "chcanv.h"
 #include "ios_gui_hooks.h"
@@ -83,7 +87,66 @@ static void WatchSystemLook() {
   timer->start(1000);
 }
 
+/**
+ * wxQt gives each window the window colour of the palette it is made in as
+ * its background; a Route Manager made by day kept its light pages at night,
+ * under white text. The windows that still have the old colour get the new.
+ */
+static void FollowBackground(wxWindow* w, const wxColour& from,
+                             const wxColour& to) {
+  if (w->UseBgCol() && w->GetBackgroundColour() == from)
+    w->wxWindowBase::SetBackgroundColour(to);
+  for (wxWindow* c : w->GetChildren())
+    if (!c->IsTopLevel()) FollowBackground(c, from, to);
+}
+
+/**
+ * Below a window with colours of its own, as most of OpenCPN's windows on
+ * wxQt, a new palette of the application reached the widgets only at the
+ * next change: after night and back to day an open Route Manager kept its
+ * dark lists and buttons. Each widget without colours of its own takes the
+ * palette of its parent again, from the window down.
+ */
+static void InheritPalette(QWidget* w) {
+  if (!w->testAttribute(Qt::WA_SetPalette)) w->setPalette(QPalette());
+  for (QObject* c : w->children()) {
+    auto* cw = qobject_cast<QWidget*>(c);
+    if (cw && !cw->isWindow()) InheritPalette(cw);
+  }
+}
+
+namespace {
+/** Open and hidden windows follow a new palette of the application. */
+class PaletteWatch : public QObject {
+public:
+  using QObject::QObject;
+  bool eventFilter(QObject* obj, QEvent* ev) override {
+    if (obj == qApp && ev->type() == QEvent::ApplicationPaletteChange)
+      QTimer::singleShot(0, qApp, [this] { Follow(); });
+    return false;
+  }
+
+private:
+  void Follow() {
+    const QColor now = QApplication::palette().color(QPalette::Window);
+    if (now != m_window) {
+      const wxColour from(m_window.red(), m_window.green(), m_window.blue());
+      const wxColour to(now.red(), now.green(), now.blue());
+      for (wxWindow* tlw : wxTopLevelWindows) FollowBackground(tlw, from, to);
+      m_window = now;
+    }
+    for (QWidget* top : QApplication::topLevelWidgets()) {
+      InheritPalette(top);
+      top->update();
+    }
+  }
+  QColor m_window = QApplication::palette().color(QPalette::Window);
+};
+}  // namespace
+
 void IosApplySchemeColors(wxFrame* frame) {
+  static PaletteWatch* watch = nullptr;
+  if (!watch && qApp) qApp->installEventFilter(watch = new PaletteWatch(qApp));
   ApplyLook(frame);
   WatchSystemLook();
 }
