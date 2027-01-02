@@ -31,6 +31,7 @@
 #include <QApplication>
 #include <QString>
 #include <QWidget>
+#include <QWindow>
 
 #include "ui_look.h"
 
@@ -123,4 +124,15 @@ void IosApplyUiLook(QWidget* main_window, OcpnIosUiLook look) {
       [w.rootViewController setNeedsStatusBarAppearanceUpdate];
     }
   }
+}
+
+void IosRoundWindow(QWidget* window, double radius) {
+  if (!window || !window->windowHandle()) return;
+  UIView* view = reinterpret_cast<UIView*>(window->windowHandle()->winId());
+  if (!view) return;
+  view.layer.cornerRadius = radius;
+  view.layer.masksToBounds = YES;
+  // A thin edge, so the window stands apart from a page of the same colour.
+  view.layer.borderWidth = 0.5;
+  view.layer.borderColor = [UIColor colorWithWhite:0.5 alpha:0.5].CGColor;
 }
