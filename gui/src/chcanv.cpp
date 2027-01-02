@@ -5026,16 +5026,15 @@ void ChartCanvas::JumpToPosition(double lat, double lon, double scale_ppm) {
       Geodesic::GreatCircleDistBear(m_vLon, m_vLat, lon, lat, &gcDist, NULL,
                                     &gcBearingEnd);
       gcBearingEnd += 180;
-      double lat_offset = cos(gcBearingEnd * PI / 180.) * 0.5 *
-                          GetCanvasWidth() / GetVPScale();  // meters
-      double lon_offset =
-          sin(gcBearingEnd * PI / 180.) * 0.5 * GetCanvasWidth() / GetVPScale();
-      double new_lat = lat + (lat_offset / (1852 * 60));
-      double new_lon = lon + (lon_offset / (1852 * 60));
+      // Stay just inside the half canvas width StartSmoothJump() accepts,
+      // measured the same way.
+      double new_lat, new_lon;
+      Geodesic::GreatCircleTravel(lon, lat,
+                                  0.49 * GetCanvasWidth() / GetVPScale(),
+                                  gcBearingEnd, &new_lon, &new_lat);
       SetViewPoint(new_lat, new_lon);
       ReloadVP();
-      StartSmoothJump(lat, lon, scale_ppm);
-      return;
+      if (StartSmoothJump(lat, lon, scale_ppm)) return;
     }
   }
 
