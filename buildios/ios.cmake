@@ -232,6 +232,7 @@ set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/about_dialog.cpp
     ${CMAKE_SOURCE_DIR}/ios/app_active.cpp
     ${CMAKE_SOURCE_DIR}/ios/aui_panes.cpp
+    ${CMAKE_SOURCE_DIR}/ios/builtin_plugins.cpp
     ${CMAKE_SOURCE_DIR}/ios/card_corners.cpp
     ${CMAKE_SOURCE_DIR}/ios/connection_row.cpp
     ${CMAKE_SOURCE_DIR}/ios/connection_switch.cpp
@@ -256,7 +257,11 @@ set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/welcome.mm
 )
 
-qt_add_executable(opencpn MACOSX_BUNDLE ${GUI_SRC} ${IOS_SRC})
+include(${CMAKE_CURRENT_LIST_DIR}/ios-plugins.cmake)
+
+qt_add_executable(
+  opencpn MACOSX_BUNDLE ${GUI_SRC} ${IOS_SRC} ${IOS_PLUGIN_OBJECTS}
+)
 target_include_directories(
   opencpn
   PRIVATE ${CMAKE_SOURCE_DIR}/gui/include/gui
@@ -268,7 +273,8 @@ target_include_directories(
 )
 target_link_libraries(
   opencpn
-  PRIVATE ocpn::model-src
+  PRIVATE ${IOS_PLUGIN_LIBS}
+          ocpn::model-src
           ocpn::model
           ocpn::s57-charts
           ocpn::guilib
@@ -314,6 +320,7 @@ set_target_properties(
 
 include(${CMAKE_CURRENT_LIST_DIR}/ios-bundle.cmake)
 ios_bundle_data(opencpn)
+ios_bundle_plugin_data(opencpn)
 ios_bundle_translations(opencpn)
 
 if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")

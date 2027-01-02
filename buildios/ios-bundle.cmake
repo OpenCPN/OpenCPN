@@ -152,6 +152,28 @@ function (ios_bundle_translations target)
                                           "SharedSupport/locale/${_lang}/LC_MESSAGES"
     )
     target_sources(${target} PRIVATE "${_out}")
+    # opencpn-<plugin>.mo for the plugins linked into the app (IOS_PLUGINS),
+    # the catalog names they ask for.
+    foreach (_pi ${IOS_PLUGINS})
+      set(_pi_in "${CMAKE_SOURCE_DIR}/plugins/${_pi}/po/${_po}.po")
+      if (NOT EXISTS "${_pi_in}")
+        continue()
+      endif ()
+      set(_pi_out "${_dir}/opencpn-${_pi}.mo")
+      add_custom_command(
+        OUTPUT "${_pi_out}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${_dir}"
+        COMMAND "${_ios_msgfmt}" --check -o "${_pi_out}" "${_pi_in}"
+        DEPENDS "${_pi_in}"
+        COMMENT "opencpn-${_pi}.mo ${_lang}"
+      )
+      set_source_files_properties(
+        "${_pi_out}"
+        PROPERTIES GENERATED TRUE MACOSX_PACKAGE_LOCATION
+                                  "SharedSupport/locale/${_lang}/LC_MESSAGES"
+      )
+      target_sources(${target} PRIVATE "${_pi_out}")
+    endforeach ()
     # wxWidgets' own texts; the wx catalogs use the language without country
     # for most languages.
     string(REGEX REPLACE "_.*" "" _short "${_lang}")
