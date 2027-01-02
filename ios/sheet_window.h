@@ -47,6 +47,9 @@ constexpr char kIosSheetHeader[] = "ios_sheet_header";
 /** Height of the header bar, in points. */
 constexpr int kIosHeaderHeight = 64;
 
+/** Object name of the OK button in the header bar. */
+constexpr char kIosSheetOk[] = "ios_sheet_ok";
+
 /** Property with the size a window asked for when it was shown. */
 constexpr char kIosWantedSize[] = "ios_wanted_size";
 
@@ -79,5 +82,17 @@ void IosPlaceSheetHeader(QWidget* window);
 
 /** Gives the header bars of all windows the colours of the current look. */
 void IosRestyleSheetHeaders();
+
+/**
+ * True while a dialog that was opened after window waits in ShowModal()
+ * (modal_guard.cpp).
+ */
+bool IosUnderModal(QWidget* window);
+
+/** True while window waits in ShowModal() (modal_guard.cpp). */
+bool IosIsModal(QWidget* window);
+
+/** Starts to follow modal dialogs (modal_guard.cpp). */
+void IosStartModalGuard();
 
 #endif  // IOS_SHEET_WINDOW_H_
