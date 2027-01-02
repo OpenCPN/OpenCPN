@@ -248,6 +248,8 @@ set(IOS_SRC
     ${CMAKE_SOURCE_DIR}/ios/options_nav.cpp
     ${CMAKE_SOURCE_DIR}/ios/saved_paths.cpp
     ${CMAKE_SOURCE_DIR}/ios/share_sheet.mm
+    ${CMAKE_SOURCE_DIR}/ios/sheet_header.cpp
+    ${CMAKE_SOURCE_DIR}/ios/sheet_window.cpp
     ${CMAKE_SOURCE_DIR}/ios/startup_busy.mm
     ${CMAKE_SOURCE_DIR}/ios/touch_gestures.cpp
     ${CMAKE_SOURCE_DIR}/ios/ui_look.mm

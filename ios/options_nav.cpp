@@ -32,6 +32,7 @@
 
 #include "ios_gui_hooks.h"
 #include "options.h"
+#include "sheet_window.h"
 
 namespace {
 
@@ -138,6 +139,9 @@ void OptionsHeader::ApplyLayout() {
 }  // namespace
 
 void IosOptionsCreateHeader(options* dialog, wxSizer* sizer, int border) {
+  // This header row takes the place of the sheet's header bar.
+  if (QWidget* widget = dialog->GetHandle())
+    widget->setProperty(kIosOwnHeader, true);
   sizer->Add(new OptionsHeader(dialog, border),
              wxSizerFlags().Expand().Border(wxALL, border));
 }
